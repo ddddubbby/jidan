@@ -12,9 +12,9 @@ CREATE TABLE chanjet_auth (
                               app_key       VARCHAR(100) NOT NULL,
                               app_ticket    VARCHAR(500) NULL,
                               ticket_at     DATETIME     NULL,
-                              access_token  VARCHAR(500) NULL,
+                              access_token  VARCHAR(2540) NULL,
                               access_until  DATETIME     NULL,
-                              refresh_token VARCHAR(500) NULL,
+                              refresh_token VARCHAR(1240) NULL,
                               refresh_until DATETIME     NULL,
                               updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                               PRIMARY KEY (app_key)
