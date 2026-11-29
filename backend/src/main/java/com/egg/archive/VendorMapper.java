@@ -13,8 +13,9 @@ import org.apache.ibatis.annotations.Select;
 @Mapper
 public interface VendorMapper extends BaseMapper<Vendor> {
 
-    @Insert("INSERT INTO vendor (hs_code, name, synced_at) VALUES (#{code}, #{name}, #{at}) AS v "
-            + "ON DUPLICATE KEY UPDATE name = v.name, synced_at = v.synced_at")
+    /** 按好生意编码覆盖更新；MySQL 5.5 没有行别名 AS v，改重复写参数。 */
+    @Insert("INSERT INTO vendor (hs_code, name, synced_at) VALUES (#{code}, #{name}, #{at}) "
+            + "ON DUPLICATE KEY UPDATE name = #{name}, synced_at = #{at}")
     void upsert(@Param("code") String code, @Param("name") String name, @Param("at") LocalDateTime at);
 
     /**

@@ -8,9 +8,17 @@ spring:
     password: ${EGG_DB_PASSWORD:123456}
   jackson:
     time-zone: Asia/Shanghai
+  # MySQL 5.5 不在 Flyway 11 的支持范围（最低 5.7），老服务器上把 EGG_FLYWAY_ENABLED 设为 false，
+  # 再用 db/migration 下的 V1~V3 手工建表（脚本已按 5.5 语法写）。
+  flyway:
+    enabled: ${EGG_FLYWAY_ENABLED:true}
 
 server:
-  port: ${EGG_PORT:8080}
+  port: ${EGG_PORT:8001}
+  ssl:
+    key-store-type: PKCS12
+    key-store: classpath:egg.lansdata.site.pfx
+    key-store-password: 7h3wrz7c0q
 
 mybatis-plus:
   global-config:
@@ -23,18 +31,21 @@ egg:
   # 正式部署设 EGG_SEED_DEMO=false。
   seed-demo: ${EGG_SEED_DEMO:false}
 
+  # 允许跨域访问 /api 的页面来源（逗号分隔）：Web 在 Tomcat 的 80、接口在 8001 时必需。
+  # 换域名或多机开发时用环境变量 EGG_WEB_ORIGINS 覆盖。
+  web-origins: ${EGG_WEB_ORIGINS:http://egg.lansdata.site,https://egg.lansdata.site,http://localhost:5173,http://127.0.0.1:5173}
+
   # 好生意对接（开发规格 3.5）。mode 为 fake（默认，模拟好生意）或 real；
   # real 下面四项密钥可以不填，服务照常启动，同步与回传时会提示缺哪几项。
   chanjet:
 #    mode: ${CHANJET_MODE:fake}
     mode: ${CHANJET_MODE:real}
     base-url: ${CHANJET_BASE_URL:https://openapi.chanjet.com}
-    app-key: ${CHANJET_APP_KEY:QwNE3sPm}
-    app-secret: ${CHANJET_APP_SECRET:BC89EF6EFDA836B82F08DFEDFA0F3118}
-    book-id: ${CHANJET_BOOK_ID:3287237344233925}
+    app-key: ${CHANJET_APP_KEY:gcFeB8k1}
+    app-secret: ${CHANJET_APP_SECRET:A8FD8BF705F7AE8477075118E2133F35}
+    book-id: ${CHANJET_BOOK_ID:2513426242079672}
     open-token: ${CHANJET_OPEN_TOKEN:}
-    certificate: ${CHANJET_CERTIFICATE:Jf+LmYUqM4F0mCc3pvFY8srH7xX16ATlDb9JNRko1r8uwwZ9fU+Eh5PGCradX2D7GRuvwPVGaMKri+HCZvHWo4IhHuVA2gPpSqW9Pwqecx61/6GQJUl7RvjkYtCFRsErhslSsQlMmeK63Pdl/GqT/5cpHTo+o1WXSxbce4s6JSQnpqR0C7ayYUDwKuEIYj+Q}
-    # 开放平台给自建应用的“消息加解密密钥”：Token 安全级别“高”时解开推来的 appTicket
+    certificate: ${CHANJET_CERTIFICATE:Bamlwe9gjD+942hHBcsmtvatoZH5Xgi9l6o0wEVSG54EE1qe8k8ed5FhJRXdKPvGPZlJtaRNn49EvErf7nqlxhIjIU0IhjxwFqNt/0Nxev+I6VRqxalxKM1pQTqxBRmisyXzKOt6rc5vNnTECPElDMUE/FQ0WNAOt1HkbZBFU3M=}    # 开放平台给自建应用的“消息加解密密钥”：Token 安全级别“高”时解开推来的 appTicket
     encrypt-key: ${CHANJET_ENCRYPT_KEY:lsglsglsglsglsgl}
     # openToken 通过开放平台接口换取（appTicket + 软证书），不再从配置里读
     token-mode: ${CHANJET_TOKEN_MODE:ticket}
