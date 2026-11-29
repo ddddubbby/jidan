@@ -15,11 +15,18 @@ export class ApiError extends Error {
 
 type Query = Record<string, string | number | boolean | undefined | null>
 
+// 后端来源（不带 /api）：空 = 同源相对路径；auto = 跟随页面主机 + 8001；
+// 其它值 = 完整 origin（协议+主机+端口）。用 auto 时本机打开就是 localhost，别人用 IP/域名打开就是对应主机
+export const API_BASE = (() => {
+  const configured = ((import.meta.env.VITE_API_BASE as string | undefined) ?? '').replace(/\/+$/, '')
+  return configured === 'auto' ? `${location.protocol}//${location.hostname}:8001` : configured
+})()
+
 async function request<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
   const session = useSession()
   const qs = new URLSearchParams()
   for (const [k, v] of Object.entries(query ?? {})) if (v != null && v !== '') qs.set(k, String(v))
-  const url = '/api' + path + (qs.size ? '?' + qs : '')
+  const url = API_BASE + '/api' + path + (qs.size ? '?' + qs : '')
 
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'

@@ -15,8 +15,8 @@ public interface BasePriceMapper extends BaseMapper<BasePrice> {
 
     /** 同一天同一规格重复录入是覆盖：靠（price_date, spec_id）唯一键，一条语句、不先查后写。 */
     @Insert("INSERT INTO base_price (price_date, spec_id, base_price, updated_by, updated_at) "
-            + "VALUES (#{date}, #{specId}, #{price}, #{by}, #{at}) AS v "
-            + "ON DUPLICATE KEY UPDATE base_price = v.base_price, updated_by = v.updated_by, updated_at = v.updated_at")
+            + "VALUES (#{date}, #{specId}, #{price}, #{by}, #{at}) "
+            + "ON DUPLICATE KEY UPDATE base_price = #{price}, updated_by = #{by}, updated_at = #{at}")
     void upsert(@Param("date") LocalDate date, @Param("specId") long specId, @Param("price") BigDecimal price,
             @Param("by") Long by, @Param("at") LocalDateTime at);
 }
