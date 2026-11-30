@@ -48,6 +48,8 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
   // 登录失效：清掉本地登录并回登录页（登录接口自己的 401 是 BAD_CREDENTIALS，不会走到这里）
   if (res.status === 401 && code === 'UNAUTHENTICATED') {
     session.clear()
+    // 退回登录页时说明是哪个请求被拒，否则看起来像“点登录没反应”
+    session.notice = `${err.message ?? '登录已失效，请重新登录'}（${method} /api${path} 返回 401）`
     const here = router.currentRoute.value
     if (here.path !== '/login') await router.replace({ path: '/login', query: { redirect: here.fullPath } })
   }
