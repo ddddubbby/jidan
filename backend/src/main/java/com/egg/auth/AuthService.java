@@ -62,6 +62,9 @@ public class AuthService {
 
     /** 查不到（token 不对、已被清空、账号已停用）返回 null，由拦截器统一回 401。 */
     public CurrentUser byToken(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
         Account a = accounts.selectOne(Wrappers.<Account>query()
                 .eq("token", token).eq("enabled", true));
         return a == null ? null : new CurrentUser(a.id, a.name, a.phone, a.role);
