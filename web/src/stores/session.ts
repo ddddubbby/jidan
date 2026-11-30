@@ -28,6 +28,8 @@ export const useSession = defineStore('session', () => {
   const token = ref(saved.token ?? '')
   const name = ref(saved.name ?? '')
   const loggedIn = computed(() => !!token.value)
+  // 被服务器判为登录失效、退回登录页时，登录页要显示的原因（只在本次页面里有效）
+  const notice = ref('')
 
   function set(r: LoginResult) {
     token.value = r.token ?? ''
@@ -39,5 +41,5 @@ export const useSession = defineStore('session', () => {
     name.value = ''
     save(null)
   }
-  return { token, name, loggedIn, set, clear }
+  return { token, name, loggedIn, notice, set, clear }
 })
