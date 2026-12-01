@@ -106,6 +106,17 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
         }
         h.step("07-weigh-tare") { }
         val scale = DeviceFactory.fakeScale
+        // FB-5、0.2.2-2.2：秤断开时连接卡片顶替称重框，皮重行仍在；恢复后自动重连
+        h.step("07a-weigh-scale-lost") {
+            scale.reachable = false
+            h.waitFor("秤断开") { h.hasText("秤断开了") }
+            h.waitFor("断开时仍显示皮重") { h.hasText("2号包装箱") }
+        }
+        h.run("恢复秤") {
+            scale.reachable = true
+            h.waitFor("秤重新连上") { h.hasText("秤已连接") }
+            h.advance(600)
+        }
         h.run("选皮重") {
             h.click("2号包装箱")
             h.waitFor("称重框解锁") { !h.hasText("请选择皮重") }

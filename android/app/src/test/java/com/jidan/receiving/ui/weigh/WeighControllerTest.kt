@@ -8,6 +8,7 @@ import com.jidan.receiving.core.WeighOutcome
 import com.jidan.receiving.core.WeighPhase
 import com.jidan.receiving.data.AppOptions
 import com.jidan.receiving.data.OrderHeader
+import com.jidan.receiving.data.RuleViewDto
 import com.jidan.receiving.data.TareDto
 import com.jidan.receiving.device.DeviceScaleReading
 import com.jidan.receiving.device.LinkStatus
@@ -36,10 +37,13 @@ private class FakeHost(
     var bootstrapCalls = 0
     var batchCalls = 0
 
+    /** 服务器上此刻启用的收购规则（Web 改了包装箱的皮重，这里跟着变）。 */
+    var serverRules: List<RuleViewDto> = emptyList()
+
     override suspend fun loadBootstrap(): BootstrapSnapshot {
         bootstrapCalls++
         failure?.let { throw it }
-        return BootstrapSnapshot(options, specW0)
+        return BootstrapSnapshot(options, specW0, serverRules)
     }
 
     override suspend fun nextBatchNo(): String {
@@ -763,5 +767,46 @@ class WeighControllerTest {
         assertTrue(ctl.start(draft(), OrderHeader()))
         runCurrent()
         assertEquals(0, scale.clears)
+    }
+
+    // ---- 6. 秤每次连上，按规则此刻的包装箱下发（FB-5） ----
+
+    private val box4 = Tare(Jin.of(4.0), "2号箱")
+    private val box5 = Tare(Jin.of(5.0), "2号箱")
+
+    /** 规则 61 引用 2号箱；[boxJin] 是 Web「规格与皮重」里 2号箱 此刻的皮重。 */
+    private fun rule61(boxJin: Double) = RuleViewDto(
+        id = 61, name = "粉蛋李四收购定价方案", kind = "BUY", productId = 2, specId = 3,
+        tareBoxId = 51, tareName = "2号箱", tareJin = boxJin,
+    )
+
+    /** 建单页在 2号箱 还是 4斤 时选了规则 61。 */
+    private fun ruleHeader() = header().copy(rule = Pick(61, "粉蛋李四收购定价方案"), tare = box4, tareId = 51)
+
+    private fun WeighController.ui() = WeighUiState().withScaleSide(this, scaleConnected = true)
+
+    @Test
+    fun reconnectBeforeTheFirstBoxSendsTheTareTheRuleHasNow() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+        assertEquals(box4, ctl.ui().tare)
+
+        // 秤断开期间，管理员在 Web 把 2号箱 改成 5斤；秤恢复后，称重页与秤上都是 5斤
+        scale.reachable = false
+        runCurrent()
+        host.serverRules = listOf(rule61(5.0))
+        scale.reachable = true
+        connect(scale)
+        runCurrent()
+        assertEquals(box5, ctl.ui().tare)
+
+        scale.placeOneBox(4650, boxTareCenti = 500) // 台面 51.5斤
+        settle()
+        assertEquals(listOf(4650), ctl.nets()) // 秤上若还是 4斤 皮，会记成 47.5
+        assertEquals(Jin.of(5.0), ctl.session!!.boxes.single().tare)
     }
 }
