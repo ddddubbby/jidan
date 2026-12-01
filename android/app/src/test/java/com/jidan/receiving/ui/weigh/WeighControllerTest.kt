@@ -43,6 +43,9 @@ private class FakeHost(
     /** 非空时取规则失败（服务器连不上）。 */
     var rulesFailure: Throwable? = null
 
+    /** 非空时取规则要等它放行才返回（服务器卡住，不回也不断）。 */
+    var rulesGate: CompletableDeferred<Unit>? = null
+
     override suspend fun loadBootstrap(): BootstrapSnapshot {
         bootstrapCalls++
         failure?.let { throw it }
@@ -50,6 +53,7 @@ private class FakeHost(
     }
 
     override suspend fun rules(): List<RuleViewDto> {
+        rulesGate?.await()
         rulesFailure?.let { throw it }
         return serverRules
     }
@@ -99,6 +103,25 @@ private class AckFirstTareScale(val inner: FakeScale) : Scale by inner {
     suspend fun deliver() {
         pending?.let { inner.setDigitalTare(it) }
         pending = null
+    }
+}
+
+/** 同 [SlowAckTareScale]，但只有 [holdAcks] 之后的下发才等 [releaseAcks] 确认，之前的立即确认。 */
+private class HeldAckTareScale(val inner: FakeScale) : Scale by inner {
+    private var gate: CompletableDeferred<Unit>? = null
+
+    fun holdAcks() {
+        gate = CompletableDeferred()
+    }
+
+    fun releaseAcks() {
+        gate?.complete(Unit)
+        gate = null
+    }
+
+    override suspend fun setDigitalTare(jin: Jin) {
+        inner.setDigitalTare(jin)
+        gate?.await()
     }
 }
 
@@ -929,6 +952,105 @@ class WeighControllerTest {
         scale.placeOneBox(4650, boxTareCenti = 400)
         settle()
         assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun reconnectWhileTheServerHangsWeighsRightAway() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 服务器卡住、一直不回（APP 要等 30 秒才超时）：秤一连上就按手上的 4斤 下发，和不取规则时一样快
+        host.rulesGate = CompletableDeferred()
+        reconnect(scale)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+        assertEquals(box4, ctl.ui().tare)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun boxPlacedWhileTheRuleIsStillLoadingAfterReconnectIsRecorded() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 服务器卡住：断开、恢复秤后取规则一直没回来，这期间放上一箱；过一会儿服务器恢复
+        val server = CompletableDeferred<Unit>()
+        host.rulesGate = server
+        reconnect(scale)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        server.complete(Unit)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun boxRecordedWhileTheRuleIsStillLoadingKeepsTheTareItWasWeighedWith() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 断开期间 Web 把 2号箱 改成 5斤，服务器又慢：规则回来之前，按手上的 4斤 称了一箱
+        val server = CompletableDeferred<Unit>()
+        host.rulesGate = server
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        server.complete(Unit)
+        runCurrent()
+        scale.removeLoad()
+        settle()
+
+        // 已记过箱：这一单仍按 4斤，规则不再换它（已称的箱保留当时的皮重，0.2.2-1.1）
+        assertEquals(listOf(4650), ctl.nets())
+        assertEquals(box4, ctl.ui().tare)
+        scale.placeOneBox(4580, boxTareCenti = 400)
+        settle()
+        assertEquals(listOf(4650, 4580), ctl.nets())
+    }
+
+    @Test
+    fun boxOnTheScaleWhenAChangedRuleTareArrivesIsStillRecorded() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = HeldAckTareScale(fake)
+        connect(fake)
+        val opts = AppOptions.from(mapOf("weigh.record-by" to "button"))
+        val host = FakeHost(options = opts).apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 断开期间 Web 改成 5斤，服务器慢：恢复后按 4斤 称好一箱、还没按“记录”，规则才回来。
+        // 秤此后先按新皮重回调、后确认（蓝牙慢）
+        val server = CompletableDeferred<Unit>()
+        host.rulesGate = server
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(fake)
+        fake.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        scale.holdAcks()
+        server.complete(Unit)
+        runCurrent()
+        scale.releaseAcks()
+        settle()
+
+        // 这一箱照样能记，按秤上扣的 4斤
+        ctl.press()
+        assertEquals(listOf(4650), ctl.nets())
+        assertEquals(Jin.of(4.0), ctl.session!!.boxes.single().tare)
     }
 
     @Test
