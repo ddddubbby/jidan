@@ -127,9 +127,15 @@ class WeighFragment : Fragment() {
                 launch {
                     requireContext().appContainer().scale.pairedId.collect { renderScaleCard(vm.ui.value) }
                 }
-                // 顶部两颗芯片跟着秤、打印机的连接状态、电量与缺纸开盖变
+                // 顶部两颗芯片跟着秤、打印机的连接状态、电量与缺纸开盖变；连接卡片的按钮跟着秤的连接状态、连接中是否太久变
                 val c = requireContext().appContainer()
-                launch { c.scale.linkStatus.collect { renderChips() } }
+                launch {
+                    c.scale.linkStatus.collect {
+                        renderChips()
+                        renderScaleCard(vm.ui.value)
+                    }
+                }
+                launch { c.linkKeeper.scaleLink.stalled.collect { renderScaleCard(vm.ui.value) } }
                 launch { c.scale.batteryLow.collect { renderChips() } }
                 launch { c.printer.linkStatus.collect { renderChips() } }
                 launch { c.printer.printerStatus.collect { renderChips() } }
@@ -473,13 +479,17 @@ class WeighFragment : Fragment() {
             ContextCompat.getColor(requireContext(), if (state.scaleLost) R.color.err_ink else R.color.ok_ink),
         )
         b.scaleCardTitle.text = getString(if (state.scaleLost) R.string.weigh_scale_lost else R.string.weigh_scale_off)
-        val action = linkAction(c.bluetoothGate, c.scale.linkStatus.value, c.scale.pairedId.value)
+        val link = c.linkKeeper.scaleLink
+        val action = linkAction(c.bluetoothGate, c.scale.linkStatus.value, c.scale.pairedId.value, stalled = link.stalled.value)
         b.scaleCardAction.isVisible = action != LinkActionKind.NONE
         b.scaleCardAction.isEnabled = action != LinkActionKind.CONNECTING
         b.scaleCardAction.text = action.label(isScale = true)
         b.scaleCardAction.setOnClickListener {
-            // 打开蓝牙、允许使用蓝牙点了直达系统页；搜索类去设备弹层选秤
-            if (!prompts.handle(action)) DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG)
+            // 连接上次的秤点了就连；打开蓝牙、允许使用蓝牙点了直达系统页；搜索类去设备弹层选秤
+            when {
+                action == LinkActionKind.CONNECT_LAST -> link.connectNow()
+                !prompts.handle(action) -> DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG)
+            }
         }
         b.scaleCardManual.isVisible = state.showManualAdd
     }

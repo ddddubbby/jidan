@@ -12,7 +12,8 @@ class LinkActionTest {
         status: LinkStatus = LinkStatus.DISCONNECTED,
         paired: String? = null,
         empty: Boolean = false,
-    ) = linkAction(bt, perm, status, paired, empty)
+        stalled: Boolean = false,
+    ) = linkAction(bt, perm, status, paired, empty, stalled)
 
     @Test
     fun precedence() {
@@ -21,8 +22,8 @@ class LinkActionTest {
         assertEquals(LinkActionKind.CONNECTING, act(status = LinkStatus.CONNECTING, paired = "A3F1"))
         assertEquals(LinkActionKind.NONE, act(status = LinkStatus.CONNECTED, paired = "A3F1"))
         assertEquals(LinkActionKind.SEARCH, act())
-        assertEquals(LinkActionKind.RESEARCH, act(paired = "A3F1"))
-        assertEquals(LinkActionKind.RESEARCH, act(status = LinkStatus.LOST, paired = "A3F1"))
+        assertEquals(LinkActionKind.CONNECT_LAST, act(paired = "A3F1"))
+        assertEquals(LinkActionKind.CONNECT_LAST, act(status = LinkStatus.LOST, paired = "A3F1"))
     }
 
     /** APP-01 三种无设备路径：蓝牙关给“打开蓝牙”，没授权给“允许使用蓝牙”，搜不到给“重新搜索”。 */
@@ -41,6 +42,25 @@ class LinkActionTest {
         // 蓝牙关着、又没授权、又搜过空：先开蓝牙，一次只给一个操作
         assertEquals(LinkActionKind.OPEN_BLUETOOTH, act(bt = false, perm = false, empty = true, paired = "A3F1"))
         assertEquals(LinkActionKind.GRANT_PERMISSION, act(perm = false, empty = true, paired = "A3F1"))
+    }
+
+    /** FB-6：记住了一台、此刻没连着（没连上或断开了），按钮直接连那台，不用重新搜索。 */
+    @Test
+    fun pairedButNotConnectedOffersConnectingTheLastOne() {
+        assertEquals("连接上次的秤", act(paired = "A3F1").label(isScale = true))
+        assertEquals("连接上次的秤", act(status = LinkStatus.LOST, paired = "A3F1").label(isScale = true))
+        assertEquals("连接上次的打印机", act(paired = "9E11").label(isScale = false))
+    }
+
+    /** FB-6：连接中太久，按钮不再灰着；点了重连上次那台。没配对过的照旧去搜索。 */
+    @Test
+    fun connectingTooLongLetsYouRetry() {
+        assertEquals(LinkActionKind.CONNECTING, act(status = LinkStatus.CONNECTING, paired = "A3F1"))
+        assertEquals(LinkActionKind.CONNECT_LAST, act(status = LinkStatus.CONNECTING, paired = "A3F1", stalled = true))
+        assertEquals(LinkActionKind.SEARCH, act(status = LinkStatus.CONNECTING, stalled = true))
+        // 连上了、蓝牙没开时不看这一项
+        assertEquals(LinkActionKind.NONE, act(status = LinkStatus.CONNECTED, paired = "A3F1", stalled = true))
+        assertEquals(LinkActionKind.OPEN_BLUETOOTH, act(bt = false, status = LinkStatus.CONNECTING, paired = "A3F1", stalled = true))
     }
 
     @Test

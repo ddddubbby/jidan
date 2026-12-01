@@ -11,7 +11,6 @@ import com.ble.mylibrary.interfaces.PeelMode
 import com.ble.mylibrary.interfaces.WeightUpdateCallback
 import com.ble.mylibrary.outdevice.LScaleHelper
 import com.jidan.receiving.core.Jin
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -92,7 +91,7 @@ class LanstarScale(
     /** 我们是否想连着：`connect` 置真，`disconnect` 置假。断开时据此分“意外丢失”与“主动断开”。 */
     @Volatile private var wanted = false
 
-    /** 这次 `connect` 是从“丢失”状态发起的重连：失败时回到丢失，`LinkKeeper` 才会继续重试。 */
+    /** 这次 `connect` 是从“丢失”状态发起的重连：失败时回到丢失，称重页仍显示“秤断开了”（`LinkKeeper` 对未连接、丢失都会重试）。 */
     @Volatile private var retryingFromLost = false
 
     @Volatile private var connectWaiter: CompletableDeferred<Unit>? = null
@@ -157,6 +156,8 @@ class LanstarScale(
         _paired.value = id
         _link.value = LinkStatus.CONNECTING
         val waiter = CompletableDeferred<Unit>()
+        // 上一次还没结束就又连（点了“连接上次的秤”）：上一次到时、被取消都不再改连接状态
+        connectWaiter?.complete(Unit)
         connectWaiter = waiter
         try {
             // 进程刚起来就自动连（LinkKeeper 登录后即连）时，SDK 的蓝牙管理器可能还没初始化好
@@ -164,12 +165,18 @@ class LanstarScale(
             helper.connect(device) { result, _ -> onConnectResult(result) }
             // 结果体现在连接状态流上；SDK 一直不回调时到时间按失败处理
             val done = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { waiter.await() }
-            if (done == null) onConnectResult(LanstarMapping.CONNECT_FAILED)
-        } catch (e: CancellationException) {
-            // 被取消（如退出登录停掉 LinkKeeper）时不能把状态留在“连接中”，否则之后不会再连
-            onConnectResult(LanstarMapping.CONNECT_FAILED)
+            if (done == null) giveUp(waiter)
+        } catch (e: Throwable) {
+            // 被取消（如退出登录停掉 LinkKeeper）或 SDK 抛异常时，不能把状态留在“连接中”：
+            // LinkKeeper 不会去重连“连接中”的秤，连接按钮也会一直灰着（FB-6）
+            giveUp(waiter)
             throw e
         }
+    }
+
+    /** 这一次没连上；已被后来的一次顶替的，不动连接状态。 */
+    private fun giveUp(waiter: CompletableDeferred<Unit>) {
+        if (connectWaiter === waiter) onConnectResult(LanstarMapping.CONNECT_FAILED)
     }
 
     override suspend fun disconnect() {

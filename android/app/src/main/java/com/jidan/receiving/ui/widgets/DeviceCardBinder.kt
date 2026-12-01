@@ -3,8 +3,10 @@ package com.jidan.receiving.ui.widgets
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.jidan.receiving.R
+import com.jidan.receiving.appContainer
 import com.jidan.receiving.databinding.ViewDeviceRowBinding
 import com.jidan.receiving.databinding.ViewDeviceLineBinding
+import com.jidan.receiving.device.LinkKeeper
 import com.jidan.receiving.device.LinkStatus
 import com.jidan.receiving.device.PrinterIssue
 import com.jidan.receiving.platform.BluetoothGate
@@ -13,10 +15,15 @@ import com.jidan.receiving.ui.devices.label
 import com.jidan.receiving.ui.devices.linkAction
 import com.jidan.receiving.ui.devices.rowLabel
 
+/**
+ * 四个 bind 函数里，“连接上次的秤 / 打印机”点了直接由 [LinkKeeper] 连，不交给 `onAction`；其余动作交给调用方。
+ * 连接中超过 [LinkKeeper.CONNECT_STALL_MS] 时按钮可点，调用方要在 `LinkKeeper.Link.stalled` 变化时重绘。
+ */
 object DeviceCardBinder {
     /**
      * 设备弹层里的一台设备（原型 devSection 的 .dev）：● 型号 ··尾号；秤连上后显示实时读数，打印机有问题时挂黄色小标；
      * 右边只有一个连接操作（v7 APP-01）：缺什么就是什么，连上了就是“换一台”。
+     * 记住的那台没连着时是“连接上次的…”，上面另有“换一台”，那台坏了、不在了也能选别的（FB-6）。
      */
     fun bindScaleRow(
         binding: ViewDeviceRowBinding,
@@ -30,11 +37,13 @@ object DeviceCardBinder {
         searchedEmpty: Boolean = false,
     ) {
         val connected = status == LinkStatus.CONNECTED
+        val link = binding.root.context.appContainer().linkKeeper.scaleLink
         bindRow(
             binding, modelKey, pairedId, status,
             statusText = scaleStatusText(status, batteryLow = false),
             tone = rowTone(status),
-            action = linkAction(gate, status, pairedId, searchedEmpty), isScale = true, onAction,
+            action = linkAction(gate, status, pairedId, searchedEmpty, link.stalled.value), isScale = true,
+            onAction = dispatch(link, onAction),
         )
         // 连上后显示这台秤的实时读数：按一下自己的秤盘，数字跟着动，就是连对了
         binding.devReading.isVisible = connected
@@ -57,11 +66,13 @@ object DeviceCardBinder {
         searchedEmpty: Boolean = false,
     ) {
         val connected = status == LinkStatus.CONNECTED
+        val link = binding.root.context.appContainer().linkKeeper.printerLink
         bindRow(
             binding, modelKey, pairedId, status,
             statusText = printerStatusText(status, issue),
             tone = if (connected && issue != PrinterIssue.OK) StatusTone.WARN else rowTone(status),
-            action = linkAction(gate, status, pairedId, searchedEmpty), isScale = false, onAction,
+            action = linkAction(gate, status, pairedId, searchedEmpty, link.stalled.value), isScale = false,
+            onAction = dispatch(link, onAction),
         )
         binding.devReading.isVisible = false
         // 缺纸、开盖、过热写成黄色小标，状态文字只在没问题时写“就绪”
@@ -69,9 +80,12 @@ object DeviceCardBinder {
         binding.devStatus.isVisible = !hasIssue
         binding.devTag.isVisible = hasIssue
         binding.devTag.text = printerStatusText(status, issue)
-        binding.devTest.isVisible = connected
-        binding.devTest.isEnabled = canTest
-        binding.devTest.setOnClickListener { onTest() }
+        if (connected) {
+            binding.devTest.isVisible = true
+            binding.devTest.setText(R.string.devices_test_print)
+            binding.devTest.isEnabled = canTest
+            binding.devTest.setOnClickListener { onTest() }
+        }
     }
 
     private fun rowTone(status: LinkStatus): StatusTone = when (status) {
@@ -102,8 +116,17 @@ object DeviceCardBinder {
         binding.devAction.isEnabled = action != LinkActionKind.CONNECTING
         binding.devAction.text = action.rowLabel(isScale)
         binding.devAction.setOnClickListener { onAction(action) }
-        binding.devTest.isVisible = false
+        val canSwitch = action == LinkActionKind.CONNECT_LAST
+        binding.devTest.isVisible = canSwitch
+        if (canSwitch) {
+            binding.devTest.text = LinkActionKind.NONE.rowLabel(isScale)
+            binding.devTest.isEnabled = true
+            binding.devTest.setOnClickListener { onAction(LinkActionKind.NONE) }
+        }
     }
+
+    private fun dispatch(link: LinkKeeper.Link, onAction: (LinkActionKind) -> Unit): (LinkActionKind) -> Unit =
+        { if (it == LinkActionKind.CONNECT_LAST) link.connectNow() else onAction(it) }
 
     /** 建单页底部设备卡里的一行（原型 devLine）：● 名称 型号 ··尾号 状态；缺什么时右侧多一个操作按钮。 */
     fun bindScaleLine(
@@ -122,10 +145,12 @@ object DeviceCardBinder {
             LinkStatus.CONNECTING -> StatusTone.BUSY
             LinkStatus.LOST, LinkStatus.DISCONNECTED -> StatusTone.ERR
         }
+        val link = binding.root.context.appContainer().linkKeeper.scaleLink
         bindLine(
             binding, binding.root.context.getString(R.string.create_dev_scale), modelKey, pairedId,
             scaleStatusText(status, batteryLow), tone,
-            linkAction(gate, status, pairedId, searchedEmpty), isScale = true, onAction, onOpenSheet,
+            linkAction(gate, status, pairedId, searchedEmpty, link.stalled.value), isScale = true,
+            dispatch(link, onAction), onOpenSheet,
         )
     }
 
@@ -146,10 +171,12 @@ object DeviceCardBinder {
             LinkStatus.LOST -> StatusTone.ERR
             LinkStatus.DISCONNECTED -> StatusTone.WARN   // 打印机没连不拦称重，只提醒（v7 APP-01）
         }
+        val link = binding.root.context.appContainer().linkKeeper.printerLink
         bindLine(
             binding, binding.root.context.getString(R.string.create_dev_printer), modelKey, pairedId,
             printerStatusText(status, issue), tone,
-            linkAction(gate, status, pairedId, searchedEmpty), isScale = false, onAction, onOpenSheet,
+            linkAction(gate, status, pairedId, searchedEmpty, link.stalled.value), isScale = false,
+            dispatch(link, onAction), onOpenSheet,
         )
     }
 
