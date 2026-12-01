@@ -3,14 +3,19 @@ package com.jidan.receiving.ui.weigh
 import com.jidan.receiving.core.Box
 import com.jidan.receiving.core.WeighPhase
 
-/** 称重框的底色（原型 `.scale[data-state]`）：灰＝平常，绿＝刚记完，黄＝待拿下或要选几箱。 */
-enum class CardTone { IDLE, OK, WARN }
+/** 称重框的底色（原型 `.scale[data-state]`）：灰＝平常，绿＝刚记完，黄＝待拿下或要选几箱，红＝负零点。 */
+enum class CardTone { IDLE, OK, WARN, ERR }
 
 fun WeighPhase.cardTone(): CardTone = when (this) {
     WeighPhase.RECORDED -> CardTone.OK
     WeighPhase.HOLD, WeighPhase.ASK -> CardTone.WARN
+    WeighPhase.NEGATIVE_ZERO -> CardTone.ERR
     else -> CardTone.IDLE
 }
+
+/** 称重框刚转为负零点：报警一次（0.2.2-2.3）。一直是负零点时不再响。 */
+fun alarms(before: WeighPhase?, now: WeighPhase): Boolean =
+    now == WeighPhase.NEGATIVE_ZERO && before != WeighPhase.NEGATIVE_ZERO
 
 /** 大数字的颜色（原型 `.scale[data-state] #weight`）：墨色、空秤或读数未稳定时的浅灰、未设皮重时淡出（30%）。 */
 enum class NumberTone { INK, PALE, FADED }

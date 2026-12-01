@@ -35,6 +35,7 @@
     <string name="create_ready_hint">建单完成。称重页见 P6-4。</string>
     <string name="weigh_back">‹</string>
     <string name="weigh_net">净重</string>
+    <string name="weigh_net_scale">秤上读数</string>
     <string name="weigh_net_k">净重（%1$d&#160;箱）</string>
     <string name="weigh_tare">皮重</string>
     <string name="weigh_change_tare">换</string>
@@ -115,6 +116,7 @@
     <string name="weigh_phase_hold">↑ 待拿下</string>
     <string name="weigh_phase_ask">几箱？</string>
     <string name="weigh_phase_ready">已稳定</string>
+    <string name="weigh_phase_negative_zero">请消除负零点</string>
     <string name="weigh_stats">已称 %1$d&#160;箱 · %2$s 斤</string>
     <string name="weigh_stats_zero">已称 0 箱</string>
     <string name="weigh_avg">均重 %1$s&#160;斤</string>
@@ -172,6 +174,7 @@
     <string name="sim_anomaly_not_net">读数未扣皮</string>
     <string name="sim_anomaly_stable">稳定标志失灵</string>
     <string name="sim_anomaly_tare">去皮指令无效</string>
+    <string name="sim_anomaly_negative_zero">负零点</string>
     <string name="sim_adapt_section">适配走查</string>
     <string name="sim_fill_100">灌入 100 箱</string>
     <string name="sim_worst_name">最坏户名</string>

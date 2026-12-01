@@ -20,6 +20,21 @@ class WeighCardTest {
         assertEquals(CardTone.WARN, WeighPhase.ASK.cardTone())
         assertEquals(CardTone.IDLE, WeighPhase.READY.cardTone())
         assertEquals(CardTone.IDLE, WeighPhase.LOCKED.cardTone())
+        assertEquals(CardTone.ERR, WeighPhase.NEGATIVE_ZERO.cardTone())
+    }
+
+    @Test
+    fun negativeZeroShowsTheScaleReadingInInk() {
+        assertEquals(NumberTone.INK, WeighPhase.NEGATIVE_ZERO.numberTone())
+    }
+
+    @Test
+    fun alarmsOnceWhenTheCardTurnsNegativeZero() {
+        assertTrue(alarms(WeighPhase.EMPTY, WeighPhase.NEGATIVE_ZERO))
+        assertTrue(alarms(null, WeighPhase.NEGATIVE_ZERO)) // 进称重页时已是负零点
+        assertFalse(alarms(WeighPhase.NEGATIVE_ZERO, WeighPhase.NEGATIVE_ZERO))
+        assertFalse(alarms(WeighPhase.NEGATIVE_ZERO, WeighPhase.EMPTY))
+        assertFalse(alarms(WeighPhase.EMPTY, WeighPhase.HOLD))
     }
 
     @Test

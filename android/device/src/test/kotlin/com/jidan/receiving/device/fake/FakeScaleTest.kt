@@ -78,6 +78,40 @@ class FakeScaleTest {
     }
 
     @Test
+    fun tareFlagFollowsTheDigitalTare() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connected(scale)
+        assertFalse(scale.readings.value!!.tared)
+        scale.setDigitalTare(com.jidan.receiving.core.Jin(400))
+        assertTrue(scale.readings.value!!.tared)
+        assertEquals(-400, scale.readings.value!!.raw.cents) // 已去皮的空秤读 −皮重
+        scale.clearTare()
+        assertFalse(scale.readings.value!!.tared)
+        assertEquals(0, scale.readings.value!!.raw.cents)
+    }
+
+    @Test
+    fun negativeZeroDropsTheTareAndReadsBelowTheLoad() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connected(scale)
+        scale.setDigitalTare(com.jidan.receiving.core.Jin(400))
+
+        scale.negativeZero = true
+        val empty = scale.readings.value!!
+        assertFalse(empty.tared) // 去皮标志灭
+        assertEquals(-FakeScale.NEGATIVE_ZERO_C, empty.raw.cents)
+
+        // 放上一箱：读数转正，但仍比台面重量少一截
+        scale.placeOneBox(9300, 400)
+        assertEquals(9700 - FakeScale.NEGATIVE_ZERO_C, settle(scale))
+
+        // 在秤上归零：读数回到台面重量，数字皮仍没有
+        scale.negativeZero = false
+        assertEquals(9700, scale.readings.value!!.raw.cents)
+        assertFalse(scale.readings.value!!.tared)
+    }
+
+    @Test
     fun disconnectClearsDigitalTare() = runTest {
         val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
         connected(scale)

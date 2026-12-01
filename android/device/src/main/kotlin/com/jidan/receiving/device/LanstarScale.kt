@@ -54,7 +54,8 @@ import java.util.concurrent.ConcurrentHashMap
  * - 不开 SDK 的自动连接（`setBleAutoConnect`、`setBleDisAutoConnect`）。自动重连归
  *   `LinkKeeper`，适配器里只剩对 SDK 的直接调用（开发规格 2.2）。
  * - 称重皮与数字皮互斥（v7 7.2）：设数字皮、称重去皮之前先 `clearTare()`，由适配器内部处理。
- * - `weight` 原样上报，不扣皮；读数是否已扣皮（`Q-03`）在 `NetWeight.kt` 处理。
+ * - `weight` 原样上报，不扣皮；读数是否已扣皮（`Q-03`）在 `NetWeight.kt` 处理。`isTared` 一并上报。
+ * - 示例把负重（`dataStatus = 5`）当错误丢掉；这里照常上报那个负读数，APP 据它与 `isTared` 判断负零点（0.2.2-2.3）。
  *
  * 未确认、等真秤定的事（都收成下面的常量，或在注释里写明）：
  * - 蓝石示例没说秤的蓝牙名长什么样，SDK 扫描只滤掉没名字的设备，所以列表里可能混进
@@ -234,16 +235,13 @@ class LanstarScale(
             dataStatus: Int,
             error: Boolean,
         ) {
-            if (error) {
-                // 注册回调时 SDK 会立刻用 error=true 调一次，此时本就未连接，onDisconnected 里会略过
-                when (dataStatus) {
-                    LanstarMapping.DISCONNECT_ACTIVE, LanstarMapping.DISCONNECT_ACCIDENT -> onDisconnected()
-                    LanstarMapping.DATA_OVERLOAD, LanstarMapping.DATA_NEGATIVE -> _readings.value = null
-                }
+            // 注册回调时 SDK 会立刻用 error=true 调一次，此时本就未连接，onDisconnected 里会略过
+            if (error && (dataStatus == LanstarMapping.DISCONNECT_ACTIVE || dataStatus == LanstarMapping.DISCONNECT_ACCIDENT)) {
+                onDisconnected()
                 return
             }
-            if (weight == null || _link.value != LinkStatus.CONNECTED) return
-            _readings.value = DeviceScaleReading(LanstarMapping.toJin(weight, unit()), isStable)
+            if (_link.value != LinkStatus.CONNECTED) return
+            _readings.value = LanstarMapping.reading(_readings.value, weight, isStable, isTared, dataStatus, error, unit())
         }
 
         override fun onrssi(rssi: Int) = Unit

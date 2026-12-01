@@ -21,7 +21,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -137,6 +140,36 @@ private class CountingClearScale(val inner: FakeScale) : Scale by inner {
     }
 }
 
+/** `setDigitalTare` 等 [release] 之后才把皮重下到秤上、返回：下发途中秤的状态还会变。 */
+private class GatedTareScale(val inner: FakeScale) : Scale by inner {
+    private val gate = CompletableDeferred<Unit>()
+
+    fun release() {
+        gate.complete(Unit)
+    }
+
+    override suspend fun setDigitalTare(jin: Jin) {
+        gate.await()
+        inner.setDigitalTare(jin)
+    }
+}
+
+/** 连上时还没有读数，[speak] 之后才开始回调（真秤连上后要过一会儿才回调第一个读数）。 */
+private class LateReadingScale(val inner: FakeScale, scope: CoroutineScope) : Scale by inner {
+    private val late = MutableStateFlow<DeviceScaleReading?>(null)
+    private var speaking = false
+    override val readings: StateFlow<DeviceScaleReading?> = late
+
+    init {
+        scope.launch { inner.readings.collect { if (speaking) late.value = it } }
+    }
+
+    fun speak() {
+        speaking = true
+        late.value = inner.readings.value
+    }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class WeighControllerTest {
     private val tare2 = Tare(Jin.of(2.0), "2号箱")
@@ -243,7 +276,7 @@ class WeighControllerTest {
         runCurrent()
 
         // 下发还没确认，秤已按 2斤 皮回调“稳定、空秤”；之后秤面不动，秤不会再回调
-        assertEquals(DeviceScaleReading(Jin.of(-2.0), true), fake.readings.value)
+        assertEquals(DeviceScaleReading(Jin.of(-2.0), true, tared = true), fake.readings.value)
         scale.ack.complete(Unit)
         runCurrent()
         assertEquals("", ctl.tareError)
@@ -1119,5 +1152,282 @@ class WeighControllerTest {
         host.serverRules = listOf(rule61(5.0))
         reconnect(scale)
         assertEquals(tare3, ctl.ui().tare)
+    }
+
+    // ---- 负零点（0.2.2-2.3）：秤不在去皮状态、读数为负。暂停下发皮重与记箱，消除后重新下发 ----
+
+    @Test
+    fun negativeZeroPausesTareAndRecordingUntilTheEmptyScaleReadsZero() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        // 已下发皮重：空秤读 −2.0、去皮标志亮，是空秤，不是负零点
+        assertEquals(TareSync.Sent, ctl.tareSync)
+        assertEquals(-200, scale.readings.value!!.raw.cents)
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+
+        // 模拟台打开“负零点”：称重框转为负零点，皮重标为待下发
+        scale.negativeZero = true
+        runCurrent()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+        assertEquals(TareSync.Pending, ctl.tareSync)
+
+        // 放一箱：不记
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(emptyList(), ctl.nets())
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+
+        // 关掉“负零点”（在秤上归零），箱子还在：不是空秤，仍不算消除，皮重也还没下发
+        scale.negativeZero = false
+        runCurrent()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+        assertFalse(scale.readings.value!!.tared)
+
+        // 拿下：空秤读 0，消除，皮重重新下发；归零本身不记箱
+        scale.removeLoad()
+        settle()
+        assertTrue(scale.readings.value!!.tared)
+        assertEquals(TareSync.Sent, ctl.tareSync)
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+        assertEquals(emptyList(), ctl.nets())
+
+        // 再放一箱：正常记录
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun tareIsNotSentToAScaleAtNegativeZero() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        scale.negativeZero = true // 秤开机时盘上压着东西，拿掉后零点为负
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+        assertFalse(scale.readings.value!!.tared) // 皮重没下发
+        assertEquals(TareSync.Pending, ctl.tareSync)
+
+        scale.negativeZero = false
+        runCurrent()
+        assertTrue(scale.readings.value!!.tared)
+        assertEquals(TareSync.Sent, ctl.tareSync)
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun scaleReconnectingAtNegativeZeroGetsNoTare() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertEquals(TareSync.Sent, ctl.tareSync)
+
+        // 秤断电重启，开机时盘上压着东西：重连后零点为负，不能把皮重扣在它上面
+        scale.reachable = false
+        runCurrent()
+        scale.negativeZero = true
+        scale.reachable = true
+        connect(scale)
+        runCurrent()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+        assertFalse(scale.readings.value!!.tared)
+
+        scale.negativeZero = false
+        runCurrent()
+        assertEquals(TareSync.Sent, ctl.tareSync)
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+    }
+
+    @Test
+    fun tareWaitsForTheFirstReadingBeforeChecking() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = LateReadingScale(fake, backgroundScope)
+        connect(fake)
+        fake.negativeZero = true
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        // 秤还没回调读数：先不下发
+        assertFalse(fake.readings.value!!.tared)
+        assertEquals(TareSync.Pending, ctl.tareSync)
+
+        scale.speak()
+        runCurrent()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+        assertFalse(fake.readings.value!!.tared)
+    }
+
+    @Test
+    fun tareIsSentAnywayWhenTheScaleNeverCallsBack() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = LateReadingScale(fake, backgroundScope)
+        connect(fake)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertEquals(TareSync.Pending, ctl.tareSync)
+
+        advanceTimeBy(2000)
+        runCurrent()
+        assertTrue(fake.readings.value!!.tared)
+        assertEquals(TareSync.Sent, ctl.tareSync)
+    }
+
+    @Test
+    fun negativeZeroSeenWhileTheTareIsOnItsWayTakesTheTareOffAgain() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = GatedTareScale(fake)
+        connect(fake)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertEquals(TareSync.Sending, ctl.tareSync)
+
+        // 下发途中秤报了负零点，之后皮重才落到秤上
+        fake.negativeZero = true
+        runCurrent()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+        scale.release()
+        runCurrent()
+        // 这份皮重扣在跑偏的零点上：清掉，等消除
+        assertFalse(fake.readings.value!!.tared)
+        assertEquals(TareSync.Pending, ctl.tareSync)
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+
+        fake.negativeZero = false
+        runCurrent()
+        assertTrue(fake.readings.value!!.tared)
+        assertEquals(TareSync.Sent, ctl.tareSync)
+        fake.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun negativeZeroCheckOffNeitherAlarmsNorPauses() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val opts = AppOptions.from(mapOf("scale.negative-zero-check" to "off"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertEquals(TareSync.Sent, ctl.tareSync)
+
+        scale.negativeZero = true
+        runCurrent()
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+        assertEquals(TareSync.Sent, ctl.tareSync)
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(1, ctl.nets().size) // 照常记箱
+    }
+
+    @Test
+    fun negativeZeroCheckOffSendsTheTareWithoutWaitingForAReading() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = LateReadingScale(fake, backgroundScope)
+        connect(fake)
+        val opts = AppOptions.from(mapOf("scale.negative-zero-check" to "off"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertTrue(fake.readings.value!!.tared)
+        assertEquals(TareSync.Sent, ctl.tareSync)
+    }
+
+    @Test
+    fun negativeZeroWithTareByAppStopsRecordingAndResumes() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val opts = AppOptions.from(mapOf("scale.tare-by" to "app"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+
+        // 秤不去皮，空秤本该读 0；读到 −0.6 就是零点落到了负数上
+        scale.negativeZero = true
+        runCurrent()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(emptyList(), ctl.nets())
+
+        scale.negativeZero = false
+        scale.removeLoad()
+        settle()
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+        assertEquals(TareSync.ByApp, ctl.tareSync)
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    /** 验证者的复现：负零点时放一只空箱、拿走、放一箱。都不消除，皮重不下发，不记箱；秤回到零点后才照常。 */
+    private fun TestScope.emptyBoxThenBoxThenZero(scale: FakeScale, ctl: WeighController, resumed: TareSync) {
+        scale.negativeZero = true
+        runCurrent()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+
+        // 放一只空箱：读数 1.4、未去皮。零点没归正，仍是负零点，皮重不下发，称空箱不可按
+        scale.placeEmptyBox()
+        settle()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+        assertFalse(scale.readings.value!!.tared)
+        assertFalse(ctl.emptyBox().available)
+
+        // 拿走：仍是负零点
+        scale.removeLoad()
+        settle()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+
+        // 放一箱：不记
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(emptyList(), ctl.nets())
+        scale.removeLoad()
+        settle()
+
+        // 秤上归零（模拟台取消“负零点”），空秤读 0：消除，皮重照常，下一箱按原净重记
+        scale.negativeZero = false
+        runCurrent()
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+        assertEquals(resumed, ctl.tareSync)
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun anEmptyBoxDoesNotClearNegativeZeroAndBoxesAreNotShortWeighed() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertEquals(TareSync.Sent, ctl.tareSync)
+
+        emptyBoxThenBoxThenZero(scale, ctl, resumed = TareSync.Sent)
+        assertTrue(scale.readings.value!!.tared)
+    }
+
+    @Test
+    fun appTareEmptyBoxDoesNotClearNegativeZero() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val opts = AppOptions.from(mapOf("scale.tare-by" to "app"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+
+        emptyBoxThenBoxThenZero(scale, ctl, resumed = TareSync.ByApp)
     }
 }

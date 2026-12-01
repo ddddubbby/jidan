@@ -34,6 +34,30 @@ internal object LanstarMapping {
     fun toJin(weight: BigDecimal, unit: ScaleUnit): Jin =
         Jin(weight.multiply(BigDecimal(unit.jinPerUnit)).movePointRight(2).setScale(0, RoundingMode.HALF_UP).toInt())
 
+    /**
+     * 一次重量回调（断开类的 `dataStatus` 不在这里）之后的读数，[current] 是回调前的读数。
+     * 只有负重（`error = true`、[DATA_NEGATIVE]）与 0.2.2-2.3 之前不同：SDK 照常解析出带负号的重量，
+     * 连同去皮标志 [isTared] 交给 APP 判断是不是负零点；没带重量时照旧作废。
+     * 其余照旧：过载作废（null），其他错误与没带重量的正常回调不动读数。负重与 `isTared` 的含义未经实物验证。
+     */
+    fun reading(
+        current: DeviceScaleReading?,
+        weight: BigDecimal?,
+        isStable: Boolean,
+        isTared: Boolean,
+        dataStatus: Int,
+        error: Boolean,
+        unit: ScaleUnit,
+    ): DeviceScaleReading? {
+        val r = weight?.let { DeviceScaleReading(toJin(it, unit), isStable, isTared) }
+        return when {
+            !error -> r ?: current
+            dataStatus == DATA_NEGATIVE -> r
+            dataStatus == DATA_OVERLOAD -> null
+            else -> current
+        }
+    }
+
     /** `setPeel` 的参数是秤的单位下的文本（示例传 `"2.16"`），固定两位小数；斤换成秤的单位。 */
     fun peelText(jin: Jin, unit: ScaleUnit): String =
         BigDecimal(jin.cents).movePointLeft(2).divide(BigDecimal(unit.jinPerUnit), 2, RoundingMode.HALF_UP).toPlainString()
