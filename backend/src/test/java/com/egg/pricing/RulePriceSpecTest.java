@@ -23,6 +23,8 @@ import com.egg.basics.SpecService;
 import com.egg.basics.TareBoxMapper;
 import com.egg.pricing.PricingService.Request;
 import com.egg.pricing.PricingService.Result;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -137,6 +139,28 @@ class RulePriceSpecTest {
         assertThat(order240.unitPrice()).isEqualByComparingTo("120");
         assertThat(order240.amount()).isEqualByComparingTo("960");
         assertThat(rules.get(RULE).ownPrice()).isEqualByComparingTo("185");
+    }
+
+    /**
+     * 第 3 轮，对手 B：规则 360 时单独改 190，改到 240 后，抽屉换回 360 时写“跟随基准价”，不填保存却按 190 计价。
+     * 抽屉只能从规则视图得知规则今日在别的规格上留着的价，所以规则视图要按规格把它们都给出来。看的是接口返回的 JSON。
+     */
+    @Test
+    void ruleViewListsTodaysOwnPricesOnEverySpec() {
+        rules.setPrice(RULE, TODAY, new BigDecimal("190"), 9L);
+        rule.specId = SPEC_240;
+
+        JsonNode moved = new ObjectMapper().valueToTree(rules.get(RULE));
+        assertThat(moved.path("ownPrice").isNull()).isTrue();
+        assertThat(moved.path("ownPriceBySpec").path(String.valueOf(SPEC_360)).decimalValue()).isEqualByComparingTo("190");
+        assertThat(moved.path("ownPriceBySpec").has(String.valueOf(SPEC_240))).isFalse();
+
+        rules.setPrice(RULE, TODAY, new BigDecimal("125"), 9L);
+
+        JsonNode both = new ObjectMapper().valueToTree(rules.get(RULE));
+        assertThat(both.path("ownPrice").decimalValue()).isEqualByComparingTo("125");
+        assertThat(both.path("ownPriceBySpec").path(String.valueOf(SPEC_240)).decimalValue()).isEqualByComparingTo("125");
+        assertThat(both.path("ownPriceBySpec").path(String.valueOf(SPEC_360)).decimalValue()).isEqualByComparingTo("190");
     }
 
     /** rule_price 表的替身：按主键存取，不含业务判断。 */
