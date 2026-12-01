@@ -241,7 +241,7 @@ class LanstarScale(
                 return
             }
             if (_link.value != LinkStatus.CONNECTED) return
-            _readings.value = LanstarMapping.reading(weight, isStable, isTared, dataStatus, error, unit())
+            _readings.value = LanstarMapping.reading(_readings.value, weight, isStable, isTared, dataStatus, error, unit())
         }
 
         override fun onrssi(rssi: Int) = Unit

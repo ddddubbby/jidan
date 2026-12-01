@@ -34,6 +34,8 @@ class LanstarMappingTest {
         assertEquals(ScaleUnit.JIN, ScaleUnit.of("jin"))
     }
 
+    private val before = DeviceScaleReading(Jin(9300), stable = true, tared = true)
+
     /** 0.2.2-2.3：负重回调不再作废，带去皮标志交出去；过载照旧作废 */
     @Test
     fun negativeWeightIsReportedWithTheTareFlag() {
@@ -41,20 +43,29 @@ class LanstarMappingTest {
         val neg = LanstarMapping.DATA_NEGATIVE
         assertEquals(
             DeviceScaleReading(Jin(-60), stable = true, tared = false),
-            LanstarMapping.reading(BigDecimal("-0.30"), true, false, neg, error = true, unit = k),
+            LanstarMapping.reading(before, BigDecimal("-0.30"), true, false, neg, error = true, unit = k),
         )
         // 已去皮时空秤的负读数（−皮重）照样交出去，去皮标志亮着
         assertEquals(
             DeviceScaleReading(Jin(-400), stable = true, tared = true),
-            LanstarMapping.reading(BigDecimal("-2.00"), true, true, neg, error = true, unit = k),
+            LanstarMapping.reading(before, BigDecimal("-2.00"), true, true, neg, error = true, unit = k),
         )
-        assertNull(LanstarMapping.reading(BigDecimal("30.00"), true, false, LanstarMapping.DATA_OVERLOAD, error = true, unit = k))
-        assertNull(LanstarMapping.reading(null, true, false, neg, error = true, unit = k))
+        assertNull(LanstarMapping.reading(before, BigDecimal("30.00"), true, false, LanstarMapping.DATA_OVERLOAD, error = true, unit = k))
+        assertNull(LanstarMapping.reading(before, null, true, false, neg, error = true, unit = k))
+    }
+
+    /** 负重以外的错误、没带重量的正常回调：与 0.2.2-2.3 之前一样不动读数 */
+    @Test
+    fun otherErrorsAndCallbacksWithoutWeightKeepTheReading() {
+        val k = ScaleUnit.KG
+        assertEquals(before, LanstarMapping.reading(before, BigDecimal("-0.30"), true, false, 99, error = true, unit = k))
+        assertEquals(before, LanstarMapping.reading(before, null, true, false, 99, error = true, unit = k))
+        assertEquals(before, LanstarMapping.reading(before, null, true, true, 7, error = false, unit = k))
     }
 
     @Test
     fun normalWeightCarriesStabilityAndTareFlag() {
-        val r = LanstarMapping.reading(BigDecimal("46.50"), false, true, 7, error = false, unit = ScaleUnit.KG)
+        val r = LanstarMapping.reading(null, BigDecimal("46.50"), false, true, 7, error = false, unit = ScaleUnit.KG)
         assertEquals(DeviceScaleReading(Jin(9300), stable = false, tared = true), r)
     }
 
