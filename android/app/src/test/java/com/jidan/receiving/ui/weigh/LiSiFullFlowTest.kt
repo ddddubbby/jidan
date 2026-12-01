@@ -55,7 +55,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 
 /**
- * 李四全流程（v7 第 6 章算例）：建单 → 设皮 → FakeScale 放箱 → 自动记录 → 逐箱打印 → 确认 → 计价 → 提交。
+ * 李四全流程（v7 第 6 章算例）：建单 → 按规则的包装箱扣皮 → FakeScale 放箱 → 自动记录 → 逐箱打印 → 确认 → 计价 → 提交。
  *
  * 真跑 `ReceivingViewModel`、`WeighController`、`PrintQueue`、`WeighingMachine`，设备是真的 `FakeScale`、`FakePrinter`，
  * 接口是真的 Retrofit + OkHttp，对着 MockWebServer 按 `api/openapi.json` 的形状回放 bootstrap、batches、quote、orders。
@@ -209,9 +209,9 @@ class LiSiFullFlowTest {
 
     /**
      * 建单：照 `CreateViewModel` 的做法写 OrderDraft。规则按名称选（这里的回放计价不看规则号）；
-     * 商品、规格（含 W0）、仓库取自 bootstrap，皮重留给称重页选（这一组算例按 2 号包装箱）。
+     * 商品、规格（含 W0）、仓库取自 bootstrap，皮重由开始称重时 bootstrap 里这条规则的包装箱定（规则 61 是 2号包装箱）。
      */
-    private suspend fun Deps.createOrder(): Pair<Long, Long> {
+    private suspend fun Deps.createOrder(ruleId: Long = RULE_ID, ruleName: String = "粉蛋李四收购定价方案"): Pair<Long, Long> {
         val cat = catalog.catalog()
         val farmer = catalog.farmersByTail("1234").first { it.name == "李四" }
         val product = cat.products.first { it.name == "粉蛋" }
@@ -220,7 +220,7 @@ class LiSiFullFlowTest {
         orderDraft.update {
             it.copy(
                 farmer = Pick(farmer.id, farmer.name),
-                rule = Pick(RULE_ID, "粉蛋李四收购定价方案"),
+                rule = Pick(ruleId, ruleName),
                 product = Pick(product.id, product.name),
                 spec = Pick(spec.id, spec.name),
                 stdNetCents = spec.stdNetJin?.let { jin -> Jin.of(jin).cents },
@@ -232,7 +232,7 @@ class LiSiFullFlowTest {
         return product.id to spec.id
     }
 
-    /** 开单、选 2 号包装箱、放 10 箱，等自动记录与逐箱打印都完成。 */
+    /** 开单（皮重取自规则 61 的 2号包装箱，自动下发）、放 10 箱，等自动记录与逐箱打印都完成。 */
     private suspend fun TestScope.weighLiSi(deps: Deps, vm: ReceivingViewModel) {
         deps.createOrder()
         connectDevices(deps)
@@ -244,15 +244,12 @@ class LiSiFullFlowTest {
         assertEquals("360枚/箱", ui.specName)
         assertEquals("1号仓库", ui.warehouseName)
         assertEquals("SG20261116-1", ui.batchNo)
-        // 新开一单不自动套皮重：卡片展开，称重框保持锁定，点了 2 号包装箱才解锁
-        assertNull(ui.tare)
-        assertTrue(ui.showTarePicker)
-        assertEquals(WeighPhase.LOCKED, ui.phase)
-        val tare2 = ui.tares.first { it.name == "2号包装箱" }
-        vm.selectTare(tare2)
+        // 规则打包了 2号包装箱：进入称重页就扣这个皮重，没有皮重卡片要点（0.2.2-2.1）
+        assertEquals("2号包装箱", ui.tare?.name)
+        assertEquals(Jin.of(2.0), ui.tare?.unit)
+        assertEquals(TareCard.NONE, ui.tareCard)
         settle(500)
-        assertEquals("2号包装箱", vm.ui.value.tare?.name)
-        assertEquals(Jin.of(2.0), vm.ui.value.tare?.unit)
+        assertEquals(TareSync.Sent, vm.ui.value.tareSync)
 
         for (net in FakeScale.CASE_NETS_C) {
             deps.scale.placeOneBox(net)
@@ -441,10 +438,10 @@ class LiSiFullFlowTest {
         orderDraft.update { it.copy(farmer = Pick(id, name)) }
     }
 
-    /** 选 2 号包装箱、称一箱（净重 46.5），等自动记录完成。 */
+    /** 等规则的 2号包装箱下发、称一箱（净重 46.5），等自动记录完成。 */
     private suspend fun TestScope.weighOneBox(deps: Deps, vm: ReceivingViewModel) {
-        vm.selectTare(vm.ui.value.tares.first { it.name == "2号包装箱" })
         settle(500)
+        assertEquals("2号包装箱", vm.ui.value.tare?.name)
         deps.scale.placeOneBox(FakeScale.CASE_NETS_C.first())
         settle()
         deps.scale.removeLoad()
@@ -509,7 +506,7 @@ class LiSiFullFlowTest {
 
     @Test
     fun secondOrderOnTheSameScaleStartsFromAnEmptyScaleSoWeighingTheEmptyBoxTaresRight() = flow { deps, vm, navs ->
-        // 第一单：选 2 号包装箱（2斤），放 10 箱，提交。秤里留着第一单下发的 2斤 数字皮
+        // 第一单：规则 61 的 2号包装箱（2斤），放 10 箱，提交。秤里留着第一单下发的 2斤 数字皮
         weighLiSi(deps, vm)
         vm.onConfirmWeighing()
         until("计价回来") { vm.summary.value.quote != null }
@@ -517,18 +514,29 @@ class LiSiFullFlowTest {
         until("提交完成") { navs.contains(ReceivingNav.ToDone) }
         assertEquals(Jin(-200), deps.scale.readings.value!!.raw) // 空秤读 -2.0斤：旧皮重还在
 
-        // 再收一单（完成页点“收下一单”会清掉上一单，再走建单页）：不选皮重。进入称重后，APP 先清掉秤里的旧皮重
+        // 再收一单（完成页点“收下一单”会清掉上一单，再走建单页），选了没设包装箱的旧规则：
+        // 称重页挡住、高亮“换规则”（0.2.2-2.1）；进入称重后，APP 先清掉秤里的旧皮重
         vm.clear()
-        deps.createOrder()
+        deps.createOrder(OLD_RULE_ID, "粉蛋旧收购方案")
         vm.startFromDraft()
         until("第二单进入称重且秤里的旧皮重清掉") {
             vm.ui.value.ready && deps.scale.readings.value?.raw == Jin(0) && vm.ui.value.displayNet == Jin(0)
         }
         assertNull(vm.ui.value.tare)
+        assertEquals(TareCard.MISSING_BOX, vm.ui.value.tareCard)
         assertEquals(Jin(0), deps.scale.readings.value!!.raw)
         assertEquals(Jin(0), vm.ui.value.displayNet)
         assertEquals("", vm.ui.value.tareError)
 
+        // 挡住时放一箱蛋（台面 48.5斤）：不按零皮重记箱
+        deps.scale.setLoadCenti(4850)
+        settle()
+        assertEquals(emptyList(), vm.ui.value.boxes)
+        assertEquals(WeighPhase.LOCKED, vm.ui.value.phase)
+        deps.scale.removeLoad()
+        settle()
+
+        // 「称空箱」照旧可用（2.1 箱型不符那一问没回答，入口保持原样）。
         // 放一只 2.5斤 的空箱：按钮写的是台面真实读数，不是被旧皮重扣过的 0.5
         deps.scale.placeEmptyBox(250)
         settle()
@@ -538,6 +546,7 @@ class LiSiFullFlowTest {
         settle(500)
         assertEquals(Jin.of(2.5), vm.ui.value.tare?.unit)
         assertEquals("空箱", vm.ui.value.tare?.name)
+        assertEquals(TareCard.NONE, vm.ui.value.tareCard)
 
         // 拿走空箱，放上一箱蛋（台面 48.5斤）：净重 46，皮重 2.5，毛重 48.5
         deps.scale.removeLoad()
@@ -556,6 +565,9 @@ class LiSiFullFlowTest {
         const val TOKEN = "test-token"
         /** 回放用的规则号：计价与提交都带它（商品、规格由后端取自规则） */
         const val RULE_ID = 61L
+
+        /** 改版前留下的旧规则：没设包装箱，称重页会挡住 */
+        const val OLD_RULE_ID = 64L
 
         val LISI_NETS = listOf(4650, 4580, 4600, 4600, 4600, 4560, 4560, 4560, 4560, 4780)
         val EDITED_NETS = LISI_NETS.dropLast(1) + 5280
@@ -578,6 +590,9 @@ class LiSiFullFlowTest {
             "options":{"scale.tare-by":"scale","scale.reading-is-net":"true","scale.stable-by":"sdk",
                 "weigh.record-by":"auto","weigh.merge-detect":"auto","print.enabled":"on","submit.without-price":"block"},
             "rules":[{"id":61,"name":"粉蛋李四收购定价方案","kind":"BUY","productId":21,"productName":"粉蛋","specId":31,
+                "specName":"360枚/箱","stdNetJin":45,"tareBoxId":51,"tareName":"2号包装箱","tareJin":2,"lossJin":0,
+                "coef":1,"enabled":true},
+                {"id":64,"name":"粉蛋旧收购方案","kind":"BUY","productId":21,"productName":"粉蛋","specId":31,
                 "specName":"360枚/箱","stdNetJin":45,"lossJin":0,
                 "coef":1,"enabled":true}]
         }"""

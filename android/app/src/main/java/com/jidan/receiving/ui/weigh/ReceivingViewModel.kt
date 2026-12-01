@@ -25,7 +25,7 @@ import com.jidan.receiving.data.RuleViewDto
 import com.jidan.receiving.data.SubmitBoxRequest
 import com.jidan.receiving.data.SubmitRequest
 import com.jidan.receiving.data.SubmittedDto
-import com.jidan.receiving.data.TareDto
+import com.jidan.receiving.data.boxTare
 import com.jidan.receiving.data.quoteRequestOf
 import com.jidan.receiving.data.toCatalog
 import com.jidan.receiving.data.userMessage
@@ -151,6 +151,13 @@ data class DoneUiState(
     val readyAgainAt: Long = 0L,
 )
 
+/**
+ * 称重框上面的皮重卡片（0.2.2-2.1）。皮重来自所选规则的包装箱，称重页不列热键。
+ * [MISSING_BOX]：规则没有包装箱，这一单没有皮重。状态机锁着，秤上放什么都不记箱；卡片高亮“换规则”，另有「称空箱」。
+ * [EMPTY_BOX]：有皮重，磅秤员点了皮重行的“换”，卡片里只有「称空箱」（2.1 箱型不符那一问业务方没回答，入口保持原样）。
+ */
+enum class TareCard { NONE, EMPTY_BOX, MISSING_BOX }
+
 data class WeighUiState(
     val ready: Boolean = false,
     val farmerName: String = "",
@@ -163,11 +170,8 @@ data class WeighUiState(
     val k: Int = 1,
     val candidates: Pair<Int, Int>? = null,
     val tare: Tare? = null,
-    /** 皮重热键，上一单用的排首位（不自动选中）。 */
-    val tares: List<TareDto> = emptyList(),
-    /** 上一单用的皮重热键 id，用来标“上一单用的”；没有或已不在热键里为 null。 */
-    val lastTareId: Long? = null,
-    val showTarePicker: Boolean = false,
+    /** 磅秤员点了皮重行的“换”，「称空箱」露出来；再点一次收起。 */
+    val emptyBoxOpen: Boolean = false,
     /** 称重皮（称空箱）按钮的当下状态。 */
     val emptyBox: EmptyBoxState = EmptyBoxState(connected = false, platform = null, stable = false),
     val boxes: List<Box> = emptyList(),
@@ -209,6 +213,14 @@ data class WeighUiState(
 
     /** 皮重行：这一单有皮重就显示，秤连没连上、皮重卡片开没开都在（0.2.2-2.2）。 */
     val showTareRow: Boolean get() = ready && tare != null
+
+    val tareCard: TareCard
+        get() = when {
+            !ready -> TareCard.NONE
+            tare == null -> TareCard.MISSING_BOX
+            emptyBoxOpen -> TareCard.EMPTY_BOX
+            else -> TareCard.NONE
+        }
 
     /** “手工加一箱”入口（连接卡片与流水弹层共用）：秤不可用时的最后兜底，0 箱也能用（APP-11）。 */
     val showManualAdd: Boolean get() = manualEntry && !locked
@@ -300,8 +312,6 @@ class ReceivingViewModel(
         override suspend fun rules(): List<RuleViewDto> = container.catalog.catalog().rules
 
         override suspend fun nextBatchNo(): String = container.catalog.nextBatchNo()
-
-        override suspend fun tares(): List<TareDto> = container.catalog.tareHotkeys()
 
         override var lastTareId: Long?
             get() = container.lastTareId
@@ -395,18 +405,7 @@ class ReceivingViewModel(
                     )
                 }
             }
-            // 上一单用的排首位但不自动选中：换了包装箱而没注意，整批皮重都错（v7 APP-04）
-            val tareStart = TareStart.of(ctl.tares, container.lastTareId)
-            _ui.update {
-                it.copy(
-                    loading = false,
-                    error = "",
-                    ready = true,
-                    tares = tareStart.tares,
-                    lastTareId = tareStart.lastTareId,
-                    showTarePicker = s.tare == null,
-                )
-            }
+            _ui.update { it.copy(loading = false, error = "", ready = true) }
             persist()
             publish()
         }
@@ -671,7 +670,11 @@ class ReceivingViewModel(
         }
     }
 
-    /** 这张单换成另一条规则（同商品规格）：只改草稿里的规则，提交时带上。 */
+    /**
+     * 这张单换成另一条规则（同商品规格）：只改草稿里的规则，提交时带上。
+     * 还没有皮重或还没记箱时，皮重换成新规则的包装箱（称重页缺包装箱时“换规则”走这里，手工加过箱也一样）；
+     * 有皮重又记过箱的单皮重不动（见 [WeighController.followRuleTare]）。
+     */
     fun chooseRule(ruleId: Long) {
         val s = session ?: return
         val r = _ruleSheet.value.candidates.firstOrNull { it.rule.id == ruleId }?.rule ?: return
@@ -679,6 +682,9 @@ class ReceivingViewModel(
         persist()
         viewModelScope.launch {
             _ruleSheet.update { it.copy(busy = true, error = "") }
+            ctl.followRuleTare(r.boxTare())
+            persist()
+            publish()
             refreshQuote(resetM0Retried = false)
             refreshRuleSheet(keepChanging = false)
         }
@@ -698,7 +704,8 @@ class ReceivingViewModel(
 
     private suspend fun refreshRuleSheet(keepChanging: Boolean) {
         val s = session ?: return
-        val changing = if (keepChanging) _ruleSheet.value.changing else false
+        // 规则没有包装箱（称重页“这条规则没有包装箱 · 换规则”点进来）：直接列出可换的规则
+        val changing = if (keepChanging) _ruleSheet.value.changing else s.tare == null
         _ruleSheet.update {
             it.copy(
                 loading = true,
@@ -836,17 +843,9 @@ class ReceivingViewModel(
         clear()
     }
 
-    fun openTarePicker() {
-        _ui.update { it.copy(showTarePicker = true) }
-    }
-
-    fun selectTare(dto: TareDto) {
-        viewModelScope.launch {
-            ctl.chooseTare(Tare(Jin.of(dto.tareJin), dto.name), dto.id)
-            _ui.update { it.copy(showTarePicker = false) }
-            persist()
-            publish()
-        }
+    /** 皮重行的“换”：露出或收起「称空箱」。 */
+    fun toggleEmptyBox() {
+        _ui.update { it.copy(emptyBoxOpen = !it.emptyBoxOpen) }
     }
 
     /** 皮重没下发成功时，“重新设皮重”直达：用已选的皮重重发，不用重新挑。 */
@@ -859,8 +858,7 @@ class ReceivingViewModel(
 
     /**
      * 称重皮（v7 `APP-04`）：秤上是一只空箱且读数稳定时，按台面读数去皮，皮重名记“空箱”。
-     * 走和选热键皮重同一条路（[WeighController.chooseTare]）：`scale.tare-by = scale` 时下发到秤，
-     * 下发失败不记；条件不满足时什么也不做。
+     * 走 [WeighController.chooseTare]：`scale.tare-by = scale` 时下发到秤，下发失败不记；条件不满足时什么也不做。
      */
     fun weighEmptyBox() {
         if (locked) return
@@ -871,7 +869,7 @@ class ReceivingViewModel(
             ctl.chooseTare(EmptyBoxTare.tareOf(platform), null)
             // 空箱没有热键 id；上一单标记不留在别的箱上
             container.lastTareId = null
-            _ui.update { it.copy(showTarePicker = false) }
+            _ui.update { it.copy(emptyBoxOpen = false) }
             persist()
             publish()
         }
