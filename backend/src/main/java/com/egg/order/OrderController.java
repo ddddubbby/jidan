@@ -2,6 +2,7 @@ package com.egg.order;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.egg.common.Access;
@@ -49,15 +50,21 @@ public class OrderController {
             BigDecimal trialLossJin) {
     }
 
+    /**
+     * @param weighedAt 称重时间，北京时间、不带时区，如 {@code 2026-12-02T14:05:09}（带 {@code Z} 会被当成北京时间，差 8 小时）。
+     *                  APP 提交时带，旧版 APP 不带就存空。
+     *                  Web 建单与修改不看这个字段：建单记提交那一刻，修改时原有的箱沿用原来的时间，新加的箱记保存那一刻
+     */
     public record BoxForm(
             @NotNull(message = "批次序号不能为空") @Positive(message = "批次序号必须大于 0") Integer seq,
             @NotNull(message = "净重不能为空") @DecimalMin(value = "0", inclusive = false, message = "净重必须大于 0")
             @Digits(integer = 6, fraction = 2, message = "净重最多两位小数") BigDecimal netJin,
             BigDecimal grossJin, BigDecimal tareJin, String tareName, Integer groupNo, Integer groupK,
-            boolean manual, BigDecimal rawJin, boolean printed) {
+            boolean manual, BigDecimal rawJin, boolean printed, LocalDateTime weighedAt) {
 
         BoxInput toInput() {
-            return new BoxInput(seq, netJin, grossJin, tareJin, tareName, groupNo, groupK, manual, rawJin, printed);
+            return new BoxInput(seq, netJin, grossJin, tareJin, tareName, groupNo, groupK, manual, rawJin, printed,
+                    weighedAt);
         }
     }
 

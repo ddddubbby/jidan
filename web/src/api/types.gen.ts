@@ -760,6 +760,8 @@ export interface components {
             manual?: boolean;
             rawJin?: number;
             printed?: boolean;
+            /** Format: date-time */
+            weighedAt?: string;
         };
         UpdateForm: {
             /** Format: date */
@@ -1055,6 +1057,8 @@ export interface components {
             manual?: boolean;
             rawJin?: number;
             printed?: boolean;
+            /** Format: date-time */
+            weighedAt?: string;
         };
         Group: {
             jin?: number;

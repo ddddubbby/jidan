@@ -79,8 +79,10 @@ public class OrderQueryService {
             int manualCount, Result pricing) {
     }
 
+    /** weighedAt 是称重时间（北京时间，不带时区）；旧版 APP 提交的箱与改版前的单为 null。 */
     public record Box(int seq, BigDecimal netJin, BigDecimal grossJin, BigDecimal tareJin, String tareName,
-            Integer groupNo, Integer groupK, boolean manual, BigDecimal rawJin, boolean printed) {
+            Integer groupNo, Integer groupK, boolean manual, BigDecimal rawJin, boolean printed,
+            LocalDateTime weighedAt) {
     }
 
     /** 逐箱流水与同重归类。editable 即待审核。 */
@@ -214,7 +216,7 @@ public class OrderQueryService {
         PurchaseOrder o = get(id);
         List<WeighRecord> recs = boxesOf(List.of(id)).getOrDefault(id, List.of());
         List<Box> boxes = recs.stream().map(r -> new Box(r.seq, r.netJin, r.grossJin, r.tareJin, r.tareName, r.groupNo,
-                r.groupK, r.manual, r.rawJin, r.printed)).toList();
+                r.groupK, r.manual, r.rawJin, r.printed, r.weighedAt)).toList();
         return new Records(o.id, o.batchNo, o.status == OrderStatus.PENDING, boxes,
                 SameWeight.of(recs.stream().map(r -> r.netJin).toList()), manualCount(recs));
     }

@@ -30,9 +30,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class OrderService {
 
-    /** 提交的一箱。tareJin、tareName、groupNo、groupK 缺省时按“没用皮重、一箱一称”处理（Web 自建单只给净重）。 */
+    /**
+     * 提交的一箱。tareJin、tareName、groupNo、groupK 缺省时按“没用皮重、一箱一称”处理（Web 自建单只给净重）。
+     * weighedAt 只采用 APP 带来的，可以为空（旧版 APP 不带）。
+     */
     public record BoxInput(int seq, BigDecimal netJin, BigDecimal grossJin, BigDecimal tareJin, String tareName,
-            Integer groupNo, Integer groupK, boolean manual, BigDecimal rawJin, boolean printed) {
+            Integer groupNo, Integer groupK, boolean manual, BigDecimal rawJin, boolean printed,
+            LocalDateTime weighedAt) {
     }
 
     /** 商品与规格取自所选规则（附录 E R-1 行）。 */
@@ -135,13 +139,16 @@ public class OrderService {
         orders.insert(o);
 
         for (BoxInput b : s.boxes()) {
-            records.insert(record(o.id, b, source));
+            records.insert(record(o.id, b, source, source == OrderSource.WEB ? now : b.weighedAt()));
         }
         return o;
     }
 
-    /** Web 自建单的净重是管理员录的，逐箱不另标“手录”，也没有秤的原始读数（v7 WEB-06）。 */
-    static WeighRecord record(long orderId, BoxInput b, OrderSource source) {
+    /**
+     * Web 自建单的净重是管理员录的，逐箱不另标“手录”，也没有秤的原始读数（v7 WEB-06）。
+     * 称重时间由调用方定：APP 提交用 APP 带来的，Web 录入用录入那一刻。
+     */
+    static WeighRecord record(long orderId, BoxInput b, OrderSource source, LocalDateTime weighedAt) {
         boolean web = source == OrderSource.WEB;
         WeighRecord r = new WeighRecord();
         r.orderId = orderId;
@@ -155,6 +162,7 @@ public class OrderService {
         r.manual = !web && b.manual();
         r.rawJin = web ? null : b.rawJin();
         r.printed = !web && b.printed();
+        r.weighedAt = weighedAt;
         return r;
     }
 
