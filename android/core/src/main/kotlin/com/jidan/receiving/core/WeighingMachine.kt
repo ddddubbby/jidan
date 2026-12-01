@@ -101,6 +101,7 @@ class WeighingMachine(
      * 秤是负零点（0.2.2-2.3）：不在去皮状态、读数稳定为负，秤的零点落在了负数上，按它称的每一箱都少算。
      * 出现后一直算负零点，不记箱：放上箱子读数转正不算消除，要秤在不去皮的状态下稳定读到空秤（0 到 `weigh.empty-below-jin`）。
      * 读数来自 [onReading] 与 [watchZero]，与皮重无关；扣皮前另由 [checkZeroBeforeTare] 不等稳定看一眼。
+     * 选项 `scale.negative-zero-check = off` 时一直是 false。
      */
     var negativeZero: Boolean = false
         private set
@@ -251,7 +252,7 @@ class WeighingMachine(
     }
 
     private fun enterNegativeZero() {
-        if (negativeZero) return
+        if (negativeZero || !options.negativeZeroCheck) return
         negativeZero = true
         // 消除时那个读数是空秤，只让下一箱可记；归零本身不记箱
         armed = false

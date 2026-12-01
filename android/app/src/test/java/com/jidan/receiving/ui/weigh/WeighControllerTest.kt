@@ -1312,6 +1312,38 @@ class WeighControllerTest {
     }
 
     @Test
+    fun negativeZeroCheckOffNeitherAlarmsNorPauses() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val opts = AppOptions.from(mapOf("scale.negative-zero-check" to "off"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertEquals(TareSync.Sent, ctl.tareSync)
+
+        scale.negativeZero = true
+        runCurrent()
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+        assertEquals(TareSync.Sent, ctl.tareSync)
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(1, ctl.nets().size) // 照常记箱
+    }
+
+    @Test
+    fun negativeZeroCheckOffSendsTheTareWithoutWaitingForAReading() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = LateReadingScale(fake, backgroundScope)
+        connect(fake)
+        val opts = AppOptions.from(mapOf("scale.negative-zero-check" to "off"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertTrue(fake.readings.value!!.tared)
+        assertEquals(TareSync.Sent, ctl.tareSync)
+    }
+
+    @Test
     fun negativeZeroWithTareByAppStopsRecordingAndResumes() = runTest {
         val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
         connect(scale)

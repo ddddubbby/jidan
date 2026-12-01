@@ -135,6 +135,10 @@ public final class Options {
                 "100", "10000", "800");
         number("scale.stable-tolerance-jin", Group.ADAPTER, Type.DECIMAL, "稳定容差（斤）", "“稳定判断”为 APP 判断时，记得太早或太晚",
                 "0", "10", "0.1");
+        // 0.2.2-2.3：判定靠秤的去皮灯（SDK 的 isTared），设数字皮后亮不亮未经实物验证
+        enumOf("scale.negative-zero-check", Group.ADAPTER, "负零点检查",
+                "检查时，秤未去皮而读数为负就报警，暂停扣皮与记箱。真秤数字去皮后不亮去皮灯，导致空秤一直报负零点时关掉", "on",
+                c("on", "检查"), c("off", "不检查"));
         number("weigh.merge-tolerance-pct", Group.ADAPTER, Type.INT, "合并称重识别范围（%）",
                 "合并称重时“识别不准”的提示太多或太少", "1", "100", "10");
         number("weigh.merge-max-k", Group.ADAPTER, Type.INT, "合并称重最多箱数", "合并称重时“识别不准”的提示太多或太少",

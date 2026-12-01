@@ -426,9 +426,10 @@ class WeighController(
 
     /**
      * 扣皮前要看秤的读数（负零点）。秤刚连上、还没回调过读数时等它一会儿；等不到照常下发，
-     * 免得不回调的秤一直下不了皮重。真秤连上后多久回调第一个读数未经实物验证。
+     * 免得不回调的秤一直下不了皮重。真秤连上后多久回调第一个读数未经实物验证。不判负零点时不等。
      */
     private suspend fun awaitFirstReading() {
+        if (!options.negativeZeroCheck) return
         if (scale.linkStatus.value != LinkStatus.CONNECTED || scale.readings.value != null) return
         withTimeoutOrNull(FIRST_READING_MS) { scale.readings.first { it != null } }
     }

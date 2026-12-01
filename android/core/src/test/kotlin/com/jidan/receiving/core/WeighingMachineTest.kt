@@ -604,6 +604,18 @@ class WeighingMachineTest {
     }
 
     @Test
+    fun checkOffNeverCallsNegativeZeroAndWeighsAsBefore() {
+        // scale.negative-zero-check = off：真秤设数字皮后不亮去皮灯时，已去皮空秤的 −皮重 看起来就是“未去皮且为负”
+        val c = scaleTared(WeighOptions(negativeZeroCheck = false))
+        assertFalse(c.m.checkZeroBeforeTare(untared(-4.0)))
+        assertNull(c.read(untared(-4.0)))
+        assertFalse(c.m.negativeZero)
+        assertEquals(WeighPhase.EMPTY, c.m.phase)
+        val out = assertNotNull(c.read(untared(93.0)))
+        assertEquals(Jin.of(93.0), out.weighing.net)
+    }
+
+    @Test
     fun negativeZeroOutlivesAScaleReconnect() {
         val c = scaleTared()
         c.read(untared(-0.6))
