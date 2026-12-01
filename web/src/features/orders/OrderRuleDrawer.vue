@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { errorText } from '../../api/http'
 import { quote } from '../../api/orderCreate'
 import { getRecords, saveHead, type OrderDetail } from '../../api/orders'
-import { listRules, lossText, packText, updateRule, type RuleView } from '../../api/rules'
+import { listRules, lossText, m0Name, m0Text, packText, updateRule, type RuleView } from '../../api/rules'
 import Drawer from '../../ui/Drawer.vue'
 import { dot } from '../../ui/date'
 import { toast } from '../../ui/toast'
@@ -138,7 +138,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
           <div><span class="muted">每斤尾差</span><span>{{ num(p?.coefficient) }} 元</span></div>
           <div><span class="muted">每箱损耗</span><span>{{ lossText(p?.lossJin) }}</span></div>
           <div><span class="muted">标准净含量</span><span>{{ num(p?.standardNetJin) }} 斤/箱</span></div>
-          <div><span class="muted">{{ dot(order.bizDate ?? '') }} 基准价</span><span>{{ num(p?.basePrice) }} 元/箱</span></div>
+          <div><span class="muted">{{ dot(order.bizDate ?? '') }} {{ m0Name(p?.basePriceSource) }}价</span><span>{{ num(p?.basePrice) }} 元/箱{{ p?.basePriceSource === 'RULE' ? '（单独改过）' : '' }}</span></div>
           <div><span class="muted">均重</span><span>{{ num(p?.avgJin) }} 斤</span></div>
           <div><span class="muted">收购价格</span><span>{{ num(p?.unitPrice) }} 元/箱</span></div>
         </div>
@@ -194,7 +194,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
           <span v-else-if="p?.unitPrice != null"><b>{{ num(p.unitPrice) }}</b> 元/箱</span>
           <span v-else class="muted">缺基准价</span>
         </div>
-        <p class="muted rl-note">标准 {{ num(p?.standardNetJin) }} 斤/箱 · {{ dot(order.bizDate ?? '') }} 基准 {{ p?.basePrice != null ? num(p.basePrice) + ' 元/箱' : '未录' }}</p>
+        <p class="muted rl-note">标准 {{ num(p?.standardNetJin) }} 斤/箱 · {{ dot(order.bizDate ?? '') }} {{ p?.basePrice != null ? m0Text(num(p.basePrice), p.basePriceSource, ' 元/箱') : '基准 未录' }}</p>
       </template>
 
       <div>

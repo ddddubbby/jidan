@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { errorText } from '../../api/http'
-import { kindText, listRules, lossText, listSpecs, searchArchive, type ArchiveRow, type Kind, type RuleView, type Spec } from '../../api/rules'
+import { kindText, listRules, lossText, listSpecs, marketPrice, searchArchive, type ArchiveRow, type Kind, type RuleView, type Spec } from '../../api/rules'
 import RuleEditDrawer from './RuleEditDrawer.vue'
 
 // 定价规则列表（原型 pageRules，WEB-05）：按属性、商品、规格、关键词筛选，点一行打开编辑抽屉。
 // 规则不绑农户或客户，每行写清它打包的商品规格、包装箱与每箱损耗（附录 E R-1 行）。
+// 今日行情价默认跟随同规格的基准价，单独改过的标出来；基准价一保存就复位（0.2.2-1.2）。
 const kind = ref<'all' | Kind>('all')
 const productId = ref<'all' | number>('all')
 const specId = ref<'all' | number>('all')
@@ -82,7 +84,7 @@ function edit(r: RuleView | null) {
 
   <div v-if="rules.length" class="twrap">
     <table class="t">
-      <thead><tr><th>规则名称</th><th>属性</th><th>商品规格</th><th>包装箱</th><th class="r">每箱损耗</th><th class="r">每斤尾差</th><th>状态</th></tr></thead>
+      <thead><tr><th>规则名称</th><th>属性</th><th>商品规格</th><th>包装箱</th><th class="r">每箱损耗</th><th class="r">每斤尾差</th><th class="r">今日行情价</th><th>状态</th></tr></thead>
       <tbody>
         <tr v-for="r in rules" :key="r.id" class="go" tabindex="0" @click="edit(r)" @keydown.enter="edit(r)">
           <td class="name" :title="r.name"><span class="nm">{{ r.name }}</span></td>
@@ -91,6 +93,10 @@ function edit(r: RuleView | null) {
           <td class="nb"><template v-if="r.tareName">{{ r.tareName }} <span class="muted num">{{ r.tareJin }} 斤</span></template><span v-else class="muted">—</span></td>
           <td class="r nb">{{ lossText(r.lossJin) }}</td>
           <td class="r nb">{{ r.coef }} 元</td>
+          <td class="r nb">
+            <template v-if="marketPrice(r) != null"><span v-if="r.ownPrice != null" class="tag">单独改过</span> {{ marketPrice(r) }} 元</template>
+            <RouterLink v-else class="fixlink" :to="{ path: '/prices', query: { spec: String(r.specId), back: '/rules', backLabel: '定价规则' } }" @click.stop @keydown.enter.stop>录入基准价</RouterLink>
+          </td>
           <td class="nb"><span v-if="!r.enabled" class="muted">已停用</span></td>
         </tr>
       </tbody>

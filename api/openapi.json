@@ -163,6 +163,43 @@
         }
       }
     },
+    "/api/rules/{id}/price" : {
+      "put" : {
+        "tags" : [ "rule-controller" ],
+        "operationId" : "setPrice",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RulePriceForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleDayPrice"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/orders/{id}" : {
       "get" : {
         "tags" : [ "order-admin-controller" ],
@@ -1568,6 +1605,50 @@
           },
           "enabled" : {
             "type" : "boolean"
+          },
+          "basePrice" : {
+            "type" : "number"
+          },
+          "ownPrice" : {
+            "type" : "number"
+          },
+          "ownPriceBySpec" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "number"
+            }
+          }
+        }
+      },
+      "RulePriceForm" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "price" : {
+            "type" : "number",
+            "minimum" : 0
+          }
+        }
+      },
+      "RuleDayPrice" : {
+        "type" : "object",
+        "properties" : {
+          "ruleId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "basePrice" : {
+            "type" : "number"
+          },
+          "ownPrice" : {
+            "type" : "number"
           }
         }
       },
@@ -1755,6 +1836,10 @@
           "basePrice" : {
             "type" : "number"
           },
+          "basePriceSource" : {
+            "type" : "string",
+            "enum" : [ "BASE", "RULE" ]
+          },
           "ruleId" : {
             "type" : "integer",
             "format" : "int64"
@@ -1861,6 +1946,14 @@
           },
           "prevPrice" : {
             "type" : "number"
+          },
+          "ruleCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "resetCount" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

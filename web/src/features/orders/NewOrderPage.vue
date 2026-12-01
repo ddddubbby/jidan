@@ -8,7 +8,7 @@ import {
   getBatch, listWarehouses, quote, searchVendors, submitOrder,
   type NamedRow, type QuoteResult, type VendorRow,
 } from '../../api/orderCreate'
-import { listRules, packText, type RuleView } from '../../api/rules'
+import { listRules, m0Text, packText, type RuleView } from '../../api/rules'
 import { useMeta } from '../../stores/meta'
 import DateField from '../../ui/DateField.vue'
 import { dot, today } from '../../ui/date'
@@ -95,8 +95,9 @@ const formula = computed(() => {
   const adj = loss ? ` ${loss > 0 ? '+' : '−'} 每箱损耗 ${num(Math.abs(loss))} = ${(raw + loss).toFixed(2)}` : ''
   const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND_NAME[r.roundMode ?? 'HALF']}为 ${num(r.avgJin ?? 0)} 斤`
   const x = r.tailJin ?? 0
-  if (x === 0) return `${head} · 正好标准，按基准 ${num(r.basePrice ?? 0)} 元/箱`
-  return `${head} · 基准 ${num(r.basePrice ?? 0)} ${x > 0 ? '+ 多' : '− 少'} ${num(Math.abs(x))} 斤 × ${num(r.coefficient ?? 0)} 元 = ${num(r.unitPrice)} 元/箱`
+  const m0 = num(r.basePrice ?? 0)
+  if (x === 0) return `${head} · 正好标准，按${m0Text(m0, r.basePriceSource, ' 元/箱')}`
+  return `${head} · ${m0Text(m0, r.basePriceSource)} ${x > 0 ? '+ 多' : '− 少'} ${num(Math.abs(x))} 斤 × ${num(r.coefficient ?? 0)} 元 = ${num(r.unitPrice)} 元/箱`
 })
 
 // ---- 主按钮：还缺哪一步 / 缺什么就写什么，点了直达 ----

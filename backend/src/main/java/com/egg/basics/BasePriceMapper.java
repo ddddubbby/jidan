@@ -6,9 +6,11 @@ import java.time.LocalDateTime;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface BasePriceMapper extends BaseMapper<BasePrice> {
@@ -19,4 +21,15 @@ public interface BasePriceMapper extends BaseMapper<BasePrice> {
             + "ON DUPLICATE KEY UPDATE base_price = #{price}, updated_by = #{by}, updated_at = #{at}")
     void upsert(@Param("date") LocalDate date, @Param("specId") long specId, @Param("price") BigDecimal price,
             @Param("by") Long by, @Param("at") LocalDateTime at);
+
+    /**
+     * 基准价变动，复位所有规则：删掉这一天为这个规格单独改的行情价（rule_price），返回删了几条。
+     * 按改价时记下的规格删，规则后来改到别的规格也照样复位。
+     */
+    @Delete("DELETE FROM rule_price WHERE price_date = #{date} AND spec_id = #{specId}")
+    int resetRules(@Param("date") LocalDate date, @Param("specId") long specId);
+
+    /** 这个规格有几条规则（收购、发货、停用的都算），它们这一天的行情价都跟随这个基准价。 */
+    @Select("SELECT COUNT(*) FROM pricing_rule WHERE spec_id = #{specId}")
+    int countRules(@Param("specId") long specId);
 }
