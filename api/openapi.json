@@ -1611,6 +1611,12 @@
           },
           "ownPrice" : {
             "type" : "number"
+          },
+          "ownPriceBySpec" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "number"
+            }
           }
         }
       },

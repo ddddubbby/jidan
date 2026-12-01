@@ -16,6 +16,8 @@ export interface RuleView {
   basePrice: number | null
   /** 今日单独改过的行情价，没改过为 null（跟随基准价） */
   ownPrice: number | null
+  /** 今日为各规格单独改过的行情价（规格 id → 价），含现在这个规格；规则抽屉换规格时按它显示 */
+  ownPriceBySpec: Record<number, number>
 }
 export interface Spec { id: number; name: string; enabled: boolean }
 export interface ArchiveRow { id: number; hsCode?: string; name: string; phones?: string[] }

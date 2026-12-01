@@ -13,7 +13,7 @@ import { toast } from '../../ui/toast'
 // 规则不绑农户或客户，建单时按名称选，所以名称不能重复；一条规则打包了商品、规格、包装箱（皮重）、每箱损耗与每斤尾差。
 // 重名时后端返回 RULE_CONFLICT，就地标在名称下面，保存按钮变成“改规则名称”。
 // 今日行情价留空就跟随当日同规格的基准价；填了就是这条规则单独改的价，当日这个规格的基准价一保存就复位（0.2.2-1.2）。
-// 单独改的价只对改价时的规格生效：换了规格，这一栏回到跟随新规格的基准价，换回原规格再显示原来的价。
+// 单独改的价只对改价时的规格生效：换到哪个规格，这一栏就显示规则今日在那个规格上单独改过的价，没改过就跟随那个规格的基准价。
 const props = defineProps<{ rule: RuleView | null; products: ArchiveRow[]; specs: Spec[] }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ changed: [] }>()
@@ -72,8 +72,8 @@ const ownText = computed(() => form.value.ownPrice.trim())
 const ownOk = computed(() => ownText.value === '' || (/^\d{1,6}(\.\d{1,2})?$/.test(ownText.value) && Number(ownText.value) > 0))
 const basePrice = computed(() => (form.value.specId == null ? null : basePrices.value[form.value.specId] ?? null))
 const followText = computed(() => (basePrice.value == null ? '跟随基准价（今日未录）' : `跟随基准价 ${basePrice.value}`))
-// 所选规格今日已存的单独价：只知道规则现在这个规格的
-const storedOwn = (specId: number | null) => (props.rule && specId === props.rule.specId ? props.rule.ownPrice : null)
+// 所选规格今日已存的单独价：保存时规则改到这个规格，就按它计价
+const storedOwn = (specId: number | null) => (props.rule && specId != null ? props.rule.ownPriceBySpec[specId] ?? null : null)
 function pickSpec(id: number) {
   if (form.value.specId === id) return
   form.value.specId = id

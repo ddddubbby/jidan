@@ -39,10 +39,13 @@ public class RuleService {
      * @param lossJin   每箱损耗调整（斤），正数加、负数减
      * @param basePrice 今日这个规格的基准价，没录为 null
      * @param ownPrice  今日为现在这个规格单独改过的行情价，没改过为 null。今日行情价是 ownPrice，没有就是 basePrice
+     * @param ownPriceBySpec 今日为各规格单独改过的行情价（规格 id → 价），含现在这个规格，没改过的规格不在里面。
+     *                  规则改到哪个规格，就按那个规格的这一行计价，所以抽屉换规格时按它显示
      */
     public record RuleView(long id, String name, String kind, long productId, String productName, long specId,
             String specName, BigDecimal stdNetJin, Long tareBoxId, String tareName, BigDecimal tareJin,
-            BigDecimal lossJin, BigDecimal coef, boolean enabled, BigDecimal basePrice, BigDecimal ownPrice) {
+            BigDecimal lossJin, BigDecimal coef, boolean enabled, BigDecimal basePrice, BigDecimal ownPrice,
+            Map<Long, BigDecimal> ownPriceBySpec) {
     }
 
     /** 规则某一天的行情价。ownPrice 为 null 表示跟随 basePrice（这一天这个规格的基准价，没录为 null）。 */
@@ -143,14 +146,15 @@ public class RuleService {
         LocalDate today = LocalDate.now();
         Map<Long, BigDecimal> baseBySpec = basePrices.selectList(new QueryWrapper<BasePrice>().eq("price_date", today))
                 .stream().collect(Collectors.toMap(b -> b.specId, b -> b.basePrice));
-        Map<String, BigDecimal> own = rulePrices.onDate(today).stream()
-                .collect(Collectors.toMap(p -> p.ruleId + "#" + p.specId, p -> p.price));
+        Map<Long, Map<Long, BigDecimal>> ownByRule = rulePrices.onDate(today).stream().collect(Collectors
+                .groupingBy(p -> p.ruleId, Collectors.toMap(p -> p.specId, p -> p.price)));
         return list.stream().map(r -> {
             Spec s = specById.get(r.specId);
             TareBox t = r.tareBoxId == null ? null : tareById.get(r.tareBoxId);
+            Map<Long, BigDecimal> own = ownByRule.getOrDefault(r.id, Map.of());
             return new RuleView(r.id, r.name, r.kind, r.productId, products.get(r.productId), r.specId, s.name,
                     s.stdNetJin, r.tareBoxId, t == null ? null : t.name, t == null ? null : t.tareJin, r.lossJin,
-                    r.coef, r.enabled, baseBySpec.get(r.specId), own.get(r.id + "#" + r.specId));
+                    r.coef, r.enabled, baseBySpec.get(r.specId), own.get(r.specId), own);
         }).toList();
     }
 

@@ -729,6 +729,9 @@ export interface components {
             enabled?: boolean;
             basePrice?: number;
             ownPrice?: number;
+            ownPriceBySpec?: {
+                [key: string]: number;
+            };
         };
         RulePriceForm: {
             /** Format: date */
