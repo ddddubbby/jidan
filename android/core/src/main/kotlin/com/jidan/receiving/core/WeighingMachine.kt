@@ -99,7 +99,8 @@ class WeighingMachine(
 
     /**
      * 秤是负零点（0.2.2-2.3）：不在去皮状态、读数稳定为负，秤的零点落在了负数上，按它称的每一箱都少算。
-     * 出现后一直算负零点，不记箱：放上箱子读数转正不算消除，要秤在不去皮的状态下稳定读到空秤（0 到 `weigh.empty-below-jin`）。
+     * 出现后一直算负零点，不记箱：放上空箱、箱子读数转正都不算消除，要秤在不去皮的状态下稳定回到零点
+     * （0 到 `scale.stable-tolerance-jin`）。
      * 读数来自 [onReading] 与 [watchZero]，与皮重无关；扣皮前另由 [checkZeroBeforeTare] 不等稳定看一眼。
      * 选项 `scale.negative-zero-check = off` 时一直是 false。
      */
@@ -165,7 +166,7 @@ class WeighingMachine(
 
     /**
      * 秤断开或重连：之前的读数作废；重连后秤上若已有箱子，要先拿下再放。
-     * 负零点不因断开而消除：重连后秤稳定读到空秤才算。
+     * 负零点不因断开而消除：重连后秤稳定回到零点才算。
      */
     fun resetScale() {
         reading = null
@@ -241,13 +242,17 @@ class WeighingMachine(
         reweighSeq = null
     }
 
-    /** 稳定的读数才算数：不在去皮状态而为负，进入负零点；不在去皮状态而落在空秤范围（含 0），消除。 */
+    /**
+     * 稳定的读数才算数：不在去皮状态而为负，进入负零点；不在去皮状态而回到零点，消除。
+     * 零点是 0 到 `scale.stable-tolerance-jin`（默认 0.1 斤），容得下读数在零点上晃一格；
+     * 空箱（「称空箱」至少 0.4 斤）放在负零点的秤上读数也是正的，不能算。
+     */
     private fun judgeZero(stable: Boolean) {
         val r = zeroReading ?: return
         if (!stable || r.tared) return
         when {
             r.negativeZero -> enterNegativeZero()
-            r.raw < options.emptyBelow -> negativeZero = false
+            r.raw <= options.stableTolerance -> negativeZero = false
         }
     }
 

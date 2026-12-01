@@ -21,7 +21,7 @@ data class WeighOptions(
     val stableBy: StableBy = StableBy.SDK,
     /** `scale.stable-window-ms`，只在 [stableBy] 为 APP 时用。 */
     val stableWindowMs: Long = 800,
-    /** `scale.stable-tolerance-jin`，只在 [stableBy] 为 APP 时用。 */
+    /** `scale.stable-tolerance-jin`：[stableBy] 为 APP 时判稳定；负零点消除时，未去皮读数不超过它算回到零点。 */
     val stableTolerance: Jin = Jin(10),
     /** `scale.negative-zero-check`：判不判负零点（0.2.2-2.3）。关掉时不判，称重与改动前一样。 */
     val negativeZeroCheck: Boolean = true,
