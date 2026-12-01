@@ -43,6 +43,14 @@ class LinkActionTest {
         assertEquals(LinkActionKind.GRANT_PERMISSION, act(perm = false, empty = true, paired = "A3F1"))
     }
 
+    /** FB-6：记住了一台、此刻没连着（没连上或断开了），按钮直接连那台，不用重新搜索。 */
+    @Test
+    fun pairedButNotConnectedOffersConnectingTheLastOne() {
+        assertEquals("连接上次的秤", act(paired = "A3F1").label(isScale = true))
+        assertEquals("连接上次的秤", act(status = LinkStatus.LOST, paired = "A3F1").label(isScale = true))
+        assertEquals("连接上次的打印机", act(paired = "9E11").label(isScale = false))
+    }
+
     @Test
     fun searchedEmptyDoesNotHideConnectingOrConnected() {
         assertEquals(LinkActionKind.CONNECTING, act(status = LinkStatus.CONNECTING, empty = true))
