@@ -104,17 +104,19 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("进入称重页") { h.hasText("2号包装箱") }
             h.advance(1500)
         }
-        h.step("07-weigh-tare") { }
+        h.step("07-weigh-tare") { h.waitFor("皮重已下发") { h.hasText("已下发") } }
         val scale = DeviceFactory.fakeScale
-        // FB-5、0.2.2-2.2：秤断开时连接卡片顶替称重框，皮重行仍在；恢复后自动重连
+        // FB-5、0.2.2-2.2：秤断开时连接卡片顶替称重框，皮重行仍在、标“待下发”；恢复后取规则此刻的皮重重新下发
         h.step("07a-weigh-scale-lost") {
             scale.reachable = false
             h.waitFor("秤断开") { h.hasText("秤断开了") }
             h.waitFor("断开时仍显示皮重") { h.hasText("2号包装箱") }
+            h.waitFor("断开时皮重待下发") { h.hasText("待下发") }
         }
         h.run("恢复秤") {
             scale.reachable = true
             h.waitFor("秤重新连上") { h.hasText("秤已连接") }
+            h.waitFor("重连后皮重已下发") { h.hasText("已下发") }
             h.advance(600)
         }
         h.run("选皮重") {

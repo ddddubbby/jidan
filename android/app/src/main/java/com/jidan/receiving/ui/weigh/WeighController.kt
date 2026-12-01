@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -41,11 +42,35 @@ interface WeighHost {
     /** 取 `GET /app/bootstrap` 并让新选项生效；失败抛出。 */
     suspend fun loadBootstrap(): BootstrapSnapshot
 
+    /** 服务器上此刻启用的收购规则，带它引用的包装箱与皮重；不动选项（选项下一次建单生效）。失败抛出。 */
+    suspend fun rules(): List<RuleViewDto>
+
     suspend fun nextBatchNo(): String
 
     suspend fun tares(): List<TareDto>
 
     var lastTareId: Long?
+}
+
+/**
+ * 秤里的皮重对上这一单没有，称重页皮重行右边的标记（FB-5）。
+ * 这一单有皮重时说的是把它下发到秤，还没有皮重时说的是清掉秤里上一单留下的皮重。
+ */
+sealed interface TareSync {
+    /** `scale.tare-by = app`：皮重由 APP 扣，不下发。 */
+    data object ByApp : TareSync
+
+    /** 秤没连着，连上就下发。 */
+    data object Pending : TareSync
+
+    /** 正在取规则此刻的皮重，或正在下发。 */
+    data object Sending : TareSync
+
+    /** 秤已收到。 */
+    data object Sent : TareSync
+
+    /** 秤没接受；[reason] 写给磅秤员，界面按钮直达重试。 */
+    data class Failed(val reason: String) : TareSync
 }
 
 /**
@@ -55,10 +80,12 @@ interface WeighHost {
  * - 开始（新建单或恢复草稿）先取一次 bootstrap，成功后才建状态机：选项下一次建单生效（4.4）。
  *   取不到、或取不到 W0，都不进入可称重状态，由 [startError] 说明原因，界面给“重试”。不做本地缓存，也没有默认 W0。
  * - `scale.tare-by = scale` 时，每次秤转为已连接且有皮重都重新下发；下发失败则状态机保持未设皮重，
- *   [tareError] 写失败原因，界面按钮直达 [retryTare]。
+ *   [tareSync] 是 [TareSync.Failed]，界面按钮直达 [retryTare]。
+ * - 还没记箱、皮重仍是规则的包装箱时（新开的单，或恢复的草稿），开始称重按 bootstrap 里这条规则此刻的包装箱与皮重，
+ *   之后秤每次转为已连接都先重取，再下发（FB-5）。
  * - `scale.tare-by = scale` 且这一单还没有皮重时，秤里可能还留着上一单下发的数字皮：开始称重与每次转为已连接
  *   都先 `clearTare()`，清成功前读数不喂给状态机（否则“称空箱”按的是已被旧皮重扣过的读数）。
- *   清失败同样写 [tareError]，[retryTare] 重试清皮。`scale.tare-by = app` 时不调（9.3 契约）。
+ *   清失败同样是 [TareSync.Failed]，[retryTare] 重试清皮。`scale.tare-by = app` 时不调（9.3 契约）。
  */
 class WeighController(
     private val scope: CoroutineScope,
@@ -83,8 +110,8 @@ class WeighController(
     var startError: String = ""
         private set
 
-    /** 皮重没能下发到秤的原因；空串是没有失败。 */
-    var tareError: String = ""
+    /** 当前这条连接上，秤收到 [wantedTare] 没有（还没有皮重时：清掉上一单的皮重没有）。 */
+    var tareSync: TareSync = TareSync.Pending
         private set
 
     var tares: List<TareDto> = emptyList()
@@ -95,11 +122,8 @@ class WeighController(
 
     private var wantedTare: Tare? = null
 
-    /** 当前这条连接上，秤已经收到 [wantedTare]。 */
-    private var tareSynced = false
-
-    /** 当前这条连接上，秤里上一单留下的皮重已清掉（只在 [needsClear] 时用）。 */
-    private var clearSynced = false
+    /** 皮重是所选规则的包装箱，磅秤员没在称重页换过：秤每次连上都按规则此刻的包装箱与皮重下发。 */
+    private var followRule = false
 
     private val tareLock = Mutex()
     private var jobs: List<Job> = emptyList()
@@ -117,12 +141,18 @@ class WeighController(
             val opts = boot.options.weighOptions()
             val list = runCatching { host.tares() }.getOrDefault(emptyList())
             // 新开一单的皮重取这条规则此刻引用的包装箱：建单页取到规则后，管理员可能在 Web 改了包装箱的皮重。
-            // 规则刚停用、这次 bootstrap 里没有它时，用建单页带来的。恢复草稿不取：已称的箱保留当时的皮重和净重（0.2.2-1.1）
-            val rule = if (restore == null) boot.rules.firstOrNull { it.id == header.rule?.id } else null
+            // 规则刚停用、这次 bootstrap 里没有它时，用建单页带来的
+            val rule = boot.rules.firstOrNull { it.id == (restore?.rule ?: header.rule)?.id }
             val tare = if (rule != null) rule.boxTare() else header.tare
             val tareId = if (rule != null) rule.tareBoxId else header.tareId
             val s = if (restore != null) {
-                restore.copy(stdNet = restore.stdNet ?: boot.stdNetOf(restore.spec))
+                // 已称的箱保留当时的皮重和净重（0.2.2-1.1）；还没记箱、皮重是规则的包装箱时，同新单一样取它此刻的皮重（FB-5）
+                val fresh = rule?.boxTare()
+                val followsRule = restore.boxes.isEmpty() && fresh != null && restore.tare?.name == fresh.name
+                restore.copy(
+                    stdNet = restore.stdNet ?: boot.stdNetOf(restore.spec),
+                    tare = if (followsRule) fresh else restore.tare,
+                )
             } else {
                 val farmer = header.farmer
                 val product = header.product
@@ -148,11 +178,12 @@ class WeighController(
             session = s
             options = opts
             tares = list
-            tareError = ""
-            tareSynced = false
-            clearSynced = false
+            tareSync = unsent()
             scaleLost = false
             wantedTare = s.tare
+            // 皮重取自规则时名字对得上；恢复的草稿里磅秤员在称重页换过的箱对不上
+            val tareName = s.tare?.name
+            followRule = tareName != null && tareName == rule?.tareName
             if (restore == null && tareId != null) host.lastTareId = tareId
             val m = WeighingMachine(opts, s.stdNet!!)
             machine = m
@@ -171,9 +202,10 @@ class WeighController(
         }
     }
 
-    /** 换皮重（或第一次选）。记下想要的皮重，`scale.tare-by = scale` 且秤已连接时立刻下发。 */
+    /** 换皮重（或第一次选）。记下想要的皮重，`scale.tare-by = scale` 且秤已连接时立刻下发；之后秤重连不再按规则换掉它。 */
     suspend fun chooseTare(t: Tare, id: Long?) {
         wantedTare = t
+        followRule = false
         session = session?.withTare(t)
         if (id != null) host.lastTareId = id
         pushTare()
@@ -189,8 +221,8 @@ class WeighController(
         unbind()
         machine = null
         wantedTare = null
-        tareSynced = false
-        clearSynced = false
+        followRule = false
+        tareSync = TareSync.Pending
     }
 
     /** 回到没有单的状态。 */
@@ -198,7 +230,6 @@ class WeighController(
         detach()
         session = null
         startError = ""
-        tareError = ""
         tares = emptyList()
         scaleLost = false
     }
@@ -211,6 +242,35 @@ class WeighController(
 
     /** 这一单还没有皮重、皮重由秤负责：秤里可能留着上一单的数字皮，要先清掉。 */
     private fun needsClear(): Boolean = options.tareBy == TareBy.SCALE && wantedTare == null
+
+    /** 秤上还没有这一单的皮重时的标记；`scale.tare-by = app` 不用下发。 */
+    private fun unsent(): TareSync = if (options.tareBy == TareBy.SCALE) TareSync.Pending else TareSync.ByApp
+
+    /**
+     * 秤刚转为已连接、下发之前：还没记箱、皮重仍跟着规则时，换成这条规则此刻的包装箱与皮重（管理员可能刚在 Web 改过）。
+     * 记过箱的单不换（已称的箱保留当时的皮重，0.2.2-1.1）。取不到、规则已停用或没设包装箱时，用手上的皮重。
+     */
+    private suspend fun refreshRuleTare() {
+        val id = session?.rule?.id ?: return
+        if (!followsRule()) return
+        if (options.tareBy == TareBy.SCALE) {
+            tareSync = TareSync.Sending
+            onChange()
+        }
+        val fresh = try {
+            host.rules().firstOrNull { it.id == id }?.boxTare()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            null
+        } ?: return
+        // 取规则的这段时间里可能已记了箱，或磅秤员换了皮重
+        if (!followsRule()) return
+        wantedTare = fresh
+        session = session?.withTare(fresh)
+    }
+
+    private fun followsRule(): Boolean = followRule && session?.boxes?.isEmpty() == true
 
     /**
      * 把 [wantedTare] 交给状态机，`scale.tare-by = scale` 且秤已连接时先下发到秤；还没有皮重时改为清掉秤里的旧皮重。
@@ -227,28 +287,26 @@ class WeighController(
             if (options.tareBy != TareBy.SCALE || scale.linkStatus.value != LinkStatus.CONNECTED) {
                 // 不用下发，或秤没连着：先放着，秤连上时 bind 里会再下发一次
                 m.setTare(t)
-                tareSynced = false
-                tareError = ""
+                tareSync = unsent()
                 refeed()
                 onChange()
                 return
             }
             // 下发期间、下发失败后都是未设皮重：不记箱
-            tareSynced = false
+            tareSync = TareSync.Sending
             m.setTare(null)
             onChange()
             try {
                 scale.setDigitalTare(t.unit)
                 m.setTare(t)
-                tareSynced = true
-                tareError = ""
+                tareSync = TareSync.Sent
                 refeed()
             } catch (e: TimeoutCancellationException) {
-                tareError = "秤没有响应"
+                tareSync = TareSync.Failed("秤没有响应")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                tareError = e.message?.takeIf { it.isNotBlank() } ?: "秤没有接受皮重"
+                tareSync = TareSync.Failed(e.message?.takeIf { it.isNotBlank() } ?: "秤没有接受皮重")
             }
             onChange()
         }
@@ -261,18 +319,17 @@ class WeighController(
      */
     private suspend fun clearStaleTare() {
         if (!needsClear() || scale.linkStatus.value != LinkStatus.CONNECTED) return
-        clearSynced = false
+        tareSync = TareSync.Sending
         try {
             scale.clearTare()
-            clearSynced = true
-            tareError = ""
+            tareSync = TareSync.Sent
             scale.readings.value?.let(::feed)
         } catch (e: TimeoutCancellationException) {
-            tareError = "秤没有响应"
+            tareSync = TareSync.Failed("秤没有响应")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            tareError = e.message?.takeIf { it.isNotBlank() } ?: "秤没有清掉上一单的皮重"
+            tareSync = TareSync.Failed(e.message?.takeIf { it.isNotBlank() } ?: "秤没有清掉上一单的皮重")
         }
         onChange()
     }
@@ -296,9 +353,9 @@ class WeighController(
         if (isLocked()) return
         val m = machine ?: return
         // 皮重还没确认下到这条连接上时，读数不是已扣皮的，不能喂给状态机
-        if (options.tareBy == TareBy.SCALE && m.tare != null && !tareSynced) return
+        if (options.tareBy == TareBy.SCALE && m.tare != null && tareSync != TareSync.Sent) return
         // 这一单还没有皮重：秤里上一单的皮重没清掉前，读数是被旧皮重扣过的
-        if (needsClear() && !clearSynced) return
+        if (needsClear() && tareSync != TareSync.Sent) return
         val outcome = m.onReading(ScaleReading(r.raw, r.stable), now())
         if (outcome != null) onOutcome(outcome)
         onChange()
@@ -306,18 +363,25 @@ class WeighController(
 
     private fun bind() {
         val link = scope.launch {
-            scale.linkStatus.collect { st ->
+            var atStart = true
+            // 连接状态又变了就放弃这一轮的取规则与下发，按新状态重来
+            scale.linkStatus.collectLatest { st ->
+                // 开始称重时秤已连着：规则刚随 bootstrap 取过，不用再取
+                val refetch = !atStart
+                atStart = false
                 val connected = st == LinkStatus.CONNECTED
                 scaleLost = st == LinkStatus.LOST ||
                     (st == LinkStatus.CONNECTING && (session?.boxes?.isNotEmpty() == true))
                 if (!connected) {
-                    tareSynced = false
-                    clearSynced = false
+                    tareSync = unsent()
                     machine?.resetScale()
                 }
                 onChange()
-                // 秤重启或换了实例就没有皮重：每次转为已连接都重发；还没有皮重时改为清掉秤里的旧皮重
-                if (connected) pushTare()
+                // 秤重启或换了实例就没有皮重：每次转为已连接都先取规则此刻的皮重，再重发；还没有皮重时改为清掉秤里的旧皮重
+                if (connected) {
+                    if (refetch) refreshRuleTare()
+                    pushTare()
+                }
             }
         }
         val readings = scope.launch {

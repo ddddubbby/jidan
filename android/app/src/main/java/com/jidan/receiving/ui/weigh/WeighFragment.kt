@@ -47,6 +47,7 @@ import com.jidan.receiving.ui.sheets.LedgerSheet
 import com.jidan.receiving.ui.widgets.ChoiceGrid
 import com.jidan.receiving.ui.widgets.ChoiceItem
 import com.jidan.receiving.ui.widgets.NumText
+import com.jidan.receiving.ui.widgets.StatusChip
 import com.jidan.receiving.ui.widgets.StatusTone
 import com.jidan.receiving.ui.widgets.TextGlue
 import com.jidan.receiving.ui.widgets.bindChip
@@ -262,8 +263,11 @@ class WeighFragment : Fragment() {
             }
         }
 
-        b.tareRow.isVisible = !state.showTarePicker
+        b.tareRow.isVisible = state.showTareRow
         b.tareText.text = tareText(ctx, state)
+        val sync = tareSyncChip(state.tareSync)
+        b.tareSync.isVisible = sync != null
+        if (sync != null) b.tareSync.bindChip(sync)
 
         val tareFailed = state.ready && state.tareError.isNotBlank()
         b.tareErrorText.isVisible = tareFailed
@@ -344,6 +348,15 @@ class WeighFragment : Fragment() {
         ) { parent -> ViewTareChoiceBinding.inflate(layoutInflater, parent, false).root }
         b.tareWeighBtn.isEnabled = state.emptyBox.available
         b.tareWeighBtn.text = EmptyBoxTare.label(state.emptyBox)
+    }
+
+    /** 皮重行右边的标记（FB-5）：皮重由 APP 扣、不下发时不显示。 */
+    private fun tareSyncChip(sync: TareSync): StatusChip? = when (sync) {
+        TareSync.ByApp -> null
+        TareSync.Pending -> StatusChip(getString(R.string.weigh_tare_pending), StatusTone.BUSY)
+        TareSync.Sending -> StatusChip(getString(R.string.weigh_tare_sending), StatusTone.BUSY)
+        TareSync.Sent -> StatusChip(getString(R.string.weigh_tare_sent), StatusTone.OK)
+        is TareSync.Failed -> StatusChip(getString(R.string.weigh_tare_send_failed), StatusTone.ERR)
     }
 
     /** 皮重这一行：“2号包装箱 2斤”；一次放 k 箱时写“× k = 合计”（原型 live()）。没选时留白（皮重卡片在上面）。 */
@@ -441,7 +454,7 @@ class WeighFragment : Fragment() {
 
     /**
      * 秤没连上或断开：称重框位置换成连接卡片，只给当前该做的一个连接操作和“手工加一箱”（原型 screenWeigh）。
-     * 卡片出现时称重框里的读数、皮重、按钮都藏起来；正在重称的提示行留着，免得取消不掉。
+     * 卡片出现时称重框里的读数、按钮都藏起来；皮重行（0.2.2-2.2）和正在重称的提示行留着，后者免得取消不掉。
      * 断开（连上过又断了）整卡变红，没连过的是平常的绿色步骤卡。
      */
     private fun renderScaleCard(state: WeighUiState) {
@@ -449,10 +462,10 @@ class WeighFragment : Fragment() {
         val c = requireContext().appContainer()
         val card = state.showScaleCard
         b.scaleCard.isVisible = card
-        b.scalePanel.isVisible = !card || state.reweighSeq != null
+        b.scalePanel.isVisible = !card || state.reweighSeq != null || state.showTareRow
         b.scaleTop.isVisible = !card
         b.weight.isVisible = !card
-        b.tareRow.isVisible = !card && !state.showTarePicker
+        b.tareDivider.isVisible = !card
         if (card) b.askRow.isVisible = false
         if (!card) return
         b.scaleCard.setBackgroundResource(if (state.scaleLost) R.drawable.bg_card_lost else R.drawable.bg_step_active)

@@ -40,10 +40,18 @@ private class FakeHost(
     /** 服务器上此刻启用的收购规则（Web 改了包装箱的皮重，这里跟着变）。 */
     var serverRules: List<RuleViewDto> = emptyList()
 
+    /** 非空时取规则失败（服务器连不上）。 */
+    var rulesFailure: Throwable? = null
+
     override suspend fun loadBootstrap(): BootstrapSnapshot {
         bootstrapCalls++
         failure?.let { throw it }
         return BootstrapSnapshot(options, specW0, serverRules)
+    }
+
+    override suspend fun rules(): List<RuleViewDto> {
+        rulesFailure?.let { throw it }
+        return serverRules
     }
 
     override suspend fun nextBatchNo(): String {
@@ -55,6 +63,10 @@ private class FakeHost(
 
     override var lastTareId: Long? = null
 }
+
+/** 称重页上写的皮重没下发成功的原因；空串是没有失败。 */
+private val WeighController.tareError: String
+    get() = WeighUiState().withScaleSide(this, scaleConnected = true).tareError
 
 /** 设数字皮时按指令抛异常（如蓝石“秤上已有称重皮，设数字皮失败”），其余照 [inner]。 */
 private class FailingTareScale(val inner: FakeScale) : Scale by inner {
@@ -246,6 +258,7 @@ class WeighControllerTest {
         settle()
         assertEquals(listOf(4650), ctl.nets())
         assertEquals(4850, scale.readings.value!!.raw.cents)
+        assertEquals(TareSync.ByApp, ctl.tareSync) // 皮重行不标下发状态
     }
 
     @Test
@@ -432,6 +445,8 @@ class WeighControllerTest {
         assertEquals("秤上已有称重皮，设数字皮失败", ui.tareError)
         assertEquals(WeighPhase.LOCKED, ui.phase)
         assertEquals(tare2, ui.tare)
+        assertTrue(ui.showTareRow)
+        assertEquals(TareSync.Failed("秤上已有称重皮，设数字皮失败"), ui.tareSync)
 
         // 排除原因后点“重新设皮重”：下发成功，称重放行
         scale.failWith = null
@@ -808,5 +823,146 @@ class WeighControllerTest {
         settle()
         assertEquals(listOf(4650), ctl.nets()) // 秤上若还是 4斤 皮，会记成 47.5
         assertEquals(Jin.of(5.0), ctl.session!!.boxes.single().tare)
+    }
+
+    private suspend fun TestScope.reconnect(scale: FakeScale) {
+        scale.reachable = false
+        runCurrent()
+        scale.reachable = true
+        connect(scale)
+        runCurrent()
+    }
+
+    @Test
+    fun tareRowStaysInEveryLinkStateAndSaysWhetherTheScaleHasIt() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = SlowAckTareScale(fake)
+        connect(fake)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 秤还没确认
+        var ui = ctl.ui()
+        assertTrue(ui.showTareRow)
+        assertEquals(box4, ui.tare)
+        assertEquals(TareSync.Sending, ui.tareSync)
+        scale.ack.complete(Unit)
+        runCurrent()
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+
+        // 断开：连接卡片顶替称重框，皮重行还在，等连上再下发
+        fake.reachable = false
+        runCurrent()
+        ui = WeighUiState().withScaleSide(ctl, scaleConnected = false)
+        assertTrue(ui.showScaleCard)
+        assertTrue(ui.showTareRow)
+        assertEquals(box4, ui.tare)
+        assertEquals(TareSync.Pending, ui.tareSync)
+
+        fake.reachable = true
+        connect(fake)
+        runCurrent()
+        ui = ctl.ui()
+        assertTrue(ui.showTareRow)
+        assertEquals(TareSync.Sent, ui.tareSync)
+    }
+
+    @Test
+    fun reconnectAfterTheFirstBoxKeepsTheTareItWasWeighedWith() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        scale.removeLoad()
+        settle()
+
+        // 已记过箱：Web 改成 5斤 后秤重连，这一单仍按 4斤（已称的箱保留当时的皮重，0.2.2-1.1）
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        assertEquals(box4, ctl.ui().tare)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+        scale.placeOneBox(4580, boxTareCenti = 400)
+        settle()
+        assertEquals(listOf(4650, 4580), ctl.nets())
+    }
+
+    @Test
+    fun reconnectKeepsATarePickedOnTheWeighPage() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+        // 现场的箱子不是规则的 2号箱：磅秤员在称重页换成 3号箱
+        ctl.chooseTare(tare3, null)
+        runCurrent()
+
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        assertEquals(tare3, ctl.ui().tare)
+        scale.placeOneBox(4650, boxTareCenti = 300)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun reconnectWhenTheServerIsUnreachableSendsTheTareItHas() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 取不到规则不挡收蛋：按手上的 4斤 下发
+        host.rulesFailure = RuntimeException("连不上服务器")
+        reconnect(scale)
+        assertEquals(box4, ctl.ui().tare)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun restoredDraftWithoutBoxesTakesTheTareTheRuleHasNow() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(5.0)) }
+        val ctl = controller(scale, host)
+        // 还没记箱就被系统回收的单，草稿里是 2号箱 4斤；其间 Web 改成了 5斤。重新进入 APP，同新开一单
+        val saved = draft(tare = box4).copy(rule = Pick(61, "粉蛋李四收购定价方案"))
+        assertTrue(ctl.start(saved, OrderHeader()))
+        runCurrent()
+        assertEquals(box5, ctl.ui().tare)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+
+        scale.placeOneBox(4650, boxTareCenti = 500)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun restoredDraftWithABoxPickedOnTheWeighPageKeepsIt() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        // 磅秤员在称重页换成了 3号箱，还没记箱就被系统回收
+        val saved = draft(tare = tare3).copy(rule = Pick(61, "粉蛋李四收购定价方案"))
+        assertTrue(ctl.start(saved, OrderHeader()))
+        runCurrent()
+        assertEquals(tare3, ctl.ui().tare)
+
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        assertEquals(tare3, ctl.ui().tare)
     }
 }

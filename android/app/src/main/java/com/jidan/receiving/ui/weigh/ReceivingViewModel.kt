@@ -178,8 +178,8 @@ data class WeighUiState(
     val canPressRecord: Boolean = false,
     val scaleConnected: Boolean = false,
     val scaleLost: Boolean = false,
-    /** 皮重没能下发到秤的原因；空串是没有。有值时称重框是未设皮重，按钮直达重新设皮重。 */
-    val tareError: String = "",
+    /** 皮重下发到秤了没有（皮重行右边的标记）；失败时称重框是未设皮重，按钮直达重新设皮重。 */
+    val tareSync: TareSync = TareSync.Pending,
     /** 进入称重失败的原因（取不到最新设置、取不到 W0…）；有值时不能称重，界面给“重试”。 */
     val error: String = "",
     val loading: Boolean = false,
@@ -203,6 +203,12 @@ data class WeighUiState(
 
     /** 秤没连上或断开：称重框位置换成连接卡片（原型 screenWeigh）。 */
     val showScaleCard: Boolean get() = !scaleConnected
+
+    /** 皮重没能下发到秤（或没清掉秤里上一单的皮重）的原因；空串是没有。 */
+    val tareError: String get() = (tareSync as? TareSync.Failed)?.reason.orEmpty()
+
+    /** 皮重行：这一单有皮重就显示，秤连没连上、皮重卡片开没开都在（0.2.2-2.2）。 */
+    val showTareRow: Boolean get() = ready && tare != null
 
     /** “手工加一箱”入口（连接卡片与流水弹层共用）：秤不可用时的最后兜底，0 箱也能用（APP-11）。 */
     val showManualAdd: Boolean get() = manualEntry && !locked
@@ -244,7 +250,7 @@ internal fun WeighUiState.withScaleSide(ctl: WeighController, scaleConnected: Bo
         canPressRecord = m?.canPress == true,
         scaleConnected = scaleConnected,
         scaleLost = ctl.scaleLost,
-        tareError = ctl.tareError,
+        tareSync = ctl.tareSync,
     )
 }
 
@@ -290,6 +296,8 @@ class ReceivingViewModel(
             val b = container.fetchBootstrap()
             return BootstrapSnapshot(container.options.value, b.stdNetBySpec(), b.toCatalog().rules)
         }
+
+        override suspend fun rules(): List<RuleViewDto> = container.catalog.catalog().rules
 
         override suspend fun nextBatchNo(): String = container.catalog.nextBatchNo()
 
