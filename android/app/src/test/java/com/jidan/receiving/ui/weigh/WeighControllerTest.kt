@@ -1370,4 +1370,64 @@ class WeighControllerTest {
         settle()
         assertEquals(listOf(4650), ctl.nets())
     }
+
+    /** 验证者的复现：负零点时放一只空箱、拿走、放一箱。都不消除，皮重不下发，不记箱；秤回到零点后才照常。 */
+    private fun TestScope.emptyBoxThenBoxThenZero(scale: FakeScale, ctl: WeighController, resumed: TareSync) {
+        scale.negativeZero = true
+        runCurrent()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+
+        // 放一只空箱：读数 1.4、未去皮。零点没归正，仍是负零点，皮重不下发，称空箱不可按
+        scale.placeEmptyBox()
+        settle()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+        assertFalse(scale.readings.value!!.tared)
+        assertFalse(ctl.emptyBox().available)
+
+        // 拿走：仍是负零点
+        scale.removeLoad()
+        settle()
+        assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
+
+        // 放一箱：不记
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(emptyList(), ctl.nets())
+        scale.removeLoad()
+        settle()
+
+        // 秤上归零（模拟台取消“负零点”），空秤读 0：消除，皮重照常，下一箱按原净重记
+        scale.negativeZero = false
+        runCurrent()
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+        assertEquals(resumed, ctl.tareSync)
+        scale.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun anEmptyBoxDoesNotClearNegativeZeroAndBoxesAreNotShortWeighed() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        assertEquals(TareSync.Sent, ctl.tareSync)
+
+        emptyBoxThenBoxThenZero(scale, ctl, resumed = TareSync.Sent)
+        assertTrue(scale.readings.value!!.tared)
+    }
+
+    @Test
+    fun appTareEmptyBoxDoesNotClearNegativeZero() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val opts = AppOptions.from(mapOf("scale.tare-by" to "app"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+
+        emptyBoxThenBoxThenZero(scale, ctl, resumed = TareSync.ByApp)
+    }
 }
