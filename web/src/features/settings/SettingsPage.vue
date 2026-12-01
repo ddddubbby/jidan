@@ -8,7 +8,7 @@ import ChoiceOpts from './ChoiceOpts.vue'
 
 // 原型 pageSettings：全公司统一的业务设置。定义与默认值都来自 GET /settings（后端注册表），
 // 页面只负责排版；改动先放在草稿里，点“保存设置”才生效，只影响之后新建的单据和未审核的单据。
-// 不含“合并称重识别范围”（v7 WEB-09：阈值在高级选项页）。
+// 空秤阈值按试用反馈 FB-7 放在这里；“合并称重识别范围”仍在高级选项页（v7 WEB-09）。
 const items = ref<OptionView[]>([])
 const saved = ref<Record<string, string>>({})
 const draft = ref<Record<string, string>>({})
@@ -130,6 +130,15 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
         </div>
       </div>
       <p class="muted" style="margin: 8px 0 0; font-size: 13px">APP 按所选型号连接对应的设备</p>
+    </section>
+
+    <section v-if="def('weigh.empty-below-jin')" class="card setcard">
+      <h3>空秤阈值</h3>
+      <div class="setrow">
+        <input id="set-weigh.empty-below-jin" v-model="draft['weigh.empty-below-jin']" class="in numin" inputmode="decimal" style="width: 72px; height: 38px" aria-label="空秤阈值（斤）" />
+        <span class="muted">斤</span>
+      </div>
+      <p class="muted" style="margin: 8px 0 0; font-size: 13px">{{ def('weigh.empty-below-jin')!.hint }}</p>
     </section>
 
     <section v-if="def('invoice.type')" class="card setcard">
