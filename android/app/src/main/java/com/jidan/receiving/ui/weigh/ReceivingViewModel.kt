@@ -672,7 +672,8 @@ class ReceivingViewModel(
 
     /**
      * 这张单换成另一条规则（同商品规格）：只改草稿里的规则，提交时带上。
-     * 还没记箱时皮重换成新规则的包装箱（称重页缺包装箱时“换规则”走这里）；记过箱的单皮重不动。
+     * 还没有皮重或还没记箱时，皮重换成新规则的包装箱（称重页缺包装箱时“换规则”走这里，手工加过箱也一样）；
+     * 有皮重又记过箱的单皮重不动（见 [WeighController.followRuleTare]）。
      */
     fun chooseRule(ruleId: Long) {
         val s = session ?: return
@@ -681,11 +682,9 @@ class ReceivingViewModel(
         persist()
         viewModelScope.launch {
             _ruleSheet.update { it.copy(busy = true, error = "") }
-            if (s.boxes.isEmpty()) {
-                ctl.followRuleTare(r.boxTare())
-                persist()
-                publish()
-            }
+            ctl.followRuleTare(r.boxTare())
+            persist()
+            publish()
             refreshQuote(resetM0Retried = false)
             refreshRuleSheet(keepChanging = false)
         }
