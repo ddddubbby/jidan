@@ -143,6 +143,13 @@ curl http://localhost/api/health        # {"status":"UP","db":"UP"}
 nginx 的运行账号要能读到 `web/dist` 与 `deploy/apk/`；仓库放在家目录下时，注意家目录的权限，或者把仓库放到 `/opt/egg`。
 Ubuntu 自带的 `/etc/nginx/sites-enabled/default` 也监听 80，和本站冲突时把它删掉。
 
+**用 Tomcat 托管 Web（不用 nginx 时）**：把 `web/dist` 里的全部内容（含 `WEB-INF/`）放进 Tomcat 的 `webapps/ROOT/`，替换原有内容后重启 Tomcat。
+必须放在 `ROOT`：页面和资源都按站点根路径 `/` 引用，放在 `webapps/egg/` 这类子目录下会打不开。
+`WEB-INF/web.xml` 来自 `web/public/`，打包时自动带上；它让 Tomcat 在找不到文件时回 `index.html`，刷新 `/orders/10` 这类地址才不报 404。
+这类回退响应的状态码仍是 404，浏览器照常显示页面，开发者工具的网络面板里会看到 404，属正常。
+Tomcat 不转发 `/api`：打包前设 `VITE_API_BASE` 为后端地址（如 `VITE_API_BASE=http://<服务器地址>:8001 npm run build`），并把 Web 的地址加进后端允许的来源（`application.yml` 的 `egg.web-origins`，环境变量 `EGG_WEB_ORIGINS`）。
+验证级别：只用内嵌 Tomcat 10.1 托管 `web/dist` 试过，现场 Tomcat 未经部署验证。
+
 **后端常驻（可选）**：`deploy/run-backend.sh` 是前台运行，关掉终端就停了。要开机自启、挂了自动拉起，用 systemd：
 
 ```
@@ -202,6 +209,7 @@ journalctl -u egg-backend -n 50 --no-pager     # 看日志
 | 测试全部报“连不上本机测试用 MySQL” | 没建 `egg_test` 账号（第 2 节），或用 `EGG_TEST_DB_*` 指到你的账号 |
 | 浏览器打开是 nginx 欢迎页 | 默认站点没删：删 `/etc/nginx/sites-enabled/default` 后 reload |
 | 页面打开是 403/404 | `deploy/nginx.conf` 里的目录没改成实际目录，或 nginx 读不到 `web/dist`（权限） |
+| Tomcat 上首页能开，刷新 `/orders/10` 这类地址报 404 | `webapps/ROOT/` 里少了 `WEB-INF/web.xml`（用的是旧包，或拷的时候漏了），或 `dist` 没放在 `ROOT` 下（第 5 节） |
 | 页面能开、登录报网络错误 | 后端没起来：`curl http://127.0.0.1:8080/api/health` |
 | 中文姓名乱码 | 运行后端的环境不是 UTF-8；`run-backend.sh` 已设 `LANG=C.UTF-8`，自己用 `java -jar` 起时也要设 |
 
