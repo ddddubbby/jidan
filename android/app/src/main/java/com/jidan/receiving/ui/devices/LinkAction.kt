@@ -8,6 +8,8 @@ enum class LinkActionKind {
     OPEN_BLUETOOTH,
     GRANT_PERMISSION,
     CONNECTING,
+    /** 记住了一台、此刻没连着：直接连那台，不用重新搜索（FB-6）。 */
+    CONNECT_LAST,
     SEARCH,
     RESEARCH,
     NONE,
@@ -16,6 +18,8 @@ enum class LinkActionKind {
 /**
  * [searchedEmpty]：刚搜过一次、附近没有这类设备。这时即使没配对过，下一步也是“重新搜索”，
  * 不再是“搜索秤”（原型 scanList 空结果分支）。
+ *
+ * [stalled]：“连接中”已经太久（`LinkKeeper.CONNECT_STALL_MS`）。按钮不再灰着，可以点了重连（FB-6）。
  */
 fun linkAction(
     bluetoothOn: Boolean,
@@ -23,14 +27,15 @@ fun linkAction(
     status: LinkStatus,
     pairedId: String?,
     searchedEmpty: Boolean = false,
+    stalled: Boolean = false,
 ): LinkActionKind = when {
     !bluetoothOn -> LinkActionKind.OPEN_BLUETOOTH
     !permitted -> LinkActionKind.GRANT_PERMISSION
-    status == LinkStatus.CONNECTING -> LinkActionKind.CONNECTING
     status == LinkStatus.CONNECTED -> LinkActionKind.NONE
+    status == LinkStatus.CONNECTING && !stalled -> LinkActionKind.CONNECTING
     searchedEmpty -> LinkActionKind.RESEARCH
     pairedId.isNullOrBlank() -> LinkActionKind.SEARCH
-    else -> LinkActionKind.RESEARCH
+    else -> LinkActionKind.CONNECT_LAST
 }
 
 fun linkAction(
@@ -38,13 +43,15 @@ fun linkAction(
     status: LinkStatus,
     pairedId: String?,
     searchedEmpty: Boolean = false,
+    stalled: Boolean = false,
 ): LinkActionKind =
-    linkAction(gate.isBluetoothOn(), gate.hasPermission(), status, pairedId, searchedEmpty)
+    linkAction(gate.isBluetoothOn(), gate.hasPermission(), status, pairedId, searchedEmpty, stalled)
 
 fun LinkActionKind.label(isScale: Boolean): String = when (this) {
     LinkActionKind.OPEN_BLUETOOTH -> "打开蓝牙"
     LinkActionKind.GRANT_PERMISSION -> "允许使用蓝牙"
     LinkActionKind.CONNECTING -> "连接中"
+    LinkActionKind.CONNECT_LAST -> if (isScale) "连接上次的秤" else "连接上次的打印机"
     LinkActionKind.SEARCH -> if (isScale) "搜索秤" else "搜索打印机"
     LinkActionKind.RESEARCH -> "重新搜索"
     LinkActionKind.NONE -> ""

@@ -1,52 +1,53 @@
 package com.jidan.receiving.device
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * 记住上次设备；登录后自动连；丢失后回到附近自动重连（开发规格 9.3，原型 syncLinks/startLinks）。
- * Scale 与 LabelPrinter 各挂一份，或本类同时管两台。
+ * 记住上次设备；登录后自动连；记住的设备没连着（断开了，或登录时就没连上）时，回到附近定时重连
+ * （开发规格 9.3，原型 syncLinks/startLinks；FB-6）。秤与打印机各一条 [Link]，规则相同。
  */
 class LinkKeeper(
-    private val scale: Scale,
-    private val printer: LabelPrinter,
+    scale: Scale,
+    printer: LabelPrinter,
     private val scope: CoroutineScope,
-    private val isScaleReachable: () -> Boolean,
-    private val isPrinterReachable: () -> Boolean,
-    private val persistScaleId: (String?) -> Unit,
-    private val persistPrinterId: (String?) -> Unit,
+    isScaleReachable: () -> Boolean,
+    isPrinterReachable: () -> Boolean,
+    persistScaleId: (String?) -> Unit,
+    persistPrinterId: (String?) -> Unit,
     /** 蓝牙已开且已授权才去连（APP-01）；默认总是可以，模拟版与单测不受影响。 */
     private val canConnect: () -> Boolean = { true },
 ) {
     private var gen = 0
     private var loopJob: Job? = null
-    private var scaleReconnect: Job? = null
-    private var printerReconnect: Job? = null
-
-    /** 登录时因蓝牙没开 / 没授权而没连成的设备；等条件满足后补连一次。 */
-    private var pendingScale = false
-    private var pendingPrinter = false
 
     private val _running = MutableStateFlow(false)
     val running: StateFlow<Boolean> = _running.asStateFlow()
+
+    val scaleLink = Link(scale.linkStatus, scale.pairedId, scale::connect, isScaleReachable, persistScaleId)
+    val printerLink = Link(printer.linkStatus, printer.pairedId, printer::connect, isPrinterReachable, persistPrinterId)
+    private val links = listOf(scaleLink, printerLink)
 
     fun start() {
         stop()
         val g = ++gen
         _running.value = true
-        pendingScale = !scale.pairedId.value.isNullOrBlank()
-        pendingPrinter = !printer.pairedId.value.isNullOrBlank()
-        scope.launch { connectPending(g) }
         loopJob = scope.launch {
+            // 登录后立刻连；没连上的之后隔 RECONNECT_MS 再连
+            var wait = 0L
             while (isActive && gen == g) {
-                tick(g)
-                delay(500)
+                links.forEach { it.keep(g, wait) }
+                wait = RECONNECT_MS
+                delay(TICK_MS)
             }
         }
     }
@@ -54,100 +55,94 @@ class LinkKeeper(
     fun stop() {
         gen++
         loopJob?.cancel()
-        scaleReconnect?.cancel()
-        printerReconnect?.cancel()
         loopJob = null
-        scaleReconnect = null
-        printerReconnect = null
+        links.forEach { it.cancel() }
         _running.value = false
     }
 
-    fun onScaleConnected(id: String) {
-        persistScaleId(id)
-    }
+    fun onScaleConnected(id: String) = scaleLink.remember(id)
 
-    fun onPrinterConnected(id: String) {
-        persistPrinterId(id)
-    }
+    fun onPrinterConnected(id: String) = printerLink.remember(id)
 
-    fun unpairScale() {
-        persistScaleId(null)
-        scaleReconnect?.cancel()
-        scope.launch { runCatching { scale.disconnect() } }
-    }
+    inner class Link internal constructor(
+        private val status: StateFlow<LinkStatus>,
+        private val pairedId: StateFlow<String?>,
+        private val connect: suspend (String) -> Unit,
+        private val reachable: () -> Boolean,
+        private val persist: (String?) -> Unit,
+    ) {
+        /** 正在进行的那一次连接（定时重连或点了“连接上次的…”），同一时刻只有一次。 */
+        private var job: Job? = null
 
-    fun unpairPrinter() {
-        persistPrinterId(null)
-        printerReconnect?.cancel()
-        scope.launch { runCatching { printer.disconnect() } }
-    }
+        private val _stalled = MutableStateFlow(false)
 
-    /** 把记住的设备连上；蓝牙没开 / 没授权时留着，tick 里等到条件满足再来。 */
-    private suspend fun connectPending(g: Int) {
-        if (gen != g || !canConnect()) return
-        val sid = scale.pairedId.value
-        if (pendingScale && !sid.isNullOrBlank()) {
-            pendingScale = false
-            if (scale.linkStatus.value != LinkStatus.CONNECTED && scale.linkStatus.value != LinkStatus.CONNECTING) {
-                runCatching { scale.connect(sid) }
+        /** “连接中”已超过 [CONNECT_STALL_MS]：连接按钮不再灰着，点了重连。 */
+        val stalled: StateFlow<Boolean> = _stalled.asStateFlow()
+
+        init {
+            scope.launch {
+                status.collectLatest { st ->
+                    _stalled.value = false
+                    if (st == LinkStatus.CONNECTING) {
+                        delay(CONNECT_STALL_MS)
+                        _stalled.value = true
+                    }
+                }
             }
         }
-        val pid = printer.pairedId.value
-        if (pendingPrinter && !pid.isNullOrBlank()) {
-            pendingPrinter = false
-            if (printer.linkStatus.value != LinkStatus.CONNECTED && printer.linkStatus.value != LinkStatus.CONNECTING) {
-                runCatching { printer.connect(pid) }
+
+        /** “连接上次的秤 / 打印机”：立刻连记住的那台。正在进行的那次（包括卡在连接中的）作废重来，不等定时重连。 */
+        fun connectNow() {
+            val id = pairedId.value ?: return
+            val previous = job
+            job = scope.launch {
+                previous?.cancelAndJoin()
+                attempt(id)
             }
         }
-    }
 
-    private fun tick(g: Int) {
-        if (gen != g) return
-        if ((pendingScale || pendingPrinter) && canConnect()) scope.launch { connectPending(g) }
-        // Scale
-        val ss = scale.linkStatus.value
-        if (ss == LinkStatus.CONNECTED && !isScaleReachable()) {
-            // Fake 侧应把状态打成 LOST；这里只调度重连逻辑的触发点
-            scheduleScaleReconnect(g)
-        } else if (ss == LinkStatus.LOST && isScaleReachable()) {
-            scheduleScaleReconnect(g)
-        }
-        // Printer
-        val ps = printer.linkStatus.value
-        if (ps == LinkStatus.CONNECTED && !isPrinterReachable()) {
-            schedulePrinterReconnect(g)
-        } else if (ps == LinkStatus.LOST && isPrinterReachable()) {
-            schedulePrinterReconnect(g)
-        }
-    }
+        internal fun remember(id: String) = persist(id)
 
-    private fun scheduleScaleReconnect(g: Int) {
-        if (scaleReconnect?.isActive == true) return
-        val id = scale.pairedId.value ?: return
-        scaleReconnect = scope.launch {
-            delay(RECONNECT_MS)
-            if (gen != g) return@launch
-            if (!isScaleReachable()) return@launch
-            val st = scale.linkStatus.value
-            if (st == LinkStatus.CONNECTED || st == LinkStatus.CONNECTING) return@launch
-            runCatching { scale.connect(id) }
+        internal fun cancel() {
+            job?.cancel()
+            job = null
         }
-    }
 
-    private fun schedulePrinterReconnect(g: Int) {
-        if (printerReconnect?.isActive == true) return
-        val id = printer.pairedId.value ?: return
-        printerReconnect = scope.launch {
-            delay(RECONNECT_MS)
-            if (gen != g) return@launch
-            if (!isPrinterReachable()) return@launch
-            val st = printer.linkStatus.value
-            if (st == LinkStatus.CONNECTED || st == LinkStatus.CONNECTING) return@launch
-            runCatching { printer.connect(id) }
+        /** 该连而没在连：等 [wait] 毫秒再看一眼，仍然该连就连。 */
+        internal fun keep(g: Int, wait: Long) {
+            if (job?.isActive == true || !wanted()) return
+            job = scope.launch {
+                delay(wait)
+                if (gen != g || !wanted()) return@launch
+                attempt(pairedId.value ?: return@launch)
+            }
+        }
+
+        /** 记住了一台、没连着也没在连、蓝牙就绪、设备在附近。 */
+        private fun wanted(): Boolean {
+            val st = status.value
+            return (st == LinkStatus.DISCONNECTED || st == LinkStatus.LOST) &&
+                !pairedId.value.isNullOrBlank() && canConnect() && reachable()
+        }
+
+        private suspend fun attempt(id: String) {
+            try {
+                connect(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return // 没连上：状态流上已是未连接或丢失，下一轮再连
+            }
+            if (status.value == LinkStatus.CONNECTED) persist(id)
         }
     }
 
     companion object {
         const val RECONNECT_MS = 1500L
+
+        /** 蓝石适配器连一次最长约 20 秒（等 SDK 初始化 5.5 秒 + 连接超时 15 秒）；连接中超过这么久就让磅秤员能点重连。 */
+        const val CONNECT_STALL_MS = 10_000L
+
+        private const val TICK_MS = 500L
     }
 }
