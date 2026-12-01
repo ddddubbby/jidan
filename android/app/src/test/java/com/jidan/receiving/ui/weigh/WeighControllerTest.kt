@@ -8,6 +8,7 @@ import com.jidan.receiving.core.WeighOutcome
 import com.jidan.receiving.core.WeighPhase
 import com.jidan.receiving.data.AppOptions
 import com.jidan.receiving.data.OrderHeader
+import com.jidan.receiving.data.RuleViewDto
 import com.jidan.receiving.data.TareDto
 import com.jidan.receiving.device.DeviceScaleReading
 import com.jidan.receiving.device.LinkStatus
@@ -36,10 +37,25 @@ private class FakeHost(
     var bootstrapCalls = 0
     var batchCalls = 0
 
+    /** 服务器上此刻启用的收购规则（Web 改了包装箱的皮重，这里跟着变）。 */
+    var serverRules: List<RuleViewDto> = emptyList()
+
+    /** 非空时取规则失败（服务器连不上）。 */
+    var rulesFailure: Throwable? = null
+
+    /** 非空时取规则要等它放行才返回（服务器卡住，不回也不断）。 */
+    var rulesGate: CompletableDeferred<Unit>? = null
+
     override suspend fun loadBootstrap(): BootstrapSnapshot {
         bootstrapCalls++
         failure?.let { throw it }
-        return BootstrapSnapshot(options, specW0)
+        return BootstrapSnapshot(options, specW0, serverRules)
+    }
+
+    override suspend fun rules(): List<RuleViewDto> {
+        rulesGate?.await()
+        rulesFailure?.let { throw it }
+        return serverRules
     }
 
     override suspend fun nextBatchNo(): String {
@@ -51,6 +67,10 @@ private class FakeHost(
 
     override var lastTareId: Long? = null
 }
+
+/** 称重页上写的皮重没下发成功的原因；空串是没有失败。 */
+private val WeighController.tareError: String
+    get() = WeighUiState().withScaleSide(this, scaleConnected = true).tareError
 
 /** 设数字皮时按指令抛异常（如蓝石“秤上已有称重皮，设数字皮失败”），其余照 [inner]。 */
 private class FailingTareScale(val inner: FakeScale) : Scale by inner {
@@ -83,6 +103,25 @@ private class AckFirstTareScale(val inner: FakeScale) : Scale by inner {
     suspend fun deliver() {
         pending?.let { inner.setDigitalTare(it) }
         pending = null
+    }
+}
+
+/** 同 [SlowAckTareScale]，但只有 [holdAcks] 之后的下发才等 [releaseAcks] 确认，之前的立即确认。 */
+private class HeldAckTareScale(val inner: FakeScale) : Scale by inner {
+    private var gate: CompletableDeferred<Unit>? = null
+
+    fun holdAcks() {
+        gate = CompletableDeferred()
+    }
+
+    fun releaseAcks() {
+        gate?.complete(Unit)
+        gate = null
+    }
+
+    override suspend fun setDigitalTare(jin: Jin) {
+        inner.setDigitalTare(jin)
+        gate?.await()
     }
 }
 
@@ -242,6 +281,7 @@ class WeighControllerTest {
         settle()
         assertEquals(listOf(4650), ctl.nets())
         assertEquals(4850, scale.readings.value!!.raw.cents)
+        assertEquals(TareSync.ByApp, ctl.tareSync) // 皮重行不标下发状态
     }
 
     @Test
@@ -428,6 +468,8 @@ class WeighControllerTest {
         assertEquals("秤上已有称重皮，设数字皮失败", ui.tareError)
         assertEquals(WeighPhase.LOCKED, ui.phase)
         assertEquals(tare2, ui.tare)
+        assertTrue(ui.showTareRow)
+        assertEquals(TareSync.Failed("秤上已有称重皮，设数字皮失败"), ui.tareSync)
 
         // 排除原因后点“重新设皮重”：下发成功，称重放行
         scale.failWith = null
@@ -763,5 +805,319 @@ class WeighControllerTest {
         assertTrue(ctl.start(draft(), OrderHeader()))
         runCurrent()
         assertEquals(0, scale.clears)
+    }
+
+    // ---- 6. 秤每次连上，按规则此刻的包装箱下发（FB-5） ----
+
+    private val box4 = Tare(Jin.of(4.0), "2号箱")
+    private val box5 = Tare(Jin.of(5.0), "2号箱")
+
+    /** 规则 61 引用 2号箱；[boxJin] 是 Web「规格与皮重」里 2号箱 此刻的皮重。 */
+    private fun rule61(boxJin: Double) = RuleViewDto(
+        id = 61, name = "粉蛋李四收购定价方案", kind = "BUY", productId = 2, specId = 3,
+        tareBoxId = 51, tareName = "2号箱", tareJin = boxJin,
+    )
+
+    /** 建单页在 2号箱 还是 4斤 时选了规则 61。 */
+    private fun ruleHeader() = header().copy(rule = Pick(61, "粉蛋李四收购定价方案"), tare = box4, tareId = 51)
+
+    private fun WeighController.ui() = WeighUiState().withScaleSide(this, scaleConnected = true)
+
+    @Test
+    fun reconnectBeforeTheFirstBoxSendsTheTareTheRuleHasNow() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+        assertEquals(box4, ctl.ui().tare)
+
+        // 秤断开期间，管理员在 Web 把 2号箱 改成 5斤；秤恢复后，称重页与秤上都是 5斤
+        scale.reachable = false
+        runCurrent()
+        host.serverRules = listOf(rule61(5.0))
+        scale.reachable = true
+        connect(scale)
+        runCurrent()
+        assertEquals(box5, ctl.ui().tare)
+
+        scale.placeOneBox(4650, boxTareCenti = 500) // 台面 51.5斤
+        settle()
+        assertEquals(listOf(4650), ctl.nets()) // 秤上若还是 4斤 皮，会记成 47.5
+        assertEquals(Jin.of(5.0), ctl.session!!.boxes.single().tare)
+    }
+
+    private suspend fun TestScope.reconnect(scale: FakeScale) {
+        scale.reachable = false
+        runCurrent()
+        scale.reachable = true
+        connect(scale)
+        runCurrent()
+    }
+
+    @Test
+    fun tareRowStaysInEveryLinkStateAndSaysWhetherTheScaleHasIt() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = SlowAckTareScale(fake)
+        connect(fake)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 秤还没确认
+        var ui = ctl.ui()
+        assertTrue(ui.showTareRow)
+        assertEquals(box4, ui.tare)
+        assertEquals(TareSync.Sending, ui.tareSync)
+        scale.ack.complete(Unit)
+        runCurrent()
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+
+        // 断开：连接卡片顶替称重框，皮重行还在，等连上再下发
+        fake.reachable = false
+        runCurrent()
+        ui = WeighUiState().withScaleSide(ctl, scaleConnected = false)
+        assertTrue(ui.showScaleCard)
+        assertTrue(ui.showTareRow)
+        assertEquals(box4, ui.tare)
+        assertEquals(TareSync.Pending, ui.tareSync)
+
+        fake.reachable = true
+        connect(fake)
+        runCurrent()
+        ui = ctl.ui()
+        assertTrue(ui.showTareRow)
+        assertEquals(TareSync.Sent, ui.tareSync)
+    }
+
+    @Test
+    fun reconnectAfterTheFirstBoxKeepsTheTareItWasWeighedWith() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        scale.removeLoad()
+        settle()
+
+        // 已记过箱：Web 改成 5斤 后秤重连，这一单仍按 4斤（已称的箱保留当时的皮重，0.2.2-1.1）
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        assertEquals(box4, ctl.ui().tare)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+        scale.placeOneBox(4580, boxTareCenti = 400)
+        settle()
+        assertEquals(listOf(4650, 4580), ctl.nets())
+    }
+
+    @Test
+    fun reconnectKeepsATarePickedOnTheWeighPage() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+        // 现场的箱子不是规则的 2号箱：磅秤员在称重页换成 3号箱
+        ctl.chooseTare(tare3, null)
+        runCurrent()
+
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        assertEquals(tare3, ctl.ui().tare)
+        scale.placeOneBox(4650, boxTareCenti = 300)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun reconnectWhenTheServerIsUnreachableSendsTheTareItHas() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 取不到规则不挡收蛋：按手上的 4斤 下发
+        host.rulesFailure = RuntimeException("连不上服务器")
+        reconnect(scale)
+        assertEquals(box4, ctl.ui().tare)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun reconnectWhileTheServerHangsWeighsRightAway() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 服务器卡住、一直不回（APP 要等 30 秒才超时）：秤一连上就按手上的 4斤 下发，和不取规则时一样快
+        host.rulesGate = CompletableDeferred()
+        reconnect(scale)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+        assertEquals(box4, ctl.ui().tare)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun boxPlacedWhileTheRuleIsStillLoadingAfterReconnectIsRecorded() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 服务器卡住：断开、恢复秤后取规则一直没回来，这期间放上一箱；过一会儿服务器恢复
+        val server = CompletableDeferred<Unit>()
+        host.rulesGate = server
+        reconnect(scale)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        server.complete(Unit)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun boxRecordedWhileTheRuleIsStillLoadingKeepsTheTareItWasWeighedWith() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 断开期间 Web 把 2号箱 改成 5斤，服务器又慢：规则回来之前，按手上的 4斤 称了一箱
+        val server = CompletableDeferred<Unit>()
+        host.rulesGate = server
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        server.complete(Unit)
+        runCurrent()
+        scale.removeLoad()
+        settle()
+
+        // 已记过箱：这一单仍按 4斤，规则不再换它（已称的箱保留当时的皮重，0.2.2-1.1）
+        assertEquals(listOf(4650), ctl.nets())
+        assertEquals(box4, ctl.ui().tare)
+        scale.placeOneBox(4580, boxTareCenti = 400)
+        settle()
+        assertEquals(listOf(4650, 4580), ctl.nets())
+    }
+
+    @Test
+    fun boxOnTheScaleWhenAChangedRuleTareArrivesIsStillRecorded() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = HeldAckTareScale(fake)
+        connect(fake)
+        val opts = AppOptions.from(mapOf("weigh.record-by" to "button"))
+        val host = FakeHost(options = opts).apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 断开期间 Web 改成 5斤，服务器慢：恢复后按 4斤 称好一箱、还没按“记录”，规则才回来。
+        // 秤此后先按新皮重回调、后确认（蓝牙慢）
+        val server = CompletableDeferred<Unit>()
+        host.rulesGate = server
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(fake)
+        fake.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        scale.holdAcks()
+        server.complete(Unit)
+        runCurrent()
+        scale.releaseAcks()
+        settle()
+
+        // 这一箱照样能记，按秤上扣的 4斤
+        ctl.press()
+        assertEquals(listOf(4650), ctl.nets())
+        assertEquals(Jin.of(4.0), ctl.session!!.boxes.single().tare)
+    }
+
+    @Test
+    fun changedRuleTareIsSentOnceTheScaleIsEmptyIfNoBoxWasRecorded() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val opts = AppOptions.from(mapOf("weigh.record-by" to "button"))
+        val host = FakeHost(options = opts).apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 规则回来、已是 5斤 时秤上有箱，先不换
+        val server = CompletableDeferred<Unit>()
+        host.rulesGate = server
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        server.complete(Unit)
+        runCurrent()
+        assertEquals(box4, ctl.ui().tare)
+
+        // 没记就拿下来：秤空了，换成 5斤 下发
+        scale.removeLoad()
+        settle()
+        assertEquals(box5, ctl.ui().tare)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+        scale.placeOneBox(4650, boxTareCenti = 500)
+        settle()
+        ctl.press()
+        assertEquals(listOf(4650), ctl.nets())
+        assertEquals(Jin.of(5.0), ctl.session!!.boxes.single().tare)
+    }
+
+    @Test
+    fun restoredDraftWithoutBoxesTakesTheTareTheRuleHasNow() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(5.0)) }
+        val ctl = controller(scale, host)
+        // 还没记箱就被系统回收的单，草稿里是 2号箱 4斤；其间 Web 改成了 5斤。重新进入 APP，同新开一单
+        val saved = draft(tare = box4).copy(rule = Pick(61, "粉蛋李四收购定价方案"))
+        assertTrue(ctl.start(saved, OrderHeader()))
+        runCurrent()
+        assertEquals(box5, ctl.ui().tare)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+
+        scale.placeOneBox(4650, boxTareCenti = 500)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun restoredDraftWithABoxPickedOnTheWeighPageKeepsIt() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost().apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        // 磅秤员在称重页换成了 3号箱，还没记箱就被系统回收
+        val saved = draft(tare = tare3).copy(rule = Pick(61, "粉蛋李四收购定价方案"))
+        assertTrue(ctl.start(saved, OrderHeader()))
+        runCurrent()
+        assertEquals(tare3, ctl.ui().tare)
+
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        assertEquals(tare3, ctl.ui().tare)
     }
 }

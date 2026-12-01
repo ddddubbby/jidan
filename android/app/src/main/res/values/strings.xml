@@ -45,6 +45,10 @@
     <string name="weigh_retry_tare">重新设皮重 %1$s&#160;斤</string>
     <string name="weigh_clear_tare_failed">秤里上一单的皮重没有清掉：%1$s</string>
     <string name="weigh_retry_clear_tare">重新清掉秤里的皮重</string>
+    <string name="weigh_tare_pending">待下发</string>
+    <string name="weigh_tare_sending">下发中</string>
+    <string name="weigh_tare_sent">已下发</string>
+    <string name="weigh_tare_send_failed">下发失败</string>
     <string name="weigh_pick_tare">请选择皮重</string>
     <string name="weigh_record">记录</string>
     <string name="weigh_finish">确认计量完毕</string>
