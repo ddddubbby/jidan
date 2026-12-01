@@ -9,6 +9,7 @@ import com.jidan.receiving.core.WeighPhase
 import com.jidan.receiving.data.AppOptions
 import com.jidan.receiving.data.OrderHeader
 import com.jidan.receiving.data.TareDto
+import com.jidan.receiving.device.DeviceScaleReading
 import com.jidan.receiving.device.LinkStatus
 import com.jidan.receiving.device.Scale
 import com.jidan.receiving.device.fake.FakeScale
@@ -18,6 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -57,6 +59,16 @@ private class FailingTareScale(val inner: FakeScale) : Scale by inner {
     override suspend fun setDigitalTare(jin: Jin) {
         failWith?.let { throw it }
         inner.setDigitalTare(jin)
+    }
+}
+
+/** 像真秤那样：秤先换上数字皮并回调读数，`setDigitalTare` 要等 [ack] 放行才返回（蓝牙往返）。 */
+private class SlowAckTareScale(val inner: FakeScale) : Scale by inner {
+    val ack = CompletableDeferred<Unit>()
+
+    override suspend fun setDigitalTare(jin: Jin) {
+        inner.setDigitalTare(jin)
+        ack.await()
     }
 }
 
@@ -159,6 +171,27 @@ class WeighControllerTest {
     }
 
     @Test
+    fun emptyScaleShowsEmptyAfterSlowTareAck() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = SlowAckTareScale(fake)
+        connect(fake)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+
+        // 下发还没确认，秤已按 2斤 皮回调“稳定、空秤”；之后秤面不动，秤不会再回调
+        assertEquals(DeviceScaleReading(Jin.of(-2.0), true), fake.readings.value)
+        scale.ack.complete(Unit)
+        runCurrent()
+        assertEquals("", ctl.tareError)
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+
+        fake.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
     fun tareChosenWhileScaleOffIsSentWhenItConnects() = runTest {
         val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
         val ctl = controller(scale, FakeHost())
@@ -185,6 +218,21 @@ class WeighControllerTest {
         settle()
         assertEquals(listOf(4650), ctl.nets())
         assertEquals(4850, scale.readings.value!!.raw.cents)
+    }
+
+    @Test
+    fun emptyScaleShowsEmptyAfterChoosingTareByApp() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val opts = AppOptions.from(mapOf("scale.tare-by" to "app"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(tare = null), OrderHeader()))
+        runCurrent()
+
+        // 皮重不下发，秤的读数不变，秤也就不再回调
+        ctl.chooseTare(tare2, 1)
+        runCurrent()
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
     }
 
     // ---- 2. 下发失败 ----
