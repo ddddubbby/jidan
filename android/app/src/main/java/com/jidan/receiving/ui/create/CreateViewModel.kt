@@ -116,19 +116,20 @@ class CreateViewModel(
                 val warehouses = cat.warehouses
                 val prices = cat.basePrices()
                 val lastWh = deps.lastWarehouseId
-                val wh = warehouses.firstOrNull { it.id == lastWh }
                 _ui.update {
+                    // 只换目录数据：已选的规则、仓库还在新目录里就不动；不在了，规则当没选，仓库退回上一单的
+                    val wh = warehouses.firstOrNull { w -> w.id == it.warehouseId }
+                        ?: warehouses.firstOrNull { w -> w.id == lastWh }
                     it.copy(
                         loading = false,
                         rules = rules,
                         oldBackend = cat.oldBackend,
-                        // 选过的规则若已停用或删掉，就当没选
                         ruleId = it.ruleId?.takeIf { id -> rules.any { r -> r.id == id } },
                         specs = specs,
                         warehouses = warehouses,
                         prices = prices,
-                        warehouseId = wh?.id ?: it.warehouseId,
-                        warehouseName = wh?.name ?: it.warehouseName,
+                        warehouseId = wh?.id,
+                        warehouseName = wh?.name,
                     )
                 }
             } catch (e: Throwable) {
