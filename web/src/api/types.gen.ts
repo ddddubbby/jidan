@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rules/{id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orders/{id}": {
         parameters: {
             query?: never;
@@ -711,6 +727,21 @@ export interface components {
             lossJin?: number;
             coef?: number;
             enabled?: boolean;
+            basePrice?: number;
+            ownPrice?: number;
+        };
+        RulePriceForm: {
+            /** Format: date */
+            date?: string;
+            price?: number;
+        };
+        RuleDayPrice: {
+            /** Format: int64 */
+            ruleId?: number;
+            /** Format: date */
+            date?: string;
+            basePrice?: number;
+            ownPrice?: number;
         };
         BoxForm: {
             /** Format: int32 */
@@ -822,6 +853,10 @@ export interface components {
             stdNetJin?: number;
             price?: number;
             prevPrice?: number;
+            /** Format: int32 */
+            ruleCount?: number;
+            /** Format: int32 */
+            resetCount?: number;
         };
         EnabledChange: {
             enabled: boolean;
@@ -1289,6 +1324,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RuleView"];
+                };
+            };
+        };
+    };
+    setPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulePriceForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RuleDayPrice"];
                 };
             };
         };

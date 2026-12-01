@@ -3,7 +3,8 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { getTares } from '../../api/basics'
 import { errorText } from '../../api/http'
-import { conflictsOf, createRule, updateRule, type ArchiveRow, type Conflict, type Kind, type RuleView, type Spec } from '../../api/rules'
+import { getTodayPrices } from '../../api/nav'
+import { conflictsOf, createRule, setRulePrice, updateRule, type ArchiveRow, type Conflict, type Kind, type RuleView, type Spec } from '../../api/rules'
 import type { TareBox } from '../../api/types'
 import Drawer from '../../ui/Drawer.vue'
 import { toast } from '../../ui/toast'
@@ -11,21 +12,23 @@ import { toast } from '../../ui/toast'
 // 新建 / 编辑规则抽屉（原型 drawerRuleEdit，WEB-05，按附录 E R-1 行改版）。
 // 规则不绑农户或客户，建单时按名称选，所以名称不能重复；一条规则打包了商品、规格、包装箱（皮重）、每箱损耗与每斤尾差。
 // 重名时后端返回 RULE_CONFLICT，就地标在名称下面，保存按钮变成“改规则名称”。
+// 今日行情价留空就跟随当日同规格的基准价；填了就是这条规则单独改的价，当日这个规格的基准价一保存就复位（0.2.2-1.2）。
 const props = defineProps<{ rule: RuleView | null; products: ArchiveRow[]; specs: Spec[] }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ changed: [] }>()
 
 interface Form {
   name: string; enabled: boolean; kind: Kind; productId: number | null; specId: number | null
-  tareBoxId: number | null; lossJin: string; coef: string
+  tareBoxId: number | null; lossJin: string; coef: string; ownPrice: string
 }
-const blank = (): Form => ({ name: '', enabled: true, kind: 'BUY', productId: null, specId: null, tareBoxId: null, lossJin: '0', coef: '0.5' })
+const blank = (): Form => ({ name: '', enabled: true, kind: 'BUY', productId: null, specId: null, tareBoxId: null, lossJin: '0', coef: '0.5', ownPrice: '' })
 const form = ref<Form>(blank())
 const saving = ref(false)
 const saveError = ref('')
 const conflict = ref<Conflict | null>(null)
 const conflictName = ref('') // 冲突时的名称；名称一改，冲突提示就撤掉
 const tares = ref<TareBox[]>([])
+const basePrices = ref<Record<number, number | null>>({}) // 规格 → 今日基准价
 
 const isNew = computed(() => props.rule == null)
 
@@ -33,11 +36,16 @@ watch(open, (o) => {
   if (!o) return
   const r = props.rule
   form.value = r
-    ? { name: r.name, enabled: r.enabled, kind: r.kind, productId: r.productId, specId: r.specId, tareBoxId: r.tareBoxId, lossJin: String(r.lossJin ?? 0), coef: String(r.coef) }
+    ? { name: r.name, enabled: r.enabled, kind: r.kind, productId: r.productId, specId: r.specId, tareBoxId: r.tareBoxId, lossJin: String(r.lossJin ?? 0), coef: String(r.coef), ownPrice: r.ownPrice == null ? '' : String(r.ownPrice) }
     : blank()
   saveError.value = ''
   conflict.value = null
   getTares().then((l) => (tares.value = l)).catch(() => (tares.value = []))
+  basePrices.value = r ? { [r.specId]: r.basePrice } : {}
+  // 换了规格时，留空跟随的是新规格的基准价；取不到只是少写一个数
+  getTodayPrices()
+    .then((d) => { for (const i of d.items ?? []) if (i.specId != null) basePrices.value[i.specId] = i.price ?? null })
+    .catch(() => {})
   if (!r) nextTick(() => nameInput.value?.focus())
 })
 watch(() => form.value.name, (n) => { if (conflict.value && n.trim() !== conflictName.value) conflict.value = null })
@@ -45,6 +53,7 @@ watch(() => form.value.name, (n) => { if (conflict.value && n.trim() !== conflic
 const nameInput = ref<HTMLInputElement>()
 const coefInput = ref<HTMLInputElement>()
 const lossInput = ref<HTMLInputElement>()
+const ownInput = ref<HTMLInputElement>()
 
 // ---- 每箱损耗：正数加、负数减，步进 0.5 斤 ----
 const lossOk = computed(() => /^-?\d{1,3}(\.\d{1,2})?$/.test(form.value.lossJin.trim()))
@@ -57,6 +66,12 @@ function stepLoss(d: number) {
 const coefOk = computed(() => /^\d{1,4}(\.\d{1,4})?$/.test(form.value.coef.trim()))
 const nameOk = computed(() => form.value.name.trim() !== '')
 
+// ---- 今日行情价：留空跟随基准价 ----
+const ownText = computed(() => form.value.ownPrice.trim())
+const ownOk = computed(() => ownText.value === '' || (/^\d{1,6}(\.\d{1,2})?$/.test(ownText.value) && Number(ownText.value) > 0))
+const basePrice = computed(() => (form.value.specId == null ? null : basePrices.value[form.value.specId] ?? null))
+const followText = computed(() => (basePrice.value == null ? '跟随基准价（今日未录）' : `跟随基准价 ${basePrice.value}`))
+
 // 保存按钮就是下一步：缺什么写什么，点了直达
 const next = computed<{ text: string; cls: string; go: () => void } | null>(() => {
   const f = form.value
@@ -67,6 +82,7 @@ const next = computed<{ text: string; cls: string; go: () => void } | null>(() =
   if (f.tareBoxId == null) return { text: '选择包装箱', cls: 'todo', go: () => document.getElementById('rule-tares')?.querySelector('button')?.focus() }
   if (!lossOk.value) return { text: '填写每箱损耗', cls: 'todo', go: () => lossInput.value?.focus() }
   if (!coefOk.value) return { text: '填写每斤尾差', cls: 'todo', go: () => coefInput.value?.focus() }
+  if (!ownOk.value) return { text: '填写今日行情价', cls: 'todo', go: () => ownInput.value?.focus() }
   return null
 })
 
@@ -79,11 +95,13 @@ async function save() {
     name: f.name.trim(), kind: f.kind, productId: f.productId, specId: f.specId, tareBoxId: f.tareBoxId,
     lossJin: Number(f.lossJin), coef: Number(f.coef), enabled: f.enabled,
   }
+  const own = ownText.value === '' ? null : Number(ownText.value)
   try {
-    if (props.rule) await updateRule(props.rule.id, body)
-    else await createRule(body)
+    const saved = props.rule ? await updateRule(props.rule.id, body) : await createRule(body)
+    let priceErr = ''
+    if (own !== (props.rule?.ownPrice ?? null)) await setRulePrice(saved.id, own).catch((e) => (priceErr = errorText(e)))
     open.value = false
-    toast('规则已保存')
+    toast(priceErr ? `规则已保存，今日行情价没存上：${priceErr}` : '规则已保存')
     emit('changed')
   } catch (e) {
     const c = conflictsOf(e)
@@ -153,6 +171,13 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
       <label class="field"><span>每斤尾差（元）</span>
         <input ref="coefInput" v-model="form.coef" class="in numin" :class="{ bad: form.coef !== '' && !coefOk }" inputmode="decimal" autocomplete="off" style="width: 160px" />
       </label>
+
+      <div class="field"><span>今日行情价（元/箱）</span>
+        <div class="setrow">
+          <input ref="ownInput" v-model="form.ownPrice" class="in numin" :class="{ bad: !ownOk }" inputmode="decimal" autocomplete="off" :placeholder="followText" aria-label="今日行情价" style="width: 200px" />
+          <button v-if="ownText !== ''" class="btn ghost sm" @click="form.ownPrice = ''">改回跟随基准价</button>
+        </div>
+      </div>
 
       <p v-if="saveError" class="inline-err" role="alert">{{ saveError }}</p>
     </div>
