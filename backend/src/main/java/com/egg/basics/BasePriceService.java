@@ -10,12 +10,18 @@ import java.util.Map;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BasePriceService {
 
-    /** @param price 当天的基准价，没录为 null；prevPrice 是前一天的，供页面“沿用前一天” */
-    public record Item(long specId, String specName, BigDecimal stdNetJin, BigDecimal price, BigDecimal prevPrice) {
+    /**
+     * @param price      当天的基准价，没录为 null；prevPrice 是前一天的，供页面“沿用前一天”
+     * @param ruleCount  只在保存的响应里有：这个规格的规则条数，它们这一天的行情价现在都是这个基准价
+     * @param resetCount 只在保存的响应里有：其中原先单独改过行情价、这次复位的条数
+     */
+    public record Item(long specId, String specName, BigDecimal stdNetJin, BigDecimal price, BigDecimal prevPrice,
+            Integer ruleCount, Integer resetCount) {
     }
 
     public record Day(LocalDate date, List<Item> items) {
@@ -36,19 +42,22 @@ public class BasePriceService {
             prices.put(p.priceDate + "#" + p.specId, p.basePrice);
         }
         List<Item> items = specs.listEnabled().stream().map(s -> new Item(s.id, s.name, s.stdNetJin,
-                prices.get(date + "#" + s.id), prices.get(date.minusDays(1) + "#" + s.id))).toList();
+                prices.get(date + "#" + s.id), prices.get(date.minusDays(1) + "#" + s.id), null, null)).toList();
         return new Day(date, items);
     }
 
-    /** 录入或修改一格。同一天同一规格重复录入是覆盖。 */
+    /**
+     * 录入或修改一格。同一天同一规格重复录入是覆盖。基准价变动，这一天这个规格的规则全部复位到基准价：
+     * 单独改过的行情价在同一个事务里删掉（0.2.2-1.2）。
+     */
+    @Transactional
     public Item save(LocalDate date, long specId, BigDecimal price, Long operatorId) {
-        specs.get(specId);
+        Spec s = specs.get(specId);
         mapper.upsert(date, specId, price, operatorId, LocalDateTime.now());
-        return day(date).items().stream().filter(i -> i.specId() == specId).findFirst()
-                // 停用的规格也能录价，只是不在页面列表里
-                .orElseGet(() -> {
-                    Spec s = specs.get(specId);
-                    return new Item(specId, s.name, s.stdNetJin, price, null);
-                });
+        int reset = mapper.resetRules(date, specId);
+        // 停用的规格也能录价，只是不在页面列表里，前一天的价就不给了
+        BigDecimal prev = day(date).items().stream().filter(i -> i.specId() == specId).findFirst()
+                .map(Item::prevPrice).orElse(null);
+        return new Item(specId, s.name, s.stdNetJin, price, prev, mapper.countRules(specId), reset);
     }
 }

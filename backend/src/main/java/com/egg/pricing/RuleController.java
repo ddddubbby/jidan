@@ -1,12 +1,14 @@
 package com.egg.pricing;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import com.egg.common.Access;
 import com.egg.common.Access.Who;
 import com.egg.common.CurrentUser;
 import com.egg.pricing.RuleService.Draft;
+import com.egg.pricing.RuleService.RuleDayPrice;
 import com.egg.pricing.RuleService.RuleView;
 
 import jakarta.validation.Valid;
@@ -62,6 +64,15 @@ public class RuleController {
             Boolean enabled) {
     }
 
+    /**
+     * @param date  不传就是服务器当日
+     * @param price 这条规则这一天的行情价（元/箱）；不传或为 null 改回跟随当日同规格的基准价
+     */
+    public record RulePriceForm(LocalDate date,
+            @DecimalMin(value = "0", inclusive = false, message = "行情价必须大于 0")
+            @Digits(integer = 9, fraction = 2, message = "行情价最多两位小数") BigDecimal price) {
+    }
+
     private final RuleService service;
 
     public RuleController(RuleService service) {
@@ -86,5 +97,11 @@ public class RuleController {
     public RuleView update(@PathVariable long id, @Valid @RequestBody RulePatch f, CurrentUser me) {
         return service.update(id, new Draft(f.name(), f.kind(), f.productId(), f.specId(), f.tareBoxId(), f.lossJin(),
                 f.coef(), f.enabled()), me.id());
+    }
+
+    /** 单独改这条规则某一天的行情价（0.2.2-1.2）；那一天这个规格的基准价一保存，就复位到基准价。 */
+    @PutMapping("/api/rules/{id}/price")
+    public RuleDayPrice setPrice(@PathVariable long id, @Valid @RequestBody RulePriceForm f, CurrentUser me) {
+        return service.setPrice(id, f.date() == null ? LocalDate.now() : f.date(), f.price(), me.id());
     }
 }

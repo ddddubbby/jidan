@@ -19,7 +19,8 @@ import org.springframework.stereotype.Service;
 /**
  * 全系统唯一算钱的地方（开发规格 3.2、v7 2.2）。APP 与 Web 只展示这里的结果。重量单位斤。
  * <p>
- * 规则由建单时选定（单据表头的 rule_id），不再按农户查绑定（附录 E R-1 行）。缺规则或缺基准价不报错：照常返回箱数、
+ * 规则由建单时选定（单据表头的 rule_id），不再按农户查绑定（附录 E R-1 行）。基准价 M0 取规则当日的行情价：规则这一天单独改过
+ * 就用它（rule_price），没改过用当日同规格的基准价（0.2.2-1.2）。缺规则或缺行情价不报错：照常返回箱数、
  * 总净重、均重，{@code issues} 里列出 {@link #NO_RULE} / {@link #NO_BASE_PRICE}，单价与金额为 null。待审核单每次读取都调一次
  * （实时算）；审核时把结果冻结到单据上，这里不存任何东西。
  * <p>
@@ -54,6 +55,7 @@ public class PricingService {
      * 计价结果。重量斤、金额元。没有箱子时均重及其后各项为 null；缺规则或缺基准价时单价与金额为 null，
      * 缺规则时价差也为 null，尾差照常给出。
      *
+     * @param basePrice 计价用的基准价 M0：规则当日单独改过的行情价，没改过就是当日同规格的基准价；审核时冻结的就是它
      * @param rawAvgJin 称得的均重（各箱净重之和 ÷ 箱数，未加损耗、未取整），只为展示，保留 4 位小数
      * @param lossJin   每箱损耗调整；没有规则时为 0
      * @param avgJin    均重 W = 称得的均重 + 每箱损耗调整，按取整规则取整
@@ -70,15 +72,18 @@ public class PricingService {
     private final BasePriceMapper basePrices;
     private final OptionService options;
     private final PricingRuleMapper rules;
+    private final RulePriceMapper rulePrices;
 
-    public PricingService(SpecService specs, BasePriceMapper basePrices, OptionService options, PricingRuleMapper rules) {
+    public PricingService(SpecService specs, BasePriceMapper basePrices, OptionService options, PricingRuleMapper rules,
+            RulePriceMapper rulePrices) {
         this.specs = specs;
         this.basePrices = basePrices;
         this.options = options;
         this.rules = rules;
+        this.rulePrices = rulePrices;
     }
 
-    // ---------------------------------------------------------------- 取规则、取基准价，再算
+    // ---------------------------------------------------------------- 取规则、取行情价，再算
 
     public Result price(Request req) {
         Spec spec = specs.get(req.specId());
@@ -87,12 +92,20 @@ public class PricingService {
         if (req.ruleId() != null && rule == null) {
             throw ApiException.invalid("规则不存在");
         }
-        BasePrice bp = basePrices.selectOne(
-                new QueryWrapper<BasePrice>().eq("price_date", req.date()).eq("spec_id", req.specId()));
         BigDecimal coef = rule == null ? null : req.trialCoef() != null ? req.trialCoef() : rule.coef;
         BigDecimal loss = rule == null ? null : req.trialLossJin() != null ? req.trialLossJin() : rule.lossJin;
-        return compute(req.boxNetJin(), spec.stdNetJin, bp == null ? null : bp.basePrice, rule == null ? null : rule.id,
-                rule == null ? null : rule.name, coef, loss, mode);
+        return compute(req.boxNetJin(), spec.stdNetJin, marketPrice(rule, req.specId(), req.date()),
+                rule == null ? null : rule.id, rule == null ? null : rule.name, coef, loss, mode);
+    }
+
+    /** 规则这一天单独改过的行情价，没改过（或没有规则）就是这一天同规格的基准价；都没有为 null。 */
+    private BigDecimal marketPrice(PricingRule rule, long specId, LocalDate date) {
+        BigDecimal own = rule == null ? null : rulePrices.price(rule.id, date);
+        if (own != null) {
+            return own;
+        }
+        BasePrice bp = basePrices.selectOne(new QueryWrapper<BasePrice>().eq("price_date", date).eq("spec_id", specId));
+        return bp == null ? null : bp.basePrice;
     }
 
     // ---------------------------------------------------------------- 纯计算

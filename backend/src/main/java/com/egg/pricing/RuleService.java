@@ -1,12 +1,15 @@
 package com.egg.pricing;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.egg.basics.BasePrice;
+import com.egg.basics.BasePriceMapper;
 import com.egg.basics.Spec;
 import com.egg.basics.SpecService;
 import com.egg.basics.TareBox;
@@ -24,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>
  * 规则不再绑农户或客户：建单时按名称直接选，所以名称不能重复，在这里保存时检查（开发规格 5.1）。
  * 一条规则打包了商品、规格、包装箱（皮重）与每箱损耗调整。
+ * <p>
+ * 规则的行情价（0.2.2-1.2）：默认跟随当日同规格的基准价，可以单独改某一天的；那一天这个规格的基准价一保存就复位。
  */
 @Service
 public class RuleService {
@@ -31,10 +36,16 @@ public class RuleService {
     /**
      * @param tareBoxId 包装箱；改版前建的规则可能还没有，为 null
      * @param lossJin   每箱损耗调整（斤），正数加、负数减
+     * @param basePrice 今日这个规格的基准价，没录为 null
+     * @param ownPrice  今日单独改过的行情价，没改过为 null。今日行情价是 ownPrice，没有就是 basePrice
      */
     public record RuleView(long id, String name, String kind, long productId, String productName, long specId,
             String specName, BigDecimal stdNetJin, Long tareBoxId, String tareName, BigDecimal tareJin,
-            BigDecimal lossJin, BigDecimal coef, boolean enabled) {
+            BigDecimal lossJin, BigDecimal coef, boolean enabled, BigDecimal basePrice, BigDecimal ownPrice) {
+    }
+
+    /** 规则某一天的行情价。ownPrice 为 null 表示跟随 basePrice（这一天这个规格的基准价，没录为 null）。 */
+    public record RuleDayPrice(long ruleId, LocalDate date, BigDecimal basePrice, BigDecimal ownPrice) {
     }
 
     /** 与要保存的规则重名的那一条。 */
@@ -49,12 +60,17 @@ public class RuleService {
     private final PricingRuleMapper rules;
     private final SpecService specs;
     private final TareBoxMapper tares;
+    private final BasePriceMapper basePrices;
+    private final RulePriceMapper rulePrices;
     private final NamedParameterJdbcTemplate jdbc;
 
-    public RuleService(PricingRuleMapper rules, SpecService specs, TareBoxMapper tares, NamedParameterJdbcTemplate jdbc) {
+    public RuleService(PricingRuleMapper rules, SpecService specs, TareBoxMapper tares, BasePriceMapper basePrices,
+            RulePriceMapper rulePrices, NamedParameterJdbcTemplate jdbc) {
         this.rules = rules;
         this.specs = specs;
         this.tares = tares;
+        this.basePrices = basePrices;
+        this.rulePrices = rulePrices;
         this.jdbc = jdbc;
     }
 
@@ -123,12 +139,17 @@ public class RuleService {
         Map<Long, String> products = names("product", list.stream().map(r -> r.productId).distinct().toList());
         Map<Long, Spec> specById = specs.list().stream().collect(Collectors.toMap(s -> s.id, s -> s));
         Map<Long, TareBox> tareById = tares.selectList(null).stream().collect(Collectors.toMap(t -> t.id, t -> t));
+        LocalDate today = LocalDate.now();
+        Map<Long, BigDecimal> baseBySpec = basePrices.selectList(new QueryWrapper<BasePrice>().eq("price_date", today))
+                .stream().collect(Collectors.toMap(b -> b.specId, b -> b.basePrice));
+        Map<Long, BigDecimal> ownByRule = rulePrices.onDate(today).stream()
+                .collect(Collectors.toMap(p -> p.ruleId, p -> p.price));
         return list.stream().map(r -> {
             Spec s = specById.get(r.specId);
             TareBox t = r.tareBoxId == null ? null : tareById.get(r.tareBoxId);
             return new RuleView(r.id, r.name, r.kind, r.productId, products.get(r.productId), r.specId, s.name,
                     s.stdNetJin, r.tareBoxId, t == null ? null : t.name, t == null ? null : t.tareJin, r.lossJin,
-                    r.coef, r.enabled);
+                    r.coef, r.enabled, baseBySpec.get(r.specId), ownByRule.get(r.id));
         }).toList();
     }
 
@@ -141,6 +162,23 @@ public class RuleService {
                     }
                     return out;
                 });
+    }
+
+    // ---------------------------------------------------------------- 行情价
+
+    /** 单独改规则某一天的行情价；price 为 null 改回跟随这一天同规格的基准价。 */
+    public RuleDayPrice setPrice(long id, LocalDate date, BigDecimal price, Long operatorId) {
+        PricingRule r = rules.selectById(id);
+        if (r == null) {
+            throw ApiException.invalid("规则不存在");
+        }
+        if (price == null) {
+            rulePrices.delete(id, date);
+        } else {
+            rulePrices.upsert(id, date, price, operatorId, LocalDateTime.now());
+        }
+        BasePrice bp = basePrices.selectOne(new QueryWrapper<BasePrice>().eq("price_date", date).eq("spec_id", r.specId));
+        return new RuleDayPrice(id, date, bp == null ? null : bp.basePrice, price);
     }
 
     // ---------------------------------------------------------------- 新建、修改
