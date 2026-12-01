@@ -1830,6 +1830,10 @@
           "basePrice" : {
             "type" : "number"
           },
+          "basePriceSource" : {
+            "type" : "string",
+            "enum" : [ "BASE", "RULE" ]
+          },
           "ruleId" : {
             "type" : "integer",
             "format" : "int64"

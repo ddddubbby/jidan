@@ -13,6 +13,7 @@ import { toast } from '../../ui/toast'
 // 规则不绑农户或客户，建单时按名称选，所以名称不能重复；一条规则打包了商品、规格、包装箱（皮重）、每箱损耗与每斤尾差。
 // 重名时后端返回 RULE_CONFLICT，就地标在名称下面，保存按钮变成“改规则名称”。
 // 今日行情价留空就跟随当日同规格的基准价；填了就是这条规则单独改的价，当日这个规格的基准价一保存就复位（0.2.2-1.2）。
+// 单独改的价只对改价时的规格生效：换了规格，这一栏回到跟随新规格的基准价，换回原规格再显示原来的价。
 const props = defineProps<{ rule: RuleView | null; products: ArchiveRow[]; specs: Spec[] }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ changed: [] }>()
@@ -71,6 +72,14 @@ const ownText = computed(() => form.value.ownPrice.trim())
 const ownOk = computed(() => ownText.value === '' || (/^\d{1,6}(\.\d{1,2})?$/.test(ownText.value) && Number(ownText.value) > 0))
 const basePrice = computed(() => (form.value.specId == null ? null : basePrices.value[form.value.specId] ?? null))
 const followText = computed(() => (basePrice.value == null ? '跟随基准价（今日未录）' : `跟随基准价 ${basePrice.value}`))
+// 所选规格今日已存的单独价：只知道规则现在这个规格的
+const storedOwn = (specId: number | null) => (props.rule && specId === props.rule.specId ? props.rule.ownPrice : null)
+function pickSpec(id: number) {
+  if (form.value.specId === id) return
+  form.value.specId = id
+  const own = storedOwn(id)
+  form.value.ownPrice = own == null ? '' : String(own)
+}
 
 // 保存按钮就是下一步：缺什么写什么，点了直达
 const next = computed<{ text: string; cls: string; go: () => void } | null>(() => {
@@ -99,7 +108,7 @@ async function save() {
   try {
     const saved = props.rule ? await updateRule(props.rule.id, body) : await createRule(body)
     let priceErr = ''
-    if (own !== (props.rule?.ownPrice ?? null)) await setRulePrice(saved.id, own).catch((e) => (priceErr = errorText(e)))
+    if (own !== storedOwn(f.specId)) await setRulePrice(saved.id, own).catch((e) => (priceErr = errorText(e)))
     open.value = false
     toast(priceErr ? `规则已保存，今日行情价没存上：${priceErr}` : '规则已保存')
     emit('changed')
@@ -148,7 +157,7 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
 
       <div class="field"><span>规格</span>
         <div id="rule-specs" class="seg">
-          <button v-for="s in enabledSpecs" :key="s.id" :aria-pressed="form.specId === s.id" @click="form.specId = s.id">{{ s.name }}</button>
+          <button v-for="s in enabledSpecs" :key="s.id" :aria-pressed="form.specId === s.id" @click="pickSpec(s.id)">{{ s.name }}</button>
         </div>
         <RouterLink v-if="!enabledSpecs.length" class="btn todo" to="/basics" @click="open = false">还没有规格，去添加</RouterLink>
       </div>

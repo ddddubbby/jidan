@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 一条规则打包了商品、规格、包装箱（皮重）与每箱损耗调整。
  * <p>
  * 规则的行情价（0.2.2-1.2）：默认跟随当日同规格的基准价，可以单独改某一天的；那一天这个规格的基准价一保存就复位。
+ * 单独改的价记在改价时规则所属的规格上，规则改了规格就不再算到它身上（见 {@link RulePrice}）。
  */
 @Service
 public class RuleService {
@@ -37,7 +38,7 @@ public class RuleService {
      * @param tareBoxId 包装箱；改版前建的规则可能还没有，为 null
      * @param lossJin   每箱损耗调整（斤），正数加、负数减
      * @param basePrice 今日这个规格的基准价，没录为 null
-     * @param ownPrice  今日单独改过的行情价，没改过为 null。今日行情价是 ownPrice，没有就是 basePrice
+     * @param ownPrice  今日为现在这个规格单独改过的行情价，没改过为 null。今日行情价是 ownPrice，没有就是 basePrice
      */
     public record RuleView(long id, String name, String kind, long productId, String productName, long specId,
             String specName, BigDecimal stdNetJin, Long tareBoxId, String tareName, BigDecimal tareJin,
@@ -142,14 +143,14 @@ public class RuleService {
         LocalDate today = LocalDate.now();
         Map<Long, BigDecimal> baseBySpec = basePrices.selectList(new QueryWrapper<BasePrice>().eq("price_date", today))
                 .stream().collect(Collectors.toMap(b -> b.specId, b -> b.basePrice));
-        Map<Long, BigDecimal> ownByRule = rulePrices.onDate(today).stream()
-                .collect(Collectors.toMap(p -> p.ruleId, p -> p.price));
+        Map<String, BigDecimal> own = rulePrices.onDate(today).stream()
+                .collect(Collectors.toMap(p -> p.ruleId + "#" + p.specId, p -> p.price));
         return list.stream().map(r -> {
             Spec s = specById.get(r.specId);
             TareBox t = r.tareBoxId == null ? null : tareById.get(r.tareBoxId);
             return new RuleView(r.id, r.name, r.kind, r.productId, products.get(r.productId), r.specId, s.name,
                     s.stdNetJin, r.tareBoxId, t == null ? null : t.name, t == null ? null : t.tareJin, r.lossJin,
-                    r.coef, r.enabled, baseBySpec.get(r.specId), ownByRule.get(r.id));
+                    r.coef, r.enabled, baseBySpec.get(r.specId), own.get(r.id + "#" + r.specId));
         }).toList();
     }
 
@@ -166,16 +167,16 @@ public class RuleService {
 
     // ---------------------------------------------------------------- 行情价
 
-    /** 单独改规则某一天的行情价；price 为 null 改回跟随这一天同规格的基准价。 */
+    /** 单独改规则某一天、现在这个规格的行情价；price 为 null 改回跟随这一天同规格的基准价。 */
     public RuleDayPrice setPrice(long id, LocalDate date, BigDecimal price, Long operatorId) {
         PricingRule r = rules.selectById(id);
         if (r == null) {
             throw ApiException.invalid("规则不存在");
         }
         if (price == null) {
-            rulePrices.delete(id, date);
+            rulePrices.delete(id, r.specId, date);
         } else {
-            rulePrices.upsert(id, date, price, operatorId, LocalDateTime.now());
+            rulePrices.upsert(id, r.specId, date, price, operatorId, LocalDateTime.now());
         }
         BasePrice bp = basePrices.selectOne(new QueryWrapper<BasePrice>().eq("price_date", date).eq("spec_id", r.specId));
         return new RuleDayPrice(id, date, bp == null ? null : bp.basePrice, price);

@@ -18,7 +18,7 @@ public class BasePriceService {
     /**
      * @param price      当天的基准价，没录为 null；prevPrice 是前一天的，供页面“沿用前一天”
      * @param ruleCount  只在保存的响应里有：这个规格的规则条数，它们这一天的行情价现在都是这个基准价
-     * @param resetCount 只在保存的响应里有：其中原先单独改过行情价、这次复位的条数
+     * @param resetCount 只在保存的响应里有：这一天为这个规格单独改过、这次复位的行情价条数
      */
     public record Item(long specId, String specName, BigDecimal stdNetJin, BigDecimal price, BigDecimal prevPrice,
             Integer ruleCount, Integer resetCount) {

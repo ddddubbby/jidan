@@ -8,6 +8,7 @@ import {
   approveOrder, getOrder, markPushed, nextPending, pushOrder, saveHead, unapproveOrder, voidOrder,
   type HeadPatch, type NextPending, type OrderDetail,
 } from '../../api/orders'
+import { m0Text } from '../../api/rules'
 import { useMeta } from '../../stores/meta'
 import ConfirmDialog from '../../ui/ConfirmDialog.vue'
 import { dot } from '../../ui/date'
@@ -57,7 +58,7 @@ const pill = computed<[string, string]>(() => {
 
 const money = (n?: number) => (n == null ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 2 }))
 const ROUND: Record<string, string> = { HALF: '四舍五入', FLOOR: '抹零', CEIL: '进位' }
-// 算式只是把后端给的各项数字连起来念一遍，不重算
+// 算式只是把后端给的各项数字连起来念一遍，不重算；M0 照实写是基准价还是规则单独改的行情价
 const formula = computed(() => {
   const p = d.value?.pricing
   if (!p || p.unitPrice == null) return ''
@@ -67,8 +68,9 @@ const formula = computed(() => {
   const adj = loss ? ` ${loss > 0 ? '+' : '−'} 每箱损耗 ${Math.abs(loss)} = ${(raw + loss).toFixed(2)}` : ''
   const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND[p.roundMode ?? ''] ?? ''}为 ${p.avgJin} 斤`
   const tail = p.tailJin ?? 0
-  if (tail === 0) return `${head} · 正好标准，按基准 ${p.basePrice} 元/箱`
-  return `${head} · 基准 ${p.basePrice} ${tail > 0 ? '+ 多' : '− 少'} ${Math.abs(tail)} 斤 × ${p.coefficient} 元 = ${p.unitPrice} 元/箱`
+  const m0 = String(p.basePrice)
+  if (tail === 0) return `${head} · 正好标准，按${m0Text(m0, p.basePriceSource, ' 元/箱')}`
+  return `${head} · ${m0Text(m0, p.basePriceSource)} ${tail > 0 ? '+ 多' : '− 少'} ${Math.abs(tail)} 斤 × ${p.coefficient} 元 = ${p.unitPrice} 元/箱`
 })
 
 // 返回列表时回到原来的页签、关键词与页码（列表把它们放在地址里）；从别处来的就回列表首页

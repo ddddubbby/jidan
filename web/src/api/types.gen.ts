@@ -814,6 +814,8 @@ export interface components {
             avgJin?: number;
             standardNetJin?: number;
             basePrice?: number;
+            /** @enum {string} */
+            basePriceSource?: "BASE" | "RULE";
             /** Format: int64 */
             ruleId?: number;
             ruleName?: string;

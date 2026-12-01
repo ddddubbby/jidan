@@ -22,9 +22,11 @@ public interface BasePriceMapper extends BaseMapper<BasePrice> {
     void upsert(@Param("date") LocalDate date, @Param("specId") long specId, @Param("price") BigDecimal price,
             @Param("by") Long by, @Param("at") LocalDateTime at);
 
-    /** 基准价变动，复位所有规则：删掉这一天、这个规格所有规则单独改过的行情价（rule_price），返回删了几条。 */
-    @Delete("DELETE rp FROM rule_price rp JOIN pricing_rule r ON r.id = rp.rule_id "
-            + "WHERE rp.price_date = #{date} AND r.spec_id = #{specId}")
+    /**
+     * 基准价变动，复位所有规则：删掉这一天为这个规格单独改的行情价（rule_price），返回删了几条。
+     * 按改价时记下的规格删，规则后来改到别的规格也照样复位。
+     */
+    @Delete("DELETE FROM rule_price WHERE price_date = #{date} AND spec_id = #{specId}")
     int resetRules(@Param("date") LocalDate date, @Param("specId") long specId);
 
     /** 这个规格有几条规则（收购、发货、停用的都算），它们这一天的行情价都跟随这个基准价。 */

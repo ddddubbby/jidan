@@ -78,7 +78,7 @@ class RuleMarketPriceTest {
     void settingAnOwnPriceStoresItForThatDay() {
         RuleDayPrice p = service.setPrice(RULE, TODAY, new BigDecimal("170"), 9L);
 
-        verify(rulePrices).upsert(eq(RULE), eq(TODAY), eq(new BigDecimal("170")), eq(9L), any());
+        verify(rulePrices).upsert(eq(RULE), eq(SPEC), eq(TODAY), eq(new BigDecimal("170")), eq(9L), any());
         assertThat(p.ownPrice()).isEqualByComparingTo("170");
         assertThat(p.basePrice()).isEqualByComparingTo("178");
     }
@@ -87,8 +87,8 @@ class RuleMarketPriceTest {
     void clearingTheOwnPriceFollowsBasePriceAgain() {
         RuleDayPrice p = service.setPrice(RULE, TODAY, null, 9L);
 
-        verify(rulePrices).delete(RULE, TODAY);
-        verify(rulePrices, never()).upsert(anyLong(), any(), any(), any(), any());
+        verify(rulePrices).delete(RULE, SPEC, TODAY);
+        verify(rulePrices, never()).upsert(anyLong(), anyLong(), any(), any(), any(), any());
         assertThat(p.ownPrice()).isNull();
         assertThat(p.basePrice()).isEqualByComparingTo("178");
     }
@@ -96,13 +96,14 @@ class RuleMarketPriceTest {
     @Test
     void unknownRuleIsRejected() {
         assertThatThrownBy(() -> service.setPrice(99, TODAY, new BigDecimal("170"), 9L)).isInstanceOf(ApiException.class);
-        verify(rulePrices, never()).upsert(anyLong(), any(), any(), any(), any());
+        verify(rulePrices, never()).upsert(anyLong(), anyLong(), any(), any(), any(), any());
     }
 
     @Test
     void ruleViewCarriesTodaysBaseAndOwnPrice() {
         RulePrice own = new RulePrice();
         own.ruleId = RULE;
+        own.specId = SPEC;
         own.priceDate = TODAY;
         own.price = new BigDecimal("170");
         when(rulePrices.onDate(TODAY)).thenReturn(List.of(own));

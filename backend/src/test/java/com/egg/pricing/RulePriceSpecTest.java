@@ -143,29 +143,30 @@ class RulePriceSpecTest {
     static class InMemoryRulePrices implements RulePriceMapper {
         final Map<String, RulePrice> rows = new HashMap<>();
 
-        static String key(long ruleId, LocalDate date) {
-            return ruleId + "#" + date;
+        static String key(long ruleId, long specId, LocalDate date) {
+            return ruleId + "#" + specId + "#" + date;
         }
 
         @Override
-        public void upsert(long ruleId, LocalDate date, BigDecimal price, Long by, LocalDateTime at) {
+        public void upsert(long ruleId, long specId, LocalDate date, BigDecimal price, Long by, LocalDateTime at) {
             RulePrice p = new RulePrice();
             p.ruleId = ruleId;
+            p.specId = specId;
             p.priceDate = date;
             p.price = price;
             p.updatedBy = by;
             p.updatedAt = at;
-            rows.put(key(ruleId, date), p);
+            rows.put(key(ruleId, specId, date), p);
         }
 
         @Override
-        public void delete(long ruleId, LocalDate date) {
-            rows.remove(key(ruleId, date));
+        public void delete(long ruleId, long specId, LocalDate date) {
+            rows.remove(key(ruleId, specId, date));
         }
 
         @Override
-        public BigDecimal price(long ruleId, LocalDate date) {
-            RulePrice p = rows.get(key(ruleId, date));
+        public BigDecimal price(long ruleId, long specId, LocalDate date) {
+            RulePrice p = rows.get(key(ruleId, specId, date));
             return p == null ? null : p.price;
         }
 

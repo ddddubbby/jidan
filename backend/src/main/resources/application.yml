@@ -9,7 +9,7 @@ spring:
   jackson:
     time-zone: Asia/Shanghai
   # MySQL 5.5 不在 Flyway 11 的支持范围（最低 5.7），老服务器上把 EGG_FLYWAY_ENABLED 设为 false，
-  # 再用 db/migration 下的 V1~V3 手工建表（脚本已按 5.5 语法写）。
+  # 再按版本号从小到大手工执行 db/migration 下的全部 V*.sql，已执行过的跳过（脚本已按 5.5 语法写）。
   flyway:
     enabled: ${EGG_FLYWAY_ENABLED:true}
 

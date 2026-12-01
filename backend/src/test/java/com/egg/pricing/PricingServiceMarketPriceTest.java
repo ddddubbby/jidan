@@ -15,6 +15,7 @@ import com.egg.basics.BasePriceMapper;
 import com.egg.basics.OptionService;
 import com.egg.basics.Spec;
 import com.egg.basics.SpecService;
+import com.egg.pricing.PricingService.PriceSource;
 import com.egg.pricing.PricingService.Request;
 import com.egg.pricing.PricingService.Result;
 
@@ -75,11 +76,12 @@ class PricingServiceMarketPriceTest {
     @Test
     void ruleOwnPriceWinsOverBasePrice() {
         basePrice("180");
-        when(rulePrices.price(RULE, TODAY)).thenReturn(new BigDecimal("170"));
+        when(rulePrices.price(RULE, SPEC, TODAY)).thenReturn(new BigDecimal("170"));
 
         Result r = price(RULE, TODAY);
 
         assertThat(r.basePrice()).isEqualByComparingTo("170");
+        assertThat(r.basePriceSource()).isEqualTo(PriceSource.RULE);
         assertThat(r.unitPrice()).isEqualByComparingTo("171");
         assertThat(r.amount()).isEqualByComparingTo("1710");
         assertThat(r.issues()).isEmpty();
@@ -92,6 +94,7 @@ class PricingServiceMarketPriceTest {
         Result r = price(RULE, TODAY);
 
         assertThat(r.basePrice()).isEqualByComparingTo("180");
+        assertThat(r.basePriceSource()).isEqualTo(PriceSource.BASE);
         assertThat(r.unitPrice()).isEqualByComparingTo("181");
         assertThat(r.amount()).isEqualByComparingTo("1810");
     }
@@ -99,7 +102,7 @@ class PricingServiceMarketPriceTest {
     @Test
     void ownPriceOfAnotherDayDoesNotApply() {
         basePrice("182");
-        when(rulePrices.price(RULE, TODAY)).thenReturn(new BigDecimal("170"));
+        when(rulePrices.price(RULE, SPEC, TODAY)).thenReturn(new BigDecimal("170"));
 
         Result r = price(RULE, TODAY.plusDays(1));
 
@@ -108,7 +111,7 @@ class PricingServiceMarketPriceTest {
 
     @Test
     void ownPriceAloneIsEnoughWithoutBasePrice() {
-        when(rulePrices.price(RULE, TODAY)).thenReturn(new BigDecimal("165"));
+        when(rulePrices.price(RULE, SPEC, TODAY)).thenReturn(new BigDecimal("165"));
 
         Result r = price(RULE, TODAY);
 
@@ -121,6 +124,7 @@ class PricingServiceMarketPriceTest {
         Result r = price(RULE, TODAY);
 
         assertThat(r.basePrice()).isNull();
+        assertThat(r.basePriceSource()).isNull();
         assertThat(r.unitPrice()).isNull();
         assertThat(r.amount()).isNull();
         assertThat(r.issues()).containsExactly(PricingService.NO_BASE_PRICE);
@@ -135,5 +139,15 @@ class PricingServiceMarketPriceTest {
         assertThat(r.basePrice()).isEqualByComparingTo("180");
         assertThat(r.unitPrice()).isNull();
         assertThat(r.issues()).containsExactly(PricingService.NO_RULE);
+    }
+
+    /** 审核后的单据按冻结值还原：单据上没记 M0 是基准价还是规则行情价，不冒充任何一种。 */
+    @Test
+    void frozenValuesCarryNoSource() {
+        Result r = PricingService.compute(LI_SI, new BigDecimal("90"), new BigDecimal("172"), RULE, "粉蛋李四收购定价方案",
+                new BigDecimal("0.5"), BigDecimal.ZERO, RoundMode.HALF);
+
+        assertThat(r.unitPrice()).isEqualByComparingTo("173");
+        assertThat(r.basePriceSource()).isNull();
     }
 }

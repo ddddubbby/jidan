@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 定价规则（v7 WEB-05、APP-09，按附录 E R-1 行改版：不绑农户或客户，打包规格、皮重与每箱损耗调整）。
  * 管理员与磅秤员都能调：磅秤员在 APP 里只用到改系数与损耗，但不为此拆权限（开发规格 2.4：两个角色以外的权限不做）。
+ * 单独改行情价例外，只给管理员，与录基准价一样（开发规格 5.2）。
  */
 @RestController
 @Access(Who.ADMIN_OR_SCALE)
@@ -100,6 +101,7 @@ public class RuleController {
     }
 
     /** 单独改这条规则某一天的行情价（0.2.2-1.2）；那一天这个规格的基准价一保存，就复位到基准价。 */
+    @Access(Who.ADMIN)
     @PutMapping("/api/rules/{id}/price")
     public RuleDayPrice setPrice(@PathVariable long id, @Valid @RequestBody RulePriceForm f, CurrentUser me) {
         return service.setPrice(id, f.date() == null ? LocalDate.now() : f.date(), f.price(), me.id());
