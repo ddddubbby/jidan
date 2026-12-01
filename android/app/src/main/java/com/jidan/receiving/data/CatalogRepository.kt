@@ -1,5 +1,8 @@
 package com.jidan.receiving.data
 
+import com.jidan.receiving.core.Jin
+import com.jidan.receiving.core.Tare
+
 /** [CatalogRepository.catalog] 的结果。 */
 data class Catalog(
     val products: List<NamedDto>,
@@ -23,6 +26,10 @@ fun BootstrapResponse.toCatalog(): Catalog = Catalog(
     rules = rules.orEmpty().filter { it.enabled && (it.kind == null || it.kind.equals("BUY", ignoreCase = true)) },
     oldBackend = rules == null,
 )
+
+/** 规则引用的包装箱作皮重（取到规则那一刻包装箱的皮重）；改版前的规则没设包装箱时为空。 */
+fun RuleViewDto.boxTare(): Tare? =
+    if (tareName != null && tareJin != null) Tare(Jin.of(tareJin), tareName) else null
 
 /** 建单用的档案与规则：商品、规格、仓库、皮重、启用的收购规则取自 bootstrap，农户与改规则走磅秤员可调的接口（开发规格 5.2）。 */
 class CatalogRepository(

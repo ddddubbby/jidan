@@ -578,7 +578,7 @@ class LiSiFullFlowTest {
             "options":{"scale.tare-by":"scale","scale.reading-is-net":"true","scale.stable-by":"sdk",
                 "weigh.record-by":"auto","weigh.merge-detect":"auto","print.enabled":"on","submit.without-price":"block"},
             "rules":[{"id":61,"name":"粉蛋李四收购定价方案","kind":"BUY","productId":21,"productName":"粉蛋","specId":31,
-                "specName":"360枚/箱","stdNetJin":45,"tareBoxId":51,"tareName":"2号包装箱","tareJin":2,"lossJin":0,
+                "specName":"360枚/箱","stdNetJin":45,"lossJin":0,
                 "coef":1,"enabled":true}]
         }"""
 

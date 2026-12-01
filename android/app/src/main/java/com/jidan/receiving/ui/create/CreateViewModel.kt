@@ -7,11 +7,14 @@ import com.jidan.receiving.AppContainer
 import com.jidan.receiving.BuildConfig
 import com.jidan.receiving.core.Jin
 import com.jidan.receiving.core.Pick
-import com.jidan.receiving.core.Tare
+import com.jidan.receiving.data.AppVersion
+import com.jidan.receiving.data.CatalogRepository
 import com.jidan.receiving.data.FarmerDto
 import com.jidan.receiving.data.NamedDto
+import com.jidan.receiving.data.OrderDraftStore
 import com.jidan.receiving.data.RuleViewDto
 import com.jidan.receiving.data.SpecDto
+import com.jidan.receiving.data.boxTare
 import com.jidan.receiving.data.userMessage
 import com.jidan.receiving.ui.update.UpdateOffer
 import com.jidan.receiving.ui.update.fetchUpdateOffer
@@ -61,13 +64,28 @@ data class CreateUiState(
     val ready: Boolean get() = missing.isEmpty()
 }
 
+/** 建单页要用的外部能力；APP 里由 [AppContainer] 提供（见 [CreateViewModel.Factory]），单测用假的。 */
+interface CreateDeps {
+    val operatorName: String
+    val catalog: CatalogRepository
+    val orderDraft: OrderDraftStore
+
+    /** 找农户上次用的方式（Prefs）。 */
+    var findFarmerByName: Boolean
+
+    /** 上一单的仓库（Prefs），开单时写入。 */
+    var lastWarehouseId: Long?
+
+    suspend fun appVersion(): AppVersion
+}
+
 class CreateViewModel(
-    private val container: AppContainer,
+    private val deps: CreateDeps,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(
         CreateUiState(
-            operatorName = container.session.value?.name.orEmpty(),
-            byName = container.prefs.findFarmerByName,
+            operatorName = deps.operatorName,
+            byName = deps.findFarmerByName,
         ),
     )
     val ui: StateFlow<CreateUiState> = _ui.asStateFlow()
@@ -75,7 +93,6 @@ class CreateViewModel(
     private var searchJob: Job? = null
 
     init {
-        loadCatalog()
         loadRecent()
         refreshVersion()
     }
@@ -83,34 +100,36 @@ class CreateViewModel(
     /** 进入建单页查一次新版本（长期登录的手机不会回登录页）；失败或没有更新就不显示。 */
     fun refreshVersion() {
         viewModelScope.launch {
-            val offer = fetchUpdateOffer(BuildConfig.VERSION_CODE) { container.auth.appVersion() }
+            val offer = fetchUpdateOffer(BuildConfig.VERSION_CODE) { deps.appVersion() }
             _ui.update { it.copy(update = offer) }
         }
     }
 
+    /** 取规则与档案。建单页每次回到前台都取一次：管理员在 Web 改了规则或包装箱的皮重，不用重启 APP。 */
     fun loadCatalog() {
         viewModelScope.launch {
             _ui.update { it.copy(loading = true, error = "") }
             try {
-                val cat = container.catalog.catalog()
+                val cat = deps.catalog.catalog()
                 val rules = cat.rules
                 val specs = cat.specs
                 val warehouses = cat.warehouses
                 val prices = cat.basePrices()
-                val lastWh = container.prefs.lastWarehouseId
-                val wh = warehouses.firstOrNull { it.id == lastWh }
+                val lastWh = deps.lastWarehouseId
                 _ui.update {
+                    // 只换目录数据：已选的规则、仓库还在新目录里就不动；不在了，规则当没选，仓库退回上一单的
+                    val wh = warehouses.firstOrNull { w -> w.id == it.warehouseId }
+                        ?: warehouses.firstOrNull { w -> w.id == lastWh }
                     it.copy(
                         loading = false,
                         rules = rules,
                         oldBackend = cat.oldBackend,
-                        // 选过的规则若已停用或删掉，就当没选
                         ruleId = it.ruleId?.takeIf { id -> rules.any { r -> r.id == id } },
                         specs = specs,
                         warehouses = warehouses,
                         prices = prices,
-                        warehouseId = wh?.id ?: it.warehouseId,
-                        warehouseName = wh?.name ?: it.warehouseName,
+                        warehouseId = wh?.id,
+                        warehouseName = wh?.name,
                     )
                 }
             } catch (e: Throwable) {
@@ -122,7 +141,7 @@ class CreateViewModel(
     fun loadRecent() {
         viewModelScope.launch {
             try {
-                val recent = container.catalog.farmersRecent()
+                val recent = deps.catalog.farmersRecent()
                 _ui.update { it.copy(recent = recent) }
             } catch (_: Throwable) {
                 // 最近农户失败不挡建单
@@ -140,7 +159,7 @@ class CreateViewModel(
         }
         searchJob = viewModelScope.launch {
             try {
-                val hits = container.catalog.farmersByTail(q)
+                val hits = deps.catalog.farmersByTail(q)
                 if (hits.size == 1) {
                     selectFarmer(hits[0])
                     return@launch
@@ -160,7 +179,7 @@ class CreateViewModel(
     /** 切换按名称 / 按尾号找；记住这次的选择，下一单默认同样的方式。 */
     fun setFindByName(byName: Boolean) {
         searchJob?.cancel()
-        container.prefs.findFarmerByName = byName
+        deps.findFarmerByName = byName
         _ui.update {
             it.copy(
                 byName = byName, query = "", farmers = emptyList(), noMatch = "",
@@ -181,7 +200,7 @@ class CreateViewModel(
         searchJob = viewModelScope.launch {
             delay(NAME_DEBOUNCE_MS)
             try {
-                val hits = container.catalog.farmersByName(q)
+                val hits = deps.catalog.farmersByName(q)
                 _ui.update { it.copy(nameHits = hits, nameSearched = q) }
             } catch (e: Throwable) {
                 // 旧后端不认 q，只会说“请输入手机号后四位”：换成说清楚是后端要更新；出错时不显示“没有名称含…”
@@ -236,13 +255,12 @@ class CreateViewModel(
         val r = s.rule ?: return false
         val std = r.stdNetJin ?: s.specs.firstOrNull { it.id == r.specId }?.stdNetJin
         val stdCents = std?.let { Jin.of(it).cents }
-        val tare = if (r.tareName != null && r.tareJin != null) Tare(Jin.of(r.tareJin), r.tareName) else null
-        container.orderDraft.update {
+        deps.orderDraft.update {
             it.copy(
                 farmer = Pick(s.farmerId!!, s.farmerName!!),
                 farmerPhone = s.farmerPhone,
                 rule = Pick(r.id, r.name),
-                tare = tare,
+                tare = r.boxTare(),
                 tareId = r.tareBoxId,
                 product = Pick(r.productId, r.productName.orEmpty()),
                 spec = Pick(r.specId, r.specName.orEmpty()),
@@ -250,7 +268,7 @@ class CreateViewModel(
                 warehouse = Pick(s.warehouseId!!, s.warehouseName!!),
             )
         }
-        container.prefs.lastWarehouseId = s.warehouseId
+        deps.lastWarehouseId = s.warehouseId
         return true
     }
 
@@ -261,6 +279,15 @@ class CreateViewModel(
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = CreateViewModel(container) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = CreateViewModel(
+            object : CreateDeps {
+                override val operatorName get() = container.session.value?.name.orEmpty()
+                override val catalog get() = container.catalog
+                override val orderDraft get() = container.orderDraft
+                override var findFarmerByName by container.prefs::findFarmerByName
+                override var lastWarehouseId by container.prefs::lastWarehouseId
+                override suspend fun appVersion() = container.auth.appVersion()
+            },
+        ) as T
     }
 }

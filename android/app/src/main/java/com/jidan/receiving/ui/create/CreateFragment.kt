@@ -688,6 +688,11 @@ class CreateFragment : Fragment() {
         return if (d.length == 11) "${d.substring(0, 3)} ${d.substring(3, 7)} ${d.substring(7)}" else p
     }
 
+    override fun onResume() {
+        super.onResume()
+        vm.loadCatalog()
+    }
+
     override fun onDestroyView() {
         binding = null
         super.onDestroyView()
