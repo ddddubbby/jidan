@@ -17,7 +17,7 @@ import com.egg.common.ApiException;
 public final class Options {
 
     public enum Group {
-        /** v7 WEB-09 的 8 项全局业务设置，在系统设置页维护 */
+        /** v7 WEB-09 的 8 项全局业务设置加空秤阈值（FB-7），在系统设置页维护 */
         SETTING("系统设置"),
         /** 第一组：设备与接口适配，联调时由工程师定下来 */
         ADAPTER("设备与接口适配"),
@@ -97,7 +97,7 @@ public final class Options {
     private static final List<Def> ALL = new ArrayList<>();
 
     static {
-        // ---- 业务设置：v7 WEB-09 的 8 项（标签纸尺寸占宽、高、间隙三行）----
+        // ---- 业务设置：v7 WEB-09 的 8 项（标签纸尺寸占宽、高、间隙三行）加空秤阈值 ----
         enumOf("round.mode", Group.SETTING, "均重取整", "修改后新建的单据与待审核的单据按新规则算均重", "half",
                 c("half", "四舍五入"), c("floor", "抹零"), c("ceil", "进位"));
         enumOf("print.timing", Group.SETTING, "标签打印方式", "逐箱：记一箱打一张；完成后：确认计量完毕后依次打", "per-box",
@@ -116,6 +116,9 @@ public final class Options {
                 c("lanstar-ble", "蓝石 BLE 电子秤"));
         enumOf("device.printer-model", Group.SETTING, "打印机型号", "APP 按所选型号连接对应的打印机", "gainscha-gp-m32b",
                 c("gainscha-gp-m32b", "佳博 GP-M32B"));
+        // 试用反馈 FB-7：客户自己维护，从高级选项挪到这里（附录 C 第 22 条）
+        number("weigh.empty-below-jin", Group.SETTING, Type.DECIMAL, "空秤阈值（斤）", "净重低于它视为空秤，不记箱",
+                "0", "100", "10");
 
         // ---- 第一组：设备与接口适配 ----
         // 业务上全系统用斤；秤给的读数是什么单位没实测过，默认按 kg，APP 收到读数先换成斤（附录 E R-1 行）
@@ -132,7 +135,6 @@ public final class Options {
                 "100", "10000", "800");
         number("scale.stable-tolerance-jin", Group.ADAPTER, Type.DECIMAL, "稳定容差（斤）", "“稳定判断”为 APP 判断时，记得太早或太晚",
                 "0", "10", "0.1");
-        number("weigh.empty-below-jin", Group.ADAPTER, Type.DECIMAL, "空秤阈值（斤）", "“秤面已清空”判断不准", "0", "100", "10");
         number("weigh.merge-tolerance-pct", Group.ADAPTER, Type.INT, "合并称重识别范围（%）",
                 "合并称重时“识别不准”的提示太多或太少", "1", "100", "10");
         number("weigh.merge-max-k", Group.ADAPTER, Type.INT, "合并称重最多箱数", "合并称重时“识别不准”的提示太多或太少",
