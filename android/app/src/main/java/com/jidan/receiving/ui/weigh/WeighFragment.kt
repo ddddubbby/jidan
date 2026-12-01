@@ -1,6 +1,7 @@
 package com.jidan.receiving.ui.weigh
 
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -63,6 +64,9 @@ class WeighFragment : Fragment() {
     private val vm: ReceivingViewModel by activityViewModels {
         ReceivingViewModel.Factory(requireContext().appContainer())
     }
+
+    /** 上一次画的称重框状态：刚转为负零点时报警（[alarms]）。 */
+    private var shownPhase: WeighPhase? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val b = FragmentWeighBinding.inflate(inflater, container, false)
@@ -224,6 +228,8 @@ class WeighFragment : Fragment() {
         renderTareCard(b, state)
 
         b.netLabel.text = when {
+            // 负零点时大数字是秤此刻的读数，不是净重
+            state.phase == WeighPhase.NEGATIVE_ZERO -> getString(R.string.weigh_net_scale)
             state.reweighSeq != null -> getString(R.string.weigh_net_reweigh, state.reweighSeq)
             state.k > 1 -> getString(R.string.weigh_net_k, state.k)
             else -> getString(R.string.weigh_net)
@@ -235,17 +241,19 @@ class WeighFragment : Fragment() {
                 when (state.phase) {
                     WeighPhase.RECORDED, WeighPhase.READY -> R.color.ok_ink
                     WeighPhase.ASK, WeighPhase.HOLD -> R.color.warn_ink
+                    WeighPhase.NEGATIVE_ZERO -> R.color.err_ink
                     else -> R.color.ink_2
                 },
             ),
         )
-        b.scalePanel.setBackgroundResource(
-            when (state.phase.cardTone()) {
-                CardTone.OK -> R.drawable.bg_scale_ok
-                CardTone.WARN -> R.drawable.bg_scale_warn
-                CardTone.IDLE -> R.drawable.bg_scale
-            },
-        )
+        when (state.phase.cardTone()) {
+            CardTone.OK -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale_ok)
+            CardTone.WARN -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale_warn)
+            CardTone.IDLE -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale)
+            CardTone.ERR -> b.scalePanel.background = errScaleBackground()
+        }
+        if (alarms(shownPhase, state.phase)) Feedback.warn(ctx)
+        shownPhase = state.phase
         b.weight.text = NumText.weight(ctx, state.displayNet?.format1() ?: "0.0", "斤")
         b.weight.setTextColor(
             ContextCompat.getColor(ctx, if (state.phase.numberTone() == NumberTone.PALE) R.color.idle else R.color.ink),
@@ -498,6 +506,16 @@ class WeighFragment : Fragment() {
         WeighPhase.HOLD -> getString(R.string.weigh_phase_hold)
         WeighPhase.ASK -> getString(R.string.weigh_phase_ask)
         WeighPhase.READY -> getString(R.string.weigh_phase_ready)
+        WeighPhase.NEGATIVE_ZERO -> getString(R.string.weigh_phase_negative_zero)
+    }
+
+    /** 负零点的称重框（原型 `.scale[data-state="off"]`）：称重框的形状，红底红边。 */
+    private fun errScaleBackground(): GradientDrawable {
+        val ctx = requireContext()
+        return (ContextCompat.getDrawable(ctx, R.drawable.bg_scale)!!.mutate() as GradientDrawable).apply {
+            setColor(ContextCompat.getColor(ctx, R.color.err_bg))
+            setStroke(resources.getDimensionPixelSize(R.dimen.stroke_panel), ContextCompat.getColor(ctx, R.color.err_ink))
+        }
     }
 
     override fun onDestroyView() {

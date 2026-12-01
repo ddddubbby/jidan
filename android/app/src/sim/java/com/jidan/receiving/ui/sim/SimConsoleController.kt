@@ -48,6 +48,7 @@ class SimConsoleController(
         binding.anomalyNotNet.setOnCheckedChangeListener { _, v -> scale.anomalyReadingNotNet = v }
         binding.anomalyStable.setOnCheckedChangeListener { _, v -> scale.anomalyStableBroken = v }
         binding.anomalyTare.setOnCheckedChangeListener { _, v -> scale.anomalyTareIgnored = v }
+        binding.anomalyNegativeZero.setOnCheckedChangeListener { _, v -> scale.negativeZero = v }
 
         binding.fill100.setOnClickListener { onFill100?.invoke() }
         binding.worstName.setOnClickListener { onWorstName?.invoke() }

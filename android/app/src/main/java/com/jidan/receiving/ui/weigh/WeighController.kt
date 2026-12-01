@@ -30,6 +30,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** 一次 bootstrap 取回的东西：已生效的选项，各规格的标准净含量 W0（斤），启用的收购规则（带它此刻引用的包装箱与皮重）。 */
 data class BootstrapSnapshot(
@@ -97,6 +98,8 @@ sealed interface TareSync {
  * - `scale.tare-by = scale` 且这一单还没有皮重时，秤里可能还留着上一单下发的数字皮：开始称重与每次转为已连接
  *   都先 `clearTare()`，清成功前读数不喂给状态机（否则“称空箱”按的是已被旧皮重扣过的读数）。
  *   清失败同样是 [TareSync.Failed]，[retryTare] 重试清皮。`scale.tare-by = app` 时不调（9.3 契约）。
+ * - 负零点（0.2.2-2.3，[WeighingMachine.negativeZero]）：秤的每个读数都给状态机看，皮重没确认到秤上时也看。
+ *   下发皮重前先看秤此刻的读数，是负零点就不下发；称重中出现时皮重标为待下发、不记箱；消除后重新下发，流程恢复。
  */
 class WeighController(
     private val scope: CoroutineScope,
@@ -293,12 +296,19 @@ class WeighController(
 
     /**
      * 把 [wantedTare] 交给状态机，`scale.tare-by = scale` 且秤已连接时先下发到秤；还没有皮重时改为清掉秤里的旧皮重。
-     * 状态机换皮重会扔掉手上的读数，换完由 [refeed] 补喂。
+     * 状态机换皮重会扔掉手上的读数，换完由 [refeed] 补喂。秤是负零点时都先不做，消除后由 [watchingZero] 再调一次。
      */
     private suspend fun pushTare() {
+        awaitFirstReading()
         tareLock.withLock {
             val m = machine ?: return
             val t = wantedTare
+            if (m.checkZeroBeforeTare(scale.readings.value?.let(::reading))) {
+                m.setTare(t)
+                tareSync = unsent()
+                onChange()
+                return
+            }
             if (t == null) {
                 if (m.tare != null) {
                     // 换成了没有包装箱的规则：去掉状态机里原来的皮重；秤里那份由下面清掉，清掉之前读数不喂状态机
@@ -324,8 +334,14 @@ class WeighController(
             try {
                 scale.setDigitalTare(t.unit)
                 m.setTare(t)
-                tareSync = TareSync.Sent
-                refeed()
+                if (m.negativeZero) {
+                    // 下发途中秤报了负零点：这份皮重扣在跑偏的零点上，去皮状态下又看不出消除没有，先清掉，消除后重发
+                    tareSync = unsent()
+                    scale.clearTare()
+                } else {
+                    tareSync = TareSync.Sent
+                    refeed()
+                }
             } catch (e: TimeoutCancellationException) {
                 tareSync = TareSync.Failed("秤没有响应")
             } catch (e: CancellationException) {
@@ -377,17 +393,44 @@ class WeighController(
     private fun boxOnTaringScale(r: DeviceScaleReading): Boolean =
         options.tareBy == TareBy.SCALE && options.readingIsNet && r.raw >= options.emptyBelow
 
-    /** 读数交给状态机；锁定（已确认计量）、没有状态机、皮重还没确认到秤上时丢弃。 */
+    /** 读数交给状态机；锁定（已确认计量）、没有状态机时丢弃。皮重还没确认到秤上时只看负零点，不称重。 */
     private fun feed(r: DeviceScaleReading) {
         if (isLocked()) return
         val m = machine ?: return
-        // 皮重还没确认下到这条连接上时，读数不是已扣皮的，不能喂给状态机
-        if (options.tareBy == TareBy.SCALE && m.tare != null && tareSync != TareSync.Sent) return
-        // 这一单还没有皮重：秤里上一单的皮重没清掉前，读数是被旧皮重扣过的
-        if (needsClear() && tareSync != TareSync.Sent) return
-        val outcome = m.onReading(ScaleReading(r.raw, r.stable), now())
-        if (outcome != null) onOutcome(outcome)
+        watchingZero(m) {
+            // 皮重还没确认下到这条连接上时，读数不是已扣皮的，不能拿来称重；
+            // 这一单还没有皮重时，秤里上一单的皮重没清掉前，读数是被旧皮重扣过的
+            val unconfirmed = (options.tareBy == TareBy.SCALE && m.tare != null && tareSync != TareSync.Sent) ||
+                (needsClear() && tareSync != TareSync.Sent)
+            if (unconfirmed) {
+                m.watchZero(reading(r), now())
+            } else {
+                m.onReading(reading(r), now())?.let(onOutcome)
+            }
+        }
         onChange()
+    }
+
+    private fun reading(r: DeviceScaleReading) = ScaleReading(r.raw, r.stable, r.tared)
+
+    /**
+     * 跑 [block]（喂读数、定时检查）。负零点因此出现时：秤不在去皮状态，皮重标为待下发，之后的读数只看负零点；
+     * 因此消除时：重新下发皮重（还没有皮重时清掉秤里的旧皮重），流程恢复。
+     */
+    private inline fun watchingZero(m: WeighingMachine, block: () -> Unit) {
+        val was = m.negativeZero
+        block()
+        if (m.negativeZero == was) return
+        if (m.negativeZero) tareSync = unsent() else scope.launch { pushTare() }
+    }
+
+    /**
+     * 扣皮前要看秤的读数（负零点）。秤刚连上、还没回调过读数时等它一会儿；等不到照常下发，
+     * 免得不回调的秤一直下不了皮重。真秤连上后多久回调第一个读数未经实物验证。
+     */
+    private suspend fun awaitFirstReading() {
+        if (scale.linkStatus.value != LinkStatus.CONNECTED || scale.readings.value != null) return
+        withTimeoutOrNull(FIRST_READING_MS) { scale.readings.first { it != null } }
     }
 
     private fun bind() {
@@ -423,13 +466,11 @@ class WeighController(
             while (isActive) {
                 delay(tickMs)
                 if (isLocked()) continue
-                val outcome = machine?.onTick(now())
-                if (outcome != null) {
-                    onOutcome(outcome)
-                    onChange()
-                } else if (options.stableBy == StableBy.APP) {
-                    onChange()
-                }
+                val m = machine ?: continue
+                var outcome: WeighOutcome? = null
+                watchingZero(m) { outcome = m.onTick(now()) }
+                outcome?.let(onOutcome)
+                if (outcome != null || options.stableBy == StableBy.APP) onChange()
             }
         }
         jobs = listOf(link, readings, tick)
@@ -438,5 +479,10 @@ class WeighController(
     private fun unbind() {
         jobs.forEach { it.cancel() }
         jobs = emptyList()
+    }
+
+    private companion object {
+        /** 秤连上后等第一个读数最多多久（毫秒），见 [awaitFirstReading]。 */
+        const val FIRST_READING_MS = 1500L
     }
 }

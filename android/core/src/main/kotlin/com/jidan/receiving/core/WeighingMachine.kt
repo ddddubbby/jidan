@@ -1,13 +1,21 @@
 package com.jidan.receiving.core
 
-/** 秤回调的读数：重量原值（不做扣皮换算）与秤给的稳定标志（`scale.stable-by = app` 时不看它）。 */
-data class ScaleReading(val raw: Jin, val stable: Boolean)
+/**
+ * 秤回调的读数：重量原值（不做扣皮换算）、秤给的稳定标志（`scale.stable-by = app` 时不看它）、
+ * 秤的去皮指示灯亮没亮（[tared]）。不知道去皮状态的调用方按亮着算，不做负零点判断。
+ */
+data class ScaleReading(val raw: Jin, val stable: Boolean, val tared: Boolean = true) {
+    /** 负零点的读数（0.2.2-2.3）：秤不在去皮状态，读数却为负。已去皮时空秤显示 −皮重 是正常的。 */
+    val negativeZero: Boolean get() = !tared && raw < Jin.ZERO
+}
 
 /** 每箱皮重。未设皮重时状态机的 `tare` 为 null。 */
 data class Tare(val unit: Jin, val name: String)
 
-/** 称重框的状态（v7 `APP-03`）：灰色＝空秤或未设皮重，跳动＝读数未稳定，绿色＝已记录，琥珀色＝待拿下。 */
+/** 称重框的状态（v7 `APP-03`）：灰色＝空秤或未设皮重，跳动＝读数未稳定，绿色＝已记录，琥珀色＝待拿下，红色＝负零点。 */
 enum class WeighPhase {
+    /** 秤是负零点（0.2.2-2.3）：消除前不记箱、不下发皮重。 */
+    NEGATIVE_ZERO,
     /** 未设皮重，不记。 */
     LOCKED,
     /** 读数未稳定（含还没收到读数）。 */
@@ -59,7 +67,7 @@ sealed interface WeighOutcome {
 /**
  * 称重状态机（开发规格 9.2，原型 `canRecord`、`record`、`tick`）：
  * 未设皮重不记；读数稳定且净重达到 `weigh.empty-below-jin` 才记（`weigh.record-by = button` 时改为等按钮）；
- * 记完须等秤面稳定清空才记下一次；识别不准时暂停；重称替换指定箱。
+ * 记完须等秤面稳定清空才记下一次；识别不准时暂停；重称替换指定箱；负零点时暂停，见 [negativeZero]。
  *
  * 纯逻辑：不碰设备、不持有流水。读数与时间由调用方喂进来，记下的结果由返回值交出，
  * 调用方（P3-4 的 `Session`）自己把它加进流水。
@@ -89,9 +97,21 @@ class WeighingMachine(
     var reweighSeq: Int? = null
         private set
 
+    /**
+     * 秤是负零点（0.2.2-2.3）：不在去皮状态、读数稳定为负，秤的零点落在了负数上，按它称的每一箱都少算。
+     * 出现后一直算负零点，不记箱：放上箱子读数转正不算消除，要秤在不去皮的状态下稳定读到空秤（0 到 `weigh.empty-below-jin`）。
+     * 读数来自 [onReading] 与 [watchZero]，与皮重无关；扣皮前另由 [checkZeroBeforeTare] 不等稳定看一眼。
+     */
+    var negativeZero: Boolean = false
+        private set
+
     private val stability = Stability(options.stableWindowMs, options.stableTolerance)
     private var reading: ScaleReading? = null
     private var stable = false
+
+    /** 负零点看的读数与稳定：每个读数都看，换皮重不清掉。 */
+    private val zeroStability = Stability(options.stableWindowMs, options.stableTolerance)
+    private var zeroReading: ScaleReading? = null
 
     // 记完要等秤面稳定清空才再记；刚启动时先当作还没清空，免得秤上已有箱子时重复记
     private var armed = false
@@ -102,10 +122,11 @@ class WeighingMachine(
     private val loaded get() = platform?.let { it - tareUnit >= options.emptyBelow } ?: false
 
     private val canRecord
-        get() = tare != null && stable && armed && loaded && candidates == null
+        get() = !negativeZero && tare != null && stable && armed && loaded && candidates == null
 
     val phase: WeighPhase
         get() = when {
+            negativeZero -> WeighPhase.NEGATIVE_ZERO
             tare == null -> WeighPhase.LOCKED
             !stable -> WeighPhase.UNSTABLE
             !loaded -> WeighPhase.EMPTY
@@ -115,15 +136,15 @@ class WeighingMachine(
             else -> WeighPhase.READY
         }
 
-    /** 此刻台面总重（未扣皮，按当前皮重还原）；没有读数（刚换皮重、秤断开）时为 null。称空箱按它去皮。 */
-    val platformNow: Jin? get() = platform
+    /** 此刻台面总重（未扣皮，按当前皮重还原）；没有读数（刚换皮重、秤断开）或负零点时为 null。称空箱按它去皮。 */
+    val platformNow: Jin? get() = if (negativeZero) null else platform
 
     /** 此刻读数是否稳定。 */
     val isStable: Boolean get() = stable
 
-    /** 称重框显示的净重（k 箱）；没有读数时为 null。 */
+    /** 称重框显示的净重（k 箱）；负零点时是秤此刻的读数；没有读数时为 null。 */
     val displayNet: Jin?
-        get() = platform?.let { it - Jin(tareUnit.cents * k) }
+        get() = if (negativeZero) zeroReading?.raw else platform?.let { it - Jin(tareUnit.cents * k) }
 
     /** `weigh.record-by = button` 时，“记录”按钮可按。 */
     val canPress get() = options.recordBy == RecordBy.BUTTON && canRecord
@@ -141,30 +162,56 @@ class WeighingMachine(
         candidates = null
     }
 
-    /** 秤断开或重连：之前的读数作废；重连后秤上若已有箱子，要先拿下再放。 */
+    /**
+     * 秤断开或重连：之前的读数作废；重连后秤上若已有箱子，要先拿下再放。
+     * 负零点不因断开而消除：重连后秤稳定读到空秤才算。
+     */
     fun resetScale() {
         reading = null
         stable = false
         armed = false
         recorded = false
         stability.reset()
+        zeroReading = null
+        zeroStability.reset()
         k = 1
         candidates = null
     }
 
     /** 收到一个读数。[nowMs] 是单调递增的毫秒数，只在 `scale.stable-by = app` 时用。记下了就返回结果。 */
     fun onReading(r: ScaleReading, nowMs: Long): WeighOutcome? {
+        watchZero(r, nowMs)
         reading = r
         stable = if (options.stableBy == StableBy.SDK) r.stable else stability.update(r.raw, nowMs)
         return evaluate()
     }
 
+    /** 皮重还没确认到秤上时的读数：口径对不上，不拿来称重，只看是不是负零点、消除了没有。 */
+    fun watchZero(r: ScaleReading, nowMs: Long) {
+        zeroReading = r
+        judgeZero(if (options.stableBy == StableBy.SDK) r.stable else zeroStability.update(r.raw, nowMs))
+    }
+
+    /**
+     * 扣皮前看一眼秤此刻的读数（业务原文“扣减皮重时检查”）：不在去皮状态而读数为负，不等稳定就算负零点，
+     * 免得皮重扣在跑偏的零点上，之后去皮状态下再也看不出来。返回此刻是不是负零点，是就不该下发皮重。
+     */
+    fun checkZeroBeforeTare(r: ScaleReading?): Boolean {
+        if (r != null && r.negativeZero) {
+            zeroReading = r
+            enterNegativeZero()
+        }
+        return negativeZero
+    }
+
     /**
      * 没有新读数时的定时检查。`scale.stable-by = app` 时读数不变秤就不回调，
-     * 靠它在窗口走满时判定稳定。`scale.stable-by = sdk` 时什么也不变。
+     * 靠它在窗口走满时判定稳定（负零点也一样）。`scale.stable-by = sdk` 时什么也不变。
      */
     fun onTick(nowMs: Long): WeighOutcome? {
-        if (reading == null || options.stableBy != StableBy.APP) return null
+        if (options.stableBy != StableBy.APP) return null
+        if (zeroReading != null) judgeZero(zeroStability.check(nowMs))
+        if (reading == null) return null
         stable = stability.check(nowMs)
         return evaluate()
     }
@@ -176,7 +223,7 @@ class WeighingMachine(
     fun choose(chosen: Int): WeighOutcome? {
         val c = candidates ?: return null
         if (chosen != c.first && chosen != c.second) return null
-        if (tare == null || !stable || !armed || !loaded) return null
+        if (negativeZero || tare == null || !stable || !armed || !loaded) return null
         k = chosen
         candidates = null
         return record()
@@ -193,8 +240,28 @@ class WeighingMachine(
         reweighSeq = null
     }
 
+    /** 稳定的读数才算数：不在去皮状态而为负，进入负零点；不在去皮状态而落在空秤范围（含 0），消除。 */
+    private fun judgeZero(stable: Boolean) {
+        val r = zeroReading ?: return
+        if (!stable || r.tared) return
+        when {
+            r.negativeZero -> enterNegativeZero()
+            r.raw < options.emptyBelow -> negativeZero = false
+        }
+    }
+
+    private fun enterNegativeZero() {
+        if (negativeZero) return
+        negativeZero = true
+        // 消除时那个读数是空秤，只让下一箱可记；归零本身不记箱
+        armed = false
+        recorded = false
+        k = 1
+        candidates = null
+    }
+
     private fun evaluate(): WeighOutcome? {
-        if (reading == null) return null
+        if (reading == null || negativeZero) return null
         // 台面稳定空了，才允许记下一次
         if (stable && !loaded) {
             armed = true

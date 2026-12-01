@@ -9,9 +9,10 @@ enum class LinkStatus { DISCONNECTED, CONNECTING, CONNECTED, LOST }
 data class DiscoveredDevice(val id: String, val model: String, val rssiBars: Int)
 
 /**
- * 秤回调原值（0.01斤，已按 [ScaleUnit] 换成斤）与是否稳定。不做扣皮（开发规格 9.3）。
+ * 秤回调原值（0.01斤，已按 [ScaleUnit] 换成斤）、是否稳定、秤是否处于去皮状态。不做扣皮（开发规格 9.3）。
+ * [tared] 是秤自己的去皮指示灯：亮着时空秤显示 −皮重 是正常的；没亮而读数为负就是负零点（0.2.2-2.3）。
  */
-data class DeviceScaleReading(val raw: Jin, val stable: Boolean)
+data class DeviceScaleReading(val raw: Jin, val stable: Boolean, val tared: Boolean)
 
 /**
  * 秤本身显示和回传的单位（选项 `scale.unit`）。系统里的重量一律是斤，秤按公斤计时读数 ×2、下发皮重 ÷2，
