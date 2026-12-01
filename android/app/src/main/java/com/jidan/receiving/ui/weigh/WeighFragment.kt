@@ -3,8 +3,10 @@ package com.jidan.receiving.ui.weigh
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
@@ -381,12 +383,13 @@ class WeighFragment : Fragment() {
     /** 已称统计、均重，与最近几箱（没称之前留 4 个空位，记一箱填一格，版面不跳）。 */
     private fun renderRecent(b: FragmentWeighBinding, state: WeighUiState) {
         val ctx = requireContext()
+        val count = countText(ctx, state.count)
         if (state.count == 0) {
-            b.stats.text = getString(R.string.weigh_stats_zero)
+            b.stats.text = TextUtils.expandTemplate(getText(R.string.weigh_stats_zero), count)
             b.stats.setTextColor(ContextCompat.getColor(ctx, R.color.idle))
             b.avg.text = avgText(ctx, null, null, empty = true)
         } else {
-            b.stats.text = getString(R.string.weigh_stats, state.count, state.totalNet.format())
+            b.stats.text = TextUtils.expandTemplate(getText(R.string.weigh_stats), count, state.totalNet.format())
             b.stats.setTextColor(ContextCompat.getColor(ctx, R.color.ink))
             val raw = String.format("%.2f", state.totalNet.toDouble() / state.count)
             b.avg.text = avgText(ctx, state.avg(vm.roundRule)?.format(), raw, empty = false)
@@ -427,6 +430,16 @@ class WeighFragment : Fragment() {
             BoxSheet.newFor(box.seq).show(parentFragmentManager, BoxSheet.TAG)
         }
         return r.root
+    }
+
+    /** 统计行里的箱数（FB-14）：大号、Inter Bold，颜色随整行（0 箱时灰，记了箱是墨色），同行其他字不变。 */
+    private fun countText(ctx: android.content.Context, count: Int): CharSequence {
+        val out = SpannableString(count.toString())
+        out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.type_count)), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        ResourcesCompat.getFont(ctx, R.font.inter_bold)?.let {
+            out.setSpan(NumText.TypefaceSpanCompat(it), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return out
     }
 
     /** 均重一行：“均重 47 斤 46.50”——名称 15 号灰、取整后的均重 19 号粗、未取整的两位小数 13 号灰（原型 .avg）。 */

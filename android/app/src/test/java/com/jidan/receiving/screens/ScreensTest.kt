@@ -1,6 +1,9 @@
 package com.jidan.receiving.screens
 
+import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
 import android.widget.EditText
+import android.widget.TextView
 import com.jidan.receiving.DeviceFactory
 import com.jidan.receiving.MainActivity
 import com.jidan.receiving.R
@@ -145,6 +148,12 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
                 h.advance(1800)
             }
             h.waitFor("记满 10 箱") { h.hasText("已称 10 箱") }
+            // FB-14：统计行里的箱数比同行其他字大
+            val stats = act().findViewById<TextView>(R.id.stats)
+            val text = stats.text as Spanned
+            val at = text.indexOf("10")
+            val size = text.getSpans(at, at + 2, AbsoluteSizeSpan::class.java).single().size
+            check(size > stats.textSize) { "箱数没有放大：$size ≤ ${stats.textSize}" }
         }
 
         // 弹层
