@@ -72,6 +72,20 @@ private class SlowAckTareScale(val inner: FakeScale) : Scale by inner {
     }
 }
 
+/** 和 [SlowAckTareScale] 相反：`setDigitalTare` 立即确认，秤要等 [deliver] 才换上数字皮、按新皮重回调。 */
+private class AckFirstTareScale(val inner: FakeScale) : Scale by inner {
+    private var pending: Jin? = null
+
+    override suspend fun setDigitalTare(jin: Jin) {
+        pending = jin
+    }
+
+    suspend fun deliver() {
+        pending?.let { inner.setDigitalTare(it) }
+        pending = null
+    }
+}
+
 /** 数 `clearTare()` 调了几次；[failWith] 非空时抛出（不改秤）。 */
 private class CountingClearScale(val inner: FakeScale) : Scale by inner {
     var clears = 0
@@ -87,6 +101,7 @@ private class CountingClearScale(val inner: FakeScale) : Scale by inner {
 @OptIn(ExperimentalCoroutinesApi::class)
 class WeighControllerTest {
     private val tare2 = Tare(Jin.of(2.0), "2号箱")
+    private val tare3 = Tare(Jin.of(3.0), "3号箱")
 
     private fun draft(tare: Tare? = tare2, stdNet: Jin? = Jin.of(45.0)) = Session(
         batchNo = "SG20261116-1",
@@ -130,6 +145,15 @@ class WeighControllerTest {
     }
 
     private fun WeighController.nets() = session!!.boxes.map { it.net.cents }
+
+    // 与 ReceivingViewModel.pressRecord、chooseK 一样把结果记进流水
+    private fun WeighController.press() {
+        machine!!.press()?.let { session = session!!.apply(it) }
+    }
+
+    private fun WeighController.chooseK(k: Int) {
+        machine!!.choose(k)?.let { session = session!!.apply(it) }
+    }
 
     // ---- 1. 皮重重新下发 ----
 
@@ -233,6 +257,151 @@ class WeighControllerTest {
         ctl.chooseTare(tare2, 1)
         runCurrent()
         assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+    }
+
+    @Test
+    fun boxPlacedBeforeChoosingTareByAppIsRecorded() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val opts = AppOptions.from(mapOf("scale.tare-by" to "app"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(tare = null), OrderHeader()))
+        runCurrent()
+
+        // 读数一直是台面总重，和皮重无关：选了皮重就按它扣
+        scale.placeOneBox(4650)
+        settle()
+        ctl.chooseTare(tare2, 1)
+        runCurrent()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    // ---- 1b. 秤先确认下发、后按新皮重回调 ----
+
+    @Test
+    fun emptyScaleShowsEmptyOnceTareIsAckedBeforeTheScaleCallsBack() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = AckFirstTareScale(fake)
+        connect(fake)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(tare = null), OrderHeader()))
+        runCurrent()
+
+        // 秤确认了、还没回调；读数不变的秤不会再回调，空秤不能等它
+        ctl.chooseTare(tare2, 1)
+        runCurrent()
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+
+        scale.deliver()
+        runCurrent()
+        assertEquals(WeighPhase.EMPTY, ctl.machine!!.phase)
+        fake.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
+    @Test
+    fun boxPlacedBeforeChoosingTareIsRecordedWithTheNewTareWhenScaleAcksFirst() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = AckFirstTareScale(fake)
+        connect(fake)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(tare = null), OrderHeader()))
+        runCurrent()
+
+        // 规则没有包装箱：先放一箱（台面 48.5斤），再选 2斤 皮重
+        fake.placeOneBox(4650)
+        settle()
+        ctl.chooseTare(tare2, 1)
+        runCurrent()
+        scale.deliver()
+        settle()
+        assertEquals(listOf(4650), ctl.nets()) // 不是 4850
+    }
+
+    @Test
+    fun switchingTareWhileAskingBoxCountWaitsForTheNewTareReading() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = AckFirstTareScale(fake)
+        connect(fake)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        scale.deliver()
+        runCurrent()
+
+        // 5 箱合称，箱子其实是 3斤 的：按 2斤 皮重 5 箱、6 箱都说得通，问“几箱？”
+        fake.placeBoxes(List(5) { 4820 }, boxTareCenti = 300)
+        settle()
+        assertEquals(WeighPhase.ASK, ctl.machine!!.phase)
+
+        // 改选 3斤 皮重；秤确认了、还没按新皮重回调时就点了“5 箱”
+        ctl.chooseTare(tare3, null)
+        runCurrent()
+        ctl.chooseK(5)
+        scale.deliver()
+        settle()
+        assertEquals(List(5) { 4820 }, ctl.nets())
+    }
+
+    @Test
+    fun pressingRecordBeforeTheScaleAppliesTheNewTareRecordsNothing() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = AckFirstTareScale(fake)
+        connect(fake)
+        val opts = AppOptions.from(mapOf("weigh.record-by" to "button"))
+        val ctl = controller(scale, FakeHost(options = opts))
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        scale.deliver()
+        runCurrent()
+
+        // 按 2斤 皮重称好、等按“记录”时，发现箱子是 3斤 的
+        fake.placeOneBox(4550, boxTareCenti = 300)
+        settle()
+        assertEquals(WeighPhase.READY, ctl.machine!!.phase)
+        ctl.chooseTare(tare3, null)
+        runCurrent()
+        ctl.press()
+        assertEquals(emptyList(), ctl.nets())
+
+        scale.deliver()
+        settle()
+        ctl.press()
+        assertEquals(listOf(4550), ctl.nets())
+    }
+
+    @Test
+    fun recordedBoxStillOnScaleIsNotRecordedAgainAfterReconnectWhenScaleAcksFirst() = runTest {
+        val fake = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        val scale = AckFirstTareScale(fake)
+        connect(fake)
+        val ctl = controller(scale, FakeHost())
+        assertTrue(ctl.start(draft(), OrderHeader()))
+        runCurrent()
+        scale.deliver()
+        runCurrent()
+        fake.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+
+        // 箱子没拿下就断开、恢复；秤先确认皮重、后回调，读数随后稳定
+        fake.reachable = false
+        runCurrent()
+        fake.reachable = true
+        connect(fake)
+        runCurrent()
+        scale.deliver()
+        fake.placeOneBox(4650)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+        assertEquals(WeighPhase.HOLD, ctl.machine!!.phase)
+
+        fake.removeLoad()
+        settle()
+        fake.placeOneBox(4580)
+        settle()
+        assertEquals(listOf(4650, 4580), ctl.nets())
     }
 
     // ---- 2. 下发失败 ----
