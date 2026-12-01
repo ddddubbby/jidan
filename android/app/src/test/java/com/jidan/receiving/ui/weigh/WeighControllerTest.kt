@@ -1054,6 +1054,39 @@ class WeighControllerTest {
     }
 
     @Test
+    fun changedRuleTareIsSentOnceTheScaleIsEmptyIfNoBoxWasRecorded() = runTest {
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val opts = AppOptions.from(mapOf("weigh.record-by" to "button"))
+        val host = FakeHost(options = opts).apply { serverRules = listOf(rule61(4.0)) }
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, ruleHeader()))
+        runCurrent()
+
+        // 规则回来、已是 5斤 时秤上有箱，先不换
+        val server = CompletableDeferred<Unit>()
+        host.rulesGate = server
+        host.serverRules = listOf(rule61(5.0))
+        reconnect(scale)
+        scale.placeOneBox(4650, boxTareCenti = 400)
+        settle()
+        server.complete(Unit)
+        runCurrent()
+        assertEquals(box4, ctl.ui().tare)
+
+        // 没记就拿下来：秤空了，换成 5斤 下发
+        scale.removeLoad()
+        settle()
+        assertEquals(box5, ctl.ui().tare)
+        assertEquals(TareSync.Sent, ctl.ui().tareSync)
+        scale.placeOneBox(4650, boxTareCenti = 500)
+        settle()
+        ctl.press()
+        assertEquals(listOf(4650), ctl.nets())
+        assertEquals(Jin.of(5.0), ctl.session!!.boxes.single().tare)
+    }
+
+    @Test
     fun restoredDraftWithoutBoxesTakesTheTareTheRuleHasNow() = runTest {
         val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
         connect(scale)

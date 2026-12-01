@@ -25,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -63,7 +64,7 @@ sealed interface TareSync {
     /** 秤没连着，连上就下发。 */
     data object Pending : TareSync
 
-    /** 正在取规则此刻的皮重，或正在下发。 */
+    /** 正在下发。 */
     data object Sending : TareSync
 
     /** 秤已收到。 */
@@ -81,8 +82,8 @@ sealed interface TareSync {
  *   取不到、或取不到 W0，都不进入可称重状态，由 [startError] 说明原因，界面给“重试”。不做本地缓存，也没有默认 W0。
  * - `scale.tare-by = scale` 时，每次秤转为已连接且有皮重都重新下发；下发失败则状态机保持未设皮重，
  *   [tareSync] 是 [TareSync.Failed]，界面按钮直达 [retryTare]。
- * - 还没记箱、皮重仍是规则的包装箱时（新开的单，或恢复的草稿），开始称重按 bootstrap 里这条规则此刻的包装箱与皮重，
- *   之后秤每次转为已连接都先重取，再下发（FB-5）。
+ * - 还没记箱、皮重仍是规则的包装箱时（新开的单，或恢复的草稿），开始称重按 bootstrap 里这条规则此刻的包装箱与皮重；
+ *   之后秤每次重新连上，先下发手上的皮重，再取规则，皮重变了再下发一次（FB-5）。
  * - `scale.tare-by = scale` 且这一单还没有皮重时，秤里可能还留着上一单下发的数字皮：开始称重与每次转为已连接
  *   都先 `clearTare()`，清成功前读数不喂给状态机（否则“称空箱”按的是已被旧皮重扣过的读数）。
  *   清失败同样是 [TareSync.Failed]，[retryTare] 重试清皮。`scale.tare-by = app` 时不调（9.3 契约）。
@@ -247,16 +248,14 @@ class WeighController(
     private fun unsent(): TareSync = if (options.tareBy == TareBy.SCALE) TareSync.Pending else TareSync.ByApp
 
     /**
-     * 秤刚转为已连接、下发之前：还没记箱、皮重仍跟着规则时，换成这条规则此刻的包装箱与皮重（管理员可能刚在 Web 改过）。
-     * 记过箱的单不换（已称的箱保留当时的皮重，0.2.2-1.1）。取不到、规则已停用或没设包装箱时，用手上的皮重。
+     * 秤重新连上、手上的皮重已下发之后：还没记箱、皮重仍跟着规则时，取这条规则此刻的包装箱与皮重（管理员可能刚在 Web 改过），
+     * 变了就换上再下发。取规则期间秤按手上的皮重照常称，这时记下的箱保留这个皮重，规则不再换它（0.2.2-1.1）。
+     * 秤上有箱时等秤空了再换：秤若先按新皮重回调、后确认，回调在下发期间被丢掉，确认后又不补喂（见 [refeed]），箱子就记不上。
+     * 取不到、规则已停用或没设包装箱时不换。
      */
     private suspend fun refreshRuleTare() {
         val id = session?.rule?.id ?: return
         if (!followsRule()) return
-        if (options.tareBy == TareBy.SCALE) {
-            tareSync = TareSync.Sending
-            onChange()
-        }
         val fresh = try {
             host.rules().firstOrNull { it.id == id }?.boxTare()
         } catch (e: CancellationException) {
@@ -264,10 +263,13 @@ class WeighController(
         } catch (e: Throwable) {
             null
         } ?: return
-        // 取规则的这段时间里可能已记了箱，或磅秤员换了皮重
+        if (fresh == wantedTare) return
+        scale.readings.first { it == null || !boxOnTaringScale(it) }
+        // 取规则、等秤空的这段时间里可能已记了箱，或磅秤员换了皮重
         if (!followsRule()) return
         wantedTare = fresh
         session = session?.withTare(fresh)
+        pushTare()
     }
 
     private fun followsRule(): Boolean = followRule && session?.boxes?.isEmpty() == true
@@ -336,17 +338,21 @@ class WeighController(
 
     /**
      * 换皮重后把秤此刻的读数补喂一次：状态机换皮重时扔掉了读数，秤的读数不变就不会再回调，空秤会一直停在“读数未稳定”。
-     * 秤自己扣皮（`scale.tare-by = scale` 且 `scale.reading-is-net = true`）时，下发确认了不等于秤已按新皮重回调，
-     * 这条读数可能还是旧皮重扣的，所以只补喂空秤：扣过皮的读数低于 `weigh.empty-below-jin`，按哪个皮重算都是空秤，记不了箱。
-     * 秤上有箱子就等秤按新皮重回调。其余情形读数是台面总重，和秤里的皮重无关，照补。
+     * [boxOnTaringScale] 时不补：下发确认了不等于秤已按新皮重回调，这条读数可能还是旧皮重扣的，等秤按新皮重回调。
      */
     private fun refeed() {
         if (scale.linkStatus.value != LinkStatus.CONNECTED) return
         val r = scale.readings.value ?: return
-        val scaleDeductsTare = options.tareBy == TareBy.SCALE && options.readingIsNet
-        if (scaleDeductsTare && r.raw >= options.emptyBelow) return
+        if (boxOnTaringScale(r)) return
         feed(r)
     }
+
+    /**
+     * 秤自己扣皮（`scale.tare-by = scale` 且 `scale.reading-is-net = true`），秤上有箱。换皮重前后这样的读数分不清是按哪个皮重扣的；
+     * 空秤的读数低于 `weigh.empty-below-jin`，按哪个皮重算都是空秤，记不了箱。其余情形读数是台面总重，和秤里的皮重无关。
+     */
+    private fun boxOnTaringScale(r: DeviceScaleReading): Boolean =
+        options.tareBy == TareBy.SCALE && options.readingIsNet && r.raw >= options.emptyBelow
 
     /** 读数交给状态机；锁定（已确认计量）、没有状态机、皮重还没确认到秤上时丢弃。 */
     private fun feed(r: DeviceScaleReading) {
@@ -377,10 +383,11 @@ class WeighController(
                     machine?.resetScale()
                 }
                 onChange()
-                // 秤重启或换了实例就没有皮重：每次转为已连接都先取规则此刻的皮重，再重发；还没有皮重时改为清掉秤里的旧皮重
+                // 秤重启或换了实例就没有皮重：每次转为已连接都立刻重发手上的皮重，不等网络；还没有皮重时改为清掉秤里的旧皮重。
+                // 发完再看规则此刻的皮重变了没有
                 if (connected) {
-                    if (refetch) refreshRuleTare()
                     pushTare()
+                    if (refetch) refreshRuleTare()
                 }
             }
         }

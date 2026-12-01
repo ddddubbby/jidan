@@ -106,7 +106,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
         }
         h.step("07-weigh-tare") { h.waitFor("皮重已下发") { h.hasText("已下发") } }
         val scale = DeviceFactory.fakeScale
-        // FB-5、0.2.2-2.2：秤断开时连接卡片顶替称重框，皮重行仍在、标“待下发”；恢复后取规则此刻的皮重重新下发
+        // FB-5、0.2.2-2.2：秤断开时连接卡片顶替称重框，皮重行仍在、标“待下发”；恢复后重新下发皮重
         h.step("07a-weigh-scale-lost") {
             scale.reachable = false
             h.waitFor("秤断开") { h.hasText("秤断开了") }
