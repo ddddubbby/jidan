@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tomcat 托管 web/dist 时用：前端路由是 history 模式，刷新 /orders/10 这类地址时 Tomcat 找不到文件，
+  这里让它回 index.html，由前端路由接着显示。状态码仍是 404，浏览器照常显示页面。
+  nginx 部署不读这个文件（它用 deploy/nginx.conf 的 try_files）。
+  用 Servlet 3.0 的写法，Tomcat 7 及以后的版本都能读。
+-->
+<web-app xmlns="http://java.sun.com/xml/ns/javaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://java.sun.com/xml/ns/javaee http://java.sun.com/xml/ns/javaee/web-app_3_0.xsd"
+         version="3.0">
+  <error-page>
+    <error-code>404</error-code>
+    <location>/index.html</location>
+  </error-page>
+</web-app>
