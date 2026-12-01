@@ -204,7 +204,11 @@ class WeighController(
     /** 这一单还没有皮重、皮重由秤负责：秤里可能留着上一单的数字皮，要先清掉。 */
     private fun needsClear(): Boolean = options.tareBy == TareBy.SCALE && wantedTare == null
 
-    /** 把 [wantedTare] 交给状态机，`scale.tare-by = scale` 且秤已连接时先下发到秤；还没有皮重时改为清掉秤里的旧皮重。 */
+    /**
+     * 把 [wantedTare] 交给状态机，`scale.tare-by = scale` 且秤已连接时先下发到秤；还没有皮重时改为清掉秤里的旧皮重。
+     * 状态机换皮重会扔掉手上的读数，秤已连接时把秤此刻的读数补喂一次：秤在下发确认前就回调了、
+     * 或 `scale.tare-by = app` 时读数根本没变，之后同样的读数秤不会再回调，否则空秤会一直停在“读数未稳定”。
+     */
     private suspend fun pushTare() {
         tareLock.withLock {
             val m = machine ?: return
@@ -218,6 +222,7 @@ class WeighController(
                 m.setTare(t)
                 tareSynced = false
                 tareError = ""
+                if (scale.linkStatus.value == LinkStatus.CONNECTED) scale.readings.value?.let(::feed)
                 onChange()
                 return
             }
@@ -230,6 +235,7 @@ class WeighController(
                 m.setTare(t)
                 tareSynced = true
                 tareError = ""
+                scale.readings.value?.let(::feed)
             } catch (e: TimeoutCancellationException) {
                 tareError = "秤没有响应"
             } catch (e: CancellationException) {
