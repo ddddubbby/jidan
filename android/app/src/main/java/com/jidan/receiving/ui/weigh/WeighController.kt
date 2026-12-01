@@ -206,8 +206,7 @@ class WeighController(
 
     /**
      * 把 [wantedTare] 交给状态机，`scale.tare-by = scale` 且秤已连接时先下发到秤；还没有皮重时改为清掉秤里的旧皮重。
-     * 状态机换皮重会扔掉手上的读数，秤已连接时把秤此刻的读数补喂一次：秤在下发确认前就回调了、
-     * 或 `scale.tare-by = app` 时读数根本没变，之后同样的读数秤不会再回调，否则空秤会一直停在“读数未稳定”。
+     * 状态机换皮重会扔掉手上的读数，换完由 [refeed] 补喂。
      */
     private suspend fun pushTare() {
         tareLock.withLock {
@@ -222,7 +221,7 @@ class WeighController(
                 m.setTare(t)
                 tareSynced = false
                 tareError = ""
-                if (scale.linkStatus.value == LinkStatus.CONNECTED) scale.readings.value?.let(::feed)
+                refeed()
                 onChange()
                 return
             }
@@ -235,7 +234,7 @@ class WeighController(
                 m.setTare(t)
                 tareSynced = true
                 tareError = ""
-                scale.readings.value?.let(::feed)
+                refeed()
             } catch (e: TimeoutCancellationException) {
                 tareError = "秤没有响应"
             } catch (e: CancellationException) {
@@ -268,6 +267,20 @@ class WeighController(
             tareError = e.message?.takeIf { it.isNotBlank() } ?: "秤没有清掉上一单的皮重"
         }
         onChange()
+    }
+
+    /**
+     * 换皮重后把秤此刻的读数补喂一次：状态机换皮重时扔掉了读数，秤的读数不变就不会再回调，空秤会一直停在“读数未稳定”。
+     * 秤自己扣皮（`scale.tare-by = scale` 且 `scale.reading-is-net = true`）时，下发确认了不等于秤已按新皮重回调，
+     * 这条读数可能还是旧皮重扣的，所以只补喂空秤：扣过皮的读数低于 `weigh.empty-below-jin`，按哪个皮重算都是空秤，记不了箱。
+     * 秤上有箱子就等秤按新皮重回调。其余情形读数是台面总重，和秤里的皮重无关，照补。
+     */
+    private fun refeed() {
+        if (scale.linkStatus.value != LinkStatus.CONNECTED) return
+        val r = scale.readings.value ?: return
+        val scaleDeductsTare = options.tareBy == TareBy.SCALE && options.readingIsNet
+        if (scaleDeductsTare && r.raw >= options.emptyBelow) return
+        feed(r)
     }
 
     /** 读数交给状态机；锁定（已确认计量）、没有状态机、皮重还没确认到秤上时丢弃。 */
