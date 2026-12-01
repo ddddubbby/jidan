@@ -4,9 +4,11 @@ import { errorText } from '../../api/http'
 import { getRecords, saveBoxes, type BoxRec, type OrderDetail, type OrderRecords } from '../../api/orders'
 import Drawer from '../../ui/Drawer.vue'
 import Num from '../../ui/Num.vue'
+import { dot } from '../../ui/date'
 import { toast } from '../../ui/toast'
 
 // 逐箱流水抽屉（原型 drawerBoxes，WEB-07）：同重归类、只看手录、改净重、删除（待审核单才能改）。
+// 每箱一行：序号、称重时间、净重、包装箱、皮重（FB-13a）。称重时间是 APP 随单带来的，Web 录入的箱由后端记录入时间，这里只显示。
 // 删箱不重排其余箱的序号：箱贴在收蛋时已打印，二维码是 批次号#序号（v7 5.4），重排会让已贴的箱贴与流水错位。
 // 加箱取现有最大序号加 1。
 // 每次改动都整单覆盖保存（PUT /orders/{id}，开发规格 5.2），保存后 emit changed 让页面重取单据。
@@ -46,10 +48,12 @@ const money = (n?: number) => (n == null ? '—' : n.toLocaleString('zh-CN', { m
 const validJin = (v: string) => /^\d{1,3}(\.\d{1,2})?$/.test(v.trim()) && parseFloat(v) > 0
 const round2 = (v: string) => Math.round(parseFloat(v) * 100) / 100
 
-const tareText = computed(() => {
-  const b = boxes.value[0]
-  return b ? ` · 每箱皮重 ${jin(b.tareJin)} 斤${b.tareName ? `（${b.tareName}）` : ''}` : ''
-})
+// 称重时间：与收购日期同一天只显示时分秒，不是同一天在前面带上月.日；旧单没有时间显示 —
+function when(t?: string | null) {
+  if (!t) return '—'
+  const hms = t.slice(11, 19)
+  return t.slice(0, 10) === props.order.bizDate ? hms : `${dot(t.slice(5, 10))} ${hms}`
+}
 
 async function loadRec() {
   try {
@@ -143,27 +147,29 @@ async function addBoxes() {
 </script>
 
 <template>
-  <Drawer v-model:open="open" :title="`逐箱流水 · ${order.pricing?.boxCount ?? 0} 箱`" :sub="order.batchNo + tareText" :foot-class="editable ? 'stats' : undefined">
+  <Drawer v-model:open="open" :title="`逐箱流水 · ${order.pricing?.boxCount ?? 0} 箱`" :sub="order.batchNo" :foot-class="editable ? 'stats' : undefined">
     <p v-if="loadErr" class="inline-err" role="alert">加载失败：{{ loadErr }} <button class="btn sm" @click="loadRec">重试</button></p>
     <template v-else-if="rec">
-      <div class="groups" aria-label="同重归类">
-        <span v-for="g in groups.slice(0, 10)" :key="g.jin">{{ jin(g.jin) }}斤-{{ g.boxes }}箱</span>
-        <span v-if="groups.length > 10">另 {{ groups.length - 10 }} 种</span>
+      <!-- 只看手录放在表格上方：表头要留给称重时间、包装箱、皮重 -->
+      <div class="boxbar">
+        <div class="groups" aria-label="同重归类">
+          <span v-for="g in groups.slice(0, 10)" :key="g.jin">{{ jin(g.jin) }}斤-{{ g.boxes }}箱</span>
+          <span v-if="groups.length > 10">另 {{ groups.length - 10 }} 种</span>
+        </div>
+        <button v-if="nMan" class="mfilter" :aria-pressed="onlyManual" @click="onlyManual = !onlyManual">{{ onlyManual ? '看全部' : `只看手录 ${nMan} 箱` }}</button>
       </div>
 
       <table class="t boxes">
         <thead>
           <tr>
-            <th class="seqc">箱序号</th><th>净重</th><th></th>
-            <th class="r">
-              <button v-if="nMan" class="mfilter" :aria-pressed="onlyManual" @click="onlyManual = !onlyManual">{{ onlyManual ? '看全部' : `只看手录 ${nMan} 箱` }}</button>
-            </th>
+            <th class="seqc">箱序号</th><th>称重时间</th><th>净重</th><th>包装箱</th><th class="r">皮重</th><th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="b in rows" :key="b.seq">
             <td class="num seqc">第 {{ b.seq }} 箱</td>
-            <td>
+            <td class="num nb">{{ when(b.weighedAt) }}</td>
+            <td class="nb">
               <input
                 v-if="editing === b.seq"
                 :ref="setEdit"
@@ -178,9 +184,12 @@ async function addBoxes() {
               />
               <button v-else-if="editable" class="netbtn" :disabled="busy" :aria-label="`改第 ${b.seq} 箱净重`" @click="startEdit(b)"><Num :value="jin(b.netJin)" unit="斤" /></button>
               <b v-else class="num"><Num :value="jin(b.netJin)" unit="斤" /></b>
+              <span v-if="b.manual" class="tag warn">手录</span>
               <span v-if="b.manual && b.rawJin != null && editing !== b.seq" class="orig">秤读数 {{ jin(b.rawJin) }}斤</span>
             </td>
-            <td><span v-if="b.manual" class="tag warn">手录</span></td>
+            <!-- 没用包装箱（Web 录的净重、APP 没设皮重）两格都是 — -->
+            <td class="nb">{{ b.tareName || '—' }}</td>
+            <td class="r"><Num :value="b.tareName ? jin(b.tareJin) : null" unit="斤" /></td>
             <td class="r nb">
               <button
                 v-if="editable && editing !== b.seq"
@@ -194,7 +203,8 @@ async function addBoxes() {
           </tr>
           <tr v-if="editable && !onlyManual" class="addrow">
             <td class="num muted seqc">第 {{ nextSeq }} 箱</td>
-            <td colspan="3">
+            <td></td>
+            <td colspan="4">
               <span class="setrow" style="gap: 8px">
                 <input
                   ref="addEl"
@@ -235,7 +245,8 @@ async function addBoxes() {
 
 <style>
 .boxes .orig { display: block; font-size: 12px; color: var(--ink-2); }
-.groups { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.boxbar { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; }
+.groups { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
 .groups span { padding: 2px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--sunken); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mfilter { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .mfilter::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
