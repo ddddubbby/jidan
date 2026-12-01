@@ -547,6 +547,25 @@ class WeighControllerTest {
         assertEquals(Jin.of(42.0), ctl.session!!.stdNet)
     }
 
+    // ---- 3b. 新开一单的皮重（规则此刻引用的包装箱见 RuleTareRefreshTest） ----
+
+    @Test
+    fun ruleDisabledSincePickingKeepsTheTareFromTheCreatePage() = runTest {
+        // 建单页选的规则在开始称重前被停用：这次 bootstrap 里没有它，皮重用建单页带来的 3号箱
+        val scale = FakeScale(backgroundScope, FakeScale.MINE_ID)
+        connect(scale)
+        val host = FakeHost()
+        val ctl = controller(scale, host)
+        assertTrue(ctl.start(null, header().copy(rule = Pick(61, "粉蛋李四收购定价方案"), tare = tare3, tareId = 9)))
+        runCurrent()
+        assertEquals(tare3, ctl.session!!.tare)
+        assertEquals(9L, host.lastTareId)
+
+        scale.placeOneBox(4650, boxTareCenti = 300)
+        settle()
+        assertEquals(listOf(4650), ctl.nets())
+    }
+
     // ---- 4. bootstrap ----
 
     @Test

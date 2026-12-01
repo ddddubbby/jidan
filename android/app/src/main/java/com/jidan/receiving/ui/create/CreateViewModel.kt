@@ -7,11 +7,11 @@ import com.jidan.receiving.AppContainer
 import com.jidan.receiving.BuildConfig
 import com.jidan.receiving.core.Jin
 import com.jidan.receiving.core.Pick
-import com.jidan.receiving.core.Tare
 import com.jidan.receiving.data.FarmerDto
 import com.jidan.receiving.data.NamedDto
 import com.jidan.receiving.data.RuleViewDto
 import com.jidan.receiving.data.SpecDto
+import com.jidan.receiving.data.boxTare
 import com.jidan.receiving.data.userMessage
 import com.jidan.receiving.ui.update.UpdateOffer
 import com.jidan.receiving.ui.update.fetchUpdateOffer
@@ -75,7 +75,6 @@ class CreateViewModel(
     private var searchJob: Job? = null
 
     init {
-        loadCatalog()
         loadRecent()
         refreshVersion()
     }
@@ -88,6 +87,7 @@ class CreateViewModel(
         }
     }
 
+    /** 取规则与档案。建单页每次回到前台都取一次：管理员在 Web 改了规则或包装箱的皮重，不用重启 APP。 */
     fun loadCatalog() {
         viewModelScope.launch {
             _ui.update { it.copy(loading = true, error = "") }
@@ -236,13 +236,12 @@ class CreateViewModel(
         val r = s.rule ?: return false
         val std = r.stdNetJin ?: s.specs.firstOrNull { it.id == r.specId }?.stdNetJin
         val stdCents = std?.let { Jin.of(it).cents }
-        val tare = if (r.tareName != null && r.tareJin != null) Tare(Jin.of(r.tareJin), r.tareName) else null
         container.orderDraft.update {
             it.copy(
                 farmer = Pick(s.farmerId!!, s.farmerName!!),
                 farmerPhone = s.farmerPhone,
                 rule = Pick(r.id, r.name),
-                tare = tare,
+                tare = r.boxTare(),
                 tareId = r.tareBoxId,
                 product = Pick(r.productId, r.productName.orEmpty()),
                 spec = Pick(r.specId, r.specName.orEmpty()),

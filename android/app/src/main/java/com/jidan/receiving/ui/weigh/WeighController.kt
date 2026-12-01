@@ -12,7 +12,9 @@ import com.jidan.receiving.core.WeighOutcome
 import com.jidan.receiving.core.WeighingMachine
 import com.jidan.receiving.data.AppOptions
 import com.jidan.receiving.data.OrderHeader
+import com.jidan.receiving.data.RuleViewDto
 import com.jidan.receiving.data.TareDto
+import com.jidan.receiving.data.boxTare
 import com.jidan.receiving.data.userMessage
 import com.jidan.receiving.device.DeviceScaleReading
 import com.jidan.receiving.device.LinkStatus
@@ -27,10 +29,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** 一次 bootstrap 取回的东西：已生效的选项，和各规格的标准净含量 W0（斤）。 */
+/** 一次 bootstrap 取回的东西：已生效的选项，各规格的标准净含量 W0（斤），启用的收购规则（带它此刻引用的包装箱与皮重）。 */
 data class BootstrapSnapshot(
     val options: AppOptions,
     val stdNetJinBySpec: Map<Long, Double> = emptyMap(),
+    val rules: List<RuleViewDto> = emptyList(),
 )
 
 /** 称重控制器要用的外部能力；`:app` 用 [com.jidan.receiving.AppContainer] 实现，单测用假的。 */
@@ -113,6 +116,11 @@ class WeighController(
             val boot = host.loadBootstrap()
             val opts = boot.options.weighOptions()
             val list = runCatching { host.tares() }.getOrDefault(emptyList())
+            // 新开一单的皮重取这条规则此刻引用的包装箱：建单页取到规则后，管理员可能在 Web 改了包装箱的皮重。
+            // 规则刚停用、这次 bootstrap 里没有它时，用建单页带来的。恢复草稿不取：已称的箱保留当时的皮重和净重（0.2.2-1.1）
+            val rule = if (restore == null) boot.rules.firstOrNull { it.id == header.rule?.id } else null
+            val tare = if (rule != null) rule.boxTare() else header.tare
+            val tareId = if (rule != null) rule.tareBoxId else header.tareId
             val s = if (restore != null) {
                 restore.copy(stdNet = restore.stdNet ?: boot.stdNetOf(restore.spec))
             } else {
@@ -132,7 +140,7 @@ class WeighController(
                     warehouse = warehouse,
                     stdNet = w0,
                     rule = header.rule,
-                    tare = header.tare,
+                    tare = tare,
                 )
                 // 不套用上一单的皮重（v7 APP-04）；皮重取自这一单选的规则打包的包装箱，规则没设包装箱时磅秤员点了才设（附录 E R-1 行）
             }
@@ -145,7 +153,7 @@ class WeighController(
             clearSynced = false
             scaleLost = false
             wantedTare = s.tare
-            if (restore == null && header.tareId != null) host.lastTareId = header.tareId
+            if (restore == null && tareId != null) host.lastTareId = tareId
             val m = WeighingMachine(opts, s.stdNet!!)
             machine = m
             // 秤已连上且要下发皮重时，等 bind 里看到“已连接”再下发；否则先放着，连上时会再发

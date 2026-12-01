@@ -27,6 +27,7 @@ import com.jidan.receiving.data.SubmitRequest
 import com.jidan.receiving.data.SubmittedDto
 import com.jidan.receiving.data.TareDto
 import com.jidan.receiving.data.quoteRequestOf
+import com.jidan.receiving.data.toCatalog
 import com.jidan.receiving.data.userMessage
 import com.jidan.receiving.device.LinkStatus
 import com.jidan.receiving.printing.PrintJobState
@@ -287,7 +288,7 @@ class ReceivingViewModel(
     private val host = object : WeighHost {
         override suspend fun loadBootstrap(): BootstrapSnapshot {
             val b = container.fetchBootstrap()
-            return BootstrapSnapshot(container.options.value, b.stdNetBySpec())
+            return BootstrapSnapshot(container.options.value, b.stdNetBySpec(), b.toCatalog().rules)
         }
 
         override suspend fun nextBatchNo(): String = container.catalog.nextBatchNo()
