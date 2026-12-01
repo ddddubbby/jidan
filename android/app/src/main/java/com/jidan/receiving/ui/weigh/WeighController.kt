@@ -48,7 +48,8 @@ interface WeighHost {
 
     suspend fun nextBatchNo(): String
 
-    suspend fun tares(): List<TareDto>
+    /** 皮重热键。0.2.2-2.1 起称重页不再列热键，这里不再调用。 */
+    suspend fun tares(): List<TareDto> = emptyList()
 
     var lastTareId: Long?
 }
@@ -84,6 +85,7 @@ sealed interface TareSync {
  *   [tareSync] 是 [TareSync.Failed]，界面按钮直达 [retryTare]。
  * - 还没记箱、皮重仍是规则的包装箱时（新开的单，或恢复的草稿），开始称重按 bootstrap 里这条规则此刻的包装箱与皮重；
  *   之后秤每次重新连上，先下发手上的皮重，再取规则，皮重变了再下发一次（FB-5）。
+ *   规则没有包装箱时这一单就没有皮重，状态机锁着不记箱，称重页挡住称重（0.2.2-2.1）；后台补上包装箱后，同样在重连时换上。
  * - `scale.tare-by = scale` 且这一单还没有皮重时，秤里可能还留着上一单下发的数字皮：开始称重与每次转为已连接
  *   都先 `clearTare()`，清成功前读数不喂给状态机（否则“称空箱”按的是已被旧皮重扣过的读数）。
  *   清失败同样是 [TareSync.Failed]，[retryTare] 重试清皮。`scale.tare-by = app` 时不调（9.3 契约）。
@@ -115,15 +117,12 @@ class WeighController(
     var tareSync: TareSync = TareSync.Pending
         private set
 
-    var tares: List<TareDto> = emptyList()
-        private set
-
     var scaleLost: Boolean = false
         private set
 
     private var wantedTare: Tare? = null
 
-    /** 皮重是所选规则的包装箱，磅秤员没在称重页换过：秤每次连上都按规则此刻的包装箱与皮重下发。 */
+    /** 皮重是所选规则的包装箱（规则没有包装箱时就是没有皮重），磅秤员没在称重页称空箱：秤每次连上都按规则此刻的包装箱与皮重下发。 */
     private var followRule = false
 
     private val tareLock = Mutex()
@@ -140,16 +139,17 @@ class WeighController(
         try {
             val boot = host.loadBootstrap()
             val opts = boot.options.weighOptions()
-            val list = runCatching { host.tares() }.getOrDefault(emptyList())
             // 新开一单的皮重取这条规则此刻引用的包装箱：建单页取到规则后，管理员可能在 Web 改了包装箱的皮重。
             // 规则刚停用、这次 bootstrap 里没有它时，用建单页带来的
             val rule = boot.rules.firstOrNull { it.id == (restore?.rule ?: header.rule)?.id }
             val tare = if (rule != null) rule.boxTare() else header.tare
             val tareId = if (rule != null) rule.tareBoxId else header.tareId
             val s = if (restore != null) {
-                // 已称的箱保留当时的皮重和净重（0.2.2-1.1）；还没记箱、皮重是规则的包装箱时，同新单一样取它此刻的皮重（FB-5）
+                // 已称的箱保留当时的皮重和净重（0.2.2-1.1）；还没记箱、皮重是规则的包装箱（或规则没有包装箱、还没有皮重）时，
+                // 同新单一样取它此刻的包装箱（FB-5）。称空箱得来的皮重名字对不上，不换
                 val fresh = rule?.boxTare()
-                val followsRule = restore.boxes.isEmpty() && fresh != null && restore.tare?.name == fresh.name
+                val followsRule = restore.boxes.isEmpty() && rule != null &&
+                    (restore.tare == null || restore.tare?.name == fresh?.name)
                 restore.copy(
                     stdNet = restore.stdNet ?: boot.stdNetOf(restore.spec),
                     tare = if (followsRule) fresh else restore.tare,
@@ -173,18 +173,16 @@ class WeighController(
                     rule = header.rule,
                     tare = tare,
                 )
-                // 不套用上一单的皮重（v7 APP-04）；皮重取自这一单选的规则打包的包装箱，规则没设包装箱时磅秤员点了才设（附录 E R-1 行）
+                // 不套用上一单的皮重（v7 APP-04）；皮重取自这一单选的规则打包的包装箱，规则没设包装箱时挡住称重（0.2.2-2.1）
             }
             unbind()
             session = s
             options = opts
-            tares = list
             tareSync = unsent()
             scaleLost = false
             wantedTare = s.tare
-            // 皮重取自规则时名字对得上；恢复的草稿里磅秤员在称重页换过的箱对不上
-            val tareName = s.tare?.name
-            followRule = tareName != null && tareName == rule?.tareName
+            // 皮重取自规则时名字对得上（规则没有包装箱时两边都是 null）；恢复的草稿里称空箱得来的皮重对不上
+            followRule = rule != null && s.tare?.name == rule.tareName
             if (restore == null && tareId != null) host.lastTareId = tareId
             val m = WeighingMachine(opts, s.stdNet!!)
             machine = m
@@ -203,12 +201,23 @@ class WeighController(
         }
     }
 
-    /** 换皮重（或第一次选）。记下想要的皮重，`scale.tare-by = scale` 且秤已连接时立刻下发；之后秤重连不再按规则换掉它。 */
+    /** 称空箱得来的皮重。记下想要的皮重，`scale.tare-by = scale` 且秤已连接时立刻下发；之后秤重连不再按规则换掉它。 */
     suspend fun chooseTare(t: Tare, id: Long?) {
         wantedTare = t
         followRule = false
         session = session?.withTare(t)
         if (id != null) host.lastTareId = id
+        pushTare()
+    }
+
+    /**
+     * 还没记箱时这一单换了规则：皮重换成新规则的包装箱，之后秤重连时跟着新规则走。
+     * 新规则也没有包装箱时这一单就没有皮重，状态机锁着不记箱，秤里的旧皮重清掉。
+     */
+    suspend fun followRuleTare(t: Tare?) {
+        wantedTare = t
+        followRule = true
+        session = session?.withTare(t)
         pushTare()
     }
 
@@ -231,7 +240,6 @@ class WeighController(
         detach()
         session = null
         startError = ""
-        tares = emptyList()
         scaleLost = false
     }
 
@@ -283,6 +291,12 @@ class WeighController(
             val m = machine ?: return
             val t = wantedTare
             if (t == null) {
+                if (m.tare != null) {
+                    // 换成了没有包装箱的规则：去掉状态机里原来的皮重；秤里那份由下面清掉，清掉之前读数不喂状态机
+                    m.setTare(null)
+                    tareSync = unsent()
+                    refeed()
+                }
                 clearStaleTare()
                 return
             }

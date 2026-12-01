@@ -33,7 +33,6 @@ import com.jidan.receiving.core.WeighPhase
 import com.jidan.receiving.databinding.FragmentWeighBinding
 import com.jidan.receiving.databinding.ViewBoxRowBinding
 import com.jidan.receiving.databinding.ViewBoxSlotBinding
-import com.jidan.receiving.databinding.ViewTareChoiceBinding
 import com.jidan.receiving.platform.BluetoothPrompts
 import com.jidan.receiving.platform.Feedback
 import com.jidan.receiving.printing.reprintAction
@@ -44,8 +43,7 @@ import com.jidan.receiving.ui.sheets.BoxSheet
 import com.jidan.receiving.ui.sheets.DevicesSheet
 import com.jidan.receiving.ui.sheets.LeaveSheet
 import com.jidan.receiving.ui.sheets.LedgerSheet
-import com.jidan.receiving.ui.widgets.ChoiceGrid
-import com.jidan.receiving.ui.widgets.ChoiceItem
+import com.jidan.receiving.ui.sheets.RuleSheet
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.StatusChip
 import com.jidan.receiving.ui.widgets.StatusTone
@@ -92,7 +90,13 @@ class WeighFragment : Fragment() {
         }
         b.chipScale.setOnClickListener { DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG) }
         b.chipPrinter.setOnClickListener { DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG) }
-        b.changeTare.setOnClickListener { vm.openTarePicker() }
+        b.changeTare.setOnClickListener { vm.toggleEmptyBox() }
+        b.changeRule.text = "${TextGlue.noBreak(getString(R.string.weigh_no_box))} · ${TextGlue.noBreak(getString(R.string.weigh_change_rule))}"
+        b.changeRule.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag(RuleSheet.TAG) == null) {
+                RuleSheet().show(parentFragmentManager, RuleSheet.TAG)
+            }
+        }
         b.retryTare.setOnClickListener { vm.retryTare() }
         b.startRetry.setOnClickListener { vm.startFromDraft() }
         b.tareWeighBtn.setOnClickListener { vm.weighEmptyBox() }
@@ -217,8 +221,7 @@ class WeighFragment : Fragment() {
         }
         b.scalePanel.isVisible = state.ready
 
-        b.tareCard.isVisible = state.showTarePicker
-        if (state.showTarePicker) renderTarePicker(b, state)
+        renderTareCard(b, state)
 
         b.netLabel.text = when {
             state.reweighSeq != null -> getString(R.string.weigh_net_reweigh, state.reweighSeq)
@@ -335,23 +338,13 @@ class WeighFragment : Fragment() {
         renderScaleCard(state)
     }
 
-    /** 请选择皮重：三个选项排成一行的小块（选中的墨底），下面是“称空箱”。 */
-    private fun renderTarePicker(b: FragmentWeighBinding, state: WeighUiState) {
-        val items = state.tares.map { t ->
-            val tare = Jin.of(t.tareJin)
-            val tag = if (t.id == state.lastTareId) " · 上一单" else ""
-            ChoiceItem(
-                label = t.name,
-                badge = "${tare.format()}${TextGlue.NBSP}斤$tag",
-                selected = state.tare?.let { it.name == t.name && it.unit == tare } == true,
-            ) { vm.selectTare(t) }
-        }
-        ChoiceGrid.fill(
-            host = b.tareChoices,
-            items = items,
-            cols = ChoiceGrid.cols(state.tares.map { it.name }),
-            badgeRatio = 12f / 16f,
-        ) { parent -> ViewTareChoiceBinding.inflate(layoutInflater, parent, false).root }
+    /** 皮重卡片（[TareCard]）：规则没有包装箱时高亮“换规则”，两种情形下都有“称空箱”；皮重行的“换”展开时写“收起”。 */
+    private fun renderTareCard(b: FragmentWeighBinding, state: WeighUiState) {
+        val card = state.tareCard
+        b.tareCard.isVisible = card != TareCard.NONE
+        b.changeRule.isVisible = card == TareCard.MISSING_BOX
+        b.changeTare.text = getString(if (card == TareCard.EMPTY_BOX) R.string.weigh_change_tare_close else R.string.weigh_change_tare)
+        if (card == TareCard.NONE) return
         b.tareWeighBtn.isEnabled = state.emptyBox.available
         b.tareWeighBtn.text = EmptyBoxTare.label(state.emptyBox)
     }
