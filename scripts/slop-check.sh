@@ -33,7 +33,10 @@ if [ "$which" = all ] || [ "$which" = app ]; then
   R=android/app/src/main/res
   S=$R/values/strings.xml
   grep -HnE '<gradient' "$R"/drawable/*.xml | report V4 '渐变'
-  grep -HnoE 'android:radius="[0-9.]+dp"' "$R"/drawable/*.xml | grep -vE 'radius="(8|16|999)dp"' | report V5 '圆角不在两档（8dp / 16dp）之内'
+  grep -HnoE '(android:[a-zA-Z]*[rR]adius|cornerRadius)="[0-9.]+dp"' "$R"/drawable/*.xml "$R"/layout/*.xml \
+    | grep -vE '"(8|16|999)dp"' | report V5 '圆角不在两档（8dp / 16dp）之内，应引用 radius_small / radius_large'
+  grep -HnE '<dimen name="[^"]*(radius|corner)[^"]*">[0-9.]+dp' "$R"/values/dimens.xml \
+    | grep -vE '>(8|16|999)dp<' | report V5 '圆角令牌不在两档之内'
   emoji "$S" | report V7 '表情或装饰符号'
   grep -HnE '·[^<]*·' "$S" | report C1 '一行里两个以上“·”'
   grep -HnE '>请' "$S" | report C2 '“请”开头'
