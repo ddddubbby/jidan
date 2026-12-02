@@ -402,7 +402,7 @@ class CreateFragment : Fragment() {
     }
 
     /**
-     * 今日基准价（FB-1）：规则选好、收起后才有。基准价没录写“今日基准价未录入”（黄字），按钮是“录入”；
+     * 今日基准价（FB-1）：规则选好、收起后才有。基准价没录写“无基准价”（黄字），按钮是“录入”；
      * 规则今日单独改过行情价时第二行写出来，存了新基准价它就复位。
      */
     private fun renderMarket(b: FragmentCreateBinding, m: Market?) {

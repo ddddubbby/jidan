@@ -29,7 +29,7 @@
     <string name="create_no_base_price">无基准价</string>
     <!-- FB-1：选好规则后的今日基准价，点了改服务器当日这个规格的基准价 -->
     <string name="create_market">今日基准价 %1$s&#160;元/箱</string>
-    <string name="create_market_none">今日基准价未录入</string>
+    <string name="create_market_none">无基准价</string>
     <string name="create_market_rule">本规则今日单独改为 %1$s&#160;元/箱</string>
     <string name="create_market_edit">改价</string>
     <string name="create_market_enter">录入</string>
@@ -141,7 +141,7 @@
     <string name="rule_sheet_price_follow">改回跟随基准价</string>
     <string name="rule_sheet_price_follows">跟随今日基准价 %1$s&#160;元/&#8288;箱</string>
     <string name="rule_sheet_price_own">今&#8288;日&#8288;基&#8288;准&#8288;价 %1$s&#160;元/&#8288;箱</string>
-    <string name="rule_sheet_price_no_base">今&#8288;日&#8288;基&#8288;准&#8288;价未&#8288;录&#8288;入</string>
+    <string name="rule_sheet_price_no_base">无&#8288;基&#8288;准&#8288;价</string>
     <string name="rule_sheet_price_need">填写今日行情价</string>
     <string name="rule_sheet_price_positive">行情价要大于 0</string>
     <string name="rule_sheet_after_save">保存后重算</string>

@@ -62,19 +62,21 @@ fun formulaLine(q: QuoteResult): String {
     val raw = q.rawAvgJin?.let { String.format(Locale.US, "%.2f", it) } ?: "—"
     val avg = formatNum(q.avgJin)
     val round = roundModeLabel(q.roundMode)
-    // 规则带每箱损耗时写在称得均重后面：均重 92.10（每箱 −1 斤）四舍五入为 91斤
-    val loss = q.lossJin?.takeIf { abs(it) > 0.000_000_1 }
-        ?.let { "（每箱 ${if (it > 0) "+" else "−"}${formatNum(abs(it))}${TextGlue.NBSP}斤）" }.orEmpty()
+    // 规则带每箱损耗时加在称得均重上再取整，与 Web 算式同一写法：均重 92.10 − 每箱损耗 1 = 91.10 四舍五入为 91斤
+    val loss = q.lossJin?.takeIf { abs(it) > 0.000_000_1 }?.let { l ->
+        val adjusted = q.rawAvgJin?.let { String.format(Locale.US, "%.2f", it + l) } ?: "—"
+        " ${if (l > 0) "+" else "−"} 每箱损耗 ${formatNum(abs(l))} = $adjusted"
+    }.orEmpty()
     return "均重 $raw$loss ${round}为 ${avg}斤 · ${priceLine(q)}"
 }
 
 /**
- * M0 一项，与 Web 的 `m0Text` 同一写法：跟随基准价是“基准 180”，规则今日单独改过是“规则行情 170（单独改过）”。
+ * M0 一项，与 Web 的 `m0Text` 同一写法：跟随基准价是“基准 180”，规则今日单独改过是“规则行情 170”。
  * 系数显示到四位小数、去尾零（0.1005 元），单价、均重仍按 [formatNum]。
  */
 fun priceLine(q: QuoteResult): String {
     val price = formatNum(q.basePrice)
-    val base = if (q.basePriceSource == "RULE") "规则行情 $price（单独改过）" else "基准 $price"
+    val base = if (q.basePriceSource == "RULE") "规则行情 $price" else "基准 $price"
     val unit = TextGlue.withUnit(formatNum(q.unitPrice), "元/箱")
     val avg = formatNum(q.avgJin)
     val diff = q.priceDiff ?: 0.0

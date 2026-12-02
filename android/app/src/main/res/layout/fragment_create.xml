@@ -354,7 +354,7 @@
                         android:orientation="vertical"
                         android:visibility="gone" />
 
-                    <!-- 选好后：今日行情（FB-1）。点这一行改当日这个规格的基准价；没录时写“未录入”，按钮是“录入” -->
+                    <!-- 选好后：今日基准价（FB-1）。点这一行改当日这个规格的基准价；没录时写“无基准价”，按钮是“录入” -->
                     <LinearLayout
                         android:id="@+id/marketRow"
                         android:layout_width="match_parent"
