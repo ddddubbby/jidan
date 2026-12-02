@@ -69,8 +69,8 @@ const formula = computed(() => {
   const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND[p.roundMode ?? ''] ?? ''}为 ${p.avgJin} 斤`
   const tail = p.tailJin ?? 0
   const m0 = String(p.basePrice)
-  if (tail === 0) return `${head} · 正好标准，按${m0Text(m0, p.basePriceSource, ' 元/箱')}`
-  return `${head} · ${m0Text(m0, p.basePriceSource)} ${tail > 0 ? '+ 多' : '− 少'} ${Math.abs(tail)} 斤 × ${p.coefficient} 元 = ${p.unitPrice} 元/箱`
+  if (tail === 0) return `${head}，正好标准，按${m0Text(m0, p.basePriceSource, ' 元/箱')}`
+  return `${head}，${m0Text(m0, p.basePriceSource)} ${tail > 0 ? '+ 多' : '− 少'} ${Math.abs(tail)} 斤 × ${p.coefficient} 元 = ${p.unitPrice} 元/箱`
 })
 
 // 返回列表时回到原来的页签、关键词与页码（列表把它们放在地址里）；从别处来的就回列表首页
@@ -174,7 +174,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
     <div class="top">
       <div>
         <h1 class="num">{{ d.code }}</h1>
-        <p>批次 {{ d.batchNo }} · {{ d.source === 'WEB' ? '管理端自建' : `APP 提交 · ${d.operator?.name}` }} · {{ dot(d.bizDate ?? '') }} {{ (d.createdAt ?? '').slice(11, 16) }}</p>
+        <p>批次 {{ d.batchNo }} · {{ dot(d.bizDate ?? '') }} {{ (d.createdAt ?? '').slice(11, 16) }} {{ d.source === 'WEB' ? '管理端自建' : `${d.operator?.name ?? ''}用 APP 提交` }}</p>
       </div>
       <div class="acts"><span class="pill big" :class="pill[1]">{{ pill[0] }}</span></div>
     </div>
@@ -186,9 +186,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
           <p class="formula">{{ formula }}</p>
           <div class="ops">
             <button class="btn sm" @click="ruleOpen = true">定价规则</button>
-            <button class="btn sm" @click="boxesOpen = true">
-              逐箱流水 · {{ d.pricing?.boxCount }} 箱<span v-if="manualCount" class="tag">手录 {{ manualCount }}</span>
-            </button>
+            <button class="btn sm" @click="boxesOpen = true">逐箱流水</button>
           </div>
         </div>
       </div>
@@ -253,8 +251,11 @@ const goNext = () => router.push('/orders/' + next.value!.id)
           </template>
 
           <template v-else>
-            <button v-if="next?.id" ref="nextBtn" class="btn dark lg nxt" :title="next.vendorName" @click="goNext">下一张待审核 · <span class="nxtname">{{ next.vendorName }}</span></button>
-            <button v-else ref="nextBtn" class="btn lg" @click="router.push('/orders')">待审核已清空，回列表</button>
+            <button v-if="next?.id" ref="nextBtn" class="btn dark lg nxt" :title="next.vendorName" @click="goNext">下一张待审核：<span class="nxtname">{{ next.vendorName }}</span></button>
+            <template v-else>
+              <p class="muted" style="margin: 0; font-size: 13px">待审核已清空</p>
+              <button ref="nextBtn" class="btn lg" @click="router.push('/orders')">回列表</button>
+            </template>
           </template>
         </div>
       </aside>
@@ -265,7 +266,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 
     <ConfirmDialog v-model:open="approveOpen" :title="manualPush ? '审核这张单？' : '审核并回传好生意？'" :confirm-text="manualPush ? '审核' : '审核并回传'" @confirm="approveGo">
       <div class="amt"><Num :value="money(d.pricing?.amount)" unit="元" /></div>
-      <p class="calc" style="margin: 0">{{ d.vendor?.name }} · {{ d.product?.name }} {{ d.spec?.name }} · {{ d.pricing?.boxCount }} 箱 × {{ d.pricing?.unitPrice }} 元</p>
+      <p class="calc" style="margin: 0">{{ d.vendor?.name }} · {{ d.product?.name }} {{ d.spec?.name }}<br />{{ d.pricing?.boxCount }} 箱 × {{ d.pricing?.unitPrice }} 元/箱</p>
       <p class="muted" style="margin: 14px 0 0; font-size: 13px">
         {{ manualPush ? `审核后单据锁定；回传到「${meta.book}」要另外点“回传”` : `回传到「${meta.book}」，之后单据锁定` }}
       </p>
@@ -281,7 +282,6 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 .underrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .underrow .formula { margin: 6px 0 0; min-width: 0; overflow-wrap: anywhere; }
 .ops { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; flex: none; }
-.ops .tag { margin-left: 6px; }
 .formula { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .side-panel { position: sticky; top: 24px; padding: 20px; }
 .side-panel .k { font-size: 15px; font-weight: 600; color: var(--ink-2); }

@@ -147,7 +147,7 @@ async function addBoxes() {
 </script>
 
 <template>
-  <Drawer v-model:open="open" :title="`逐箱流水 · ${order.pricing?.boxCount ?? 0} 箱`" :sub="order.batchNo" :foot-class="editable ? 'stats' : undefined">
+  <Drawer v-model:open="open" title="逐箱流水" :sub="`${order.batchNo} · ${order.pricing?.boxCount ?? 0} 箱`" :foot-class="editable ? 'stats' : undefined">
     <p v-if="loadErr" class="inline-err" role="alert">加载失败：{{ loadErr }} <button class="btn sm" @click="loadRec">重试</button></p>
     <template v-else-if="rec">
       <!-- 只看手录放在表格上方：表头要留给称重时间、包装箱、皮重 -->

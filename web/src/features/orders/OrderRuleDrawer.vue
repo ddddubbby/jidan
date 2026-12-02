@@ -149,7 +149,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 
     <div v-else class="rl-grid">
       <template v-if="current">
-        <p class="muted rl-note0">{{ packText(current) }}{{ current.enabled ? '' : ' · 已停用' }}</p>
+        <p class="muted rl-note0">{{ packText(current) }}<span v-if="!current.enabled" class="tag" style="margin-left: 6px">已停用</span></p>
         <div class="rl-two">
           <div class="field">
             <span>每斤尾差（元）</span>
@@ -202,7 +202,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
         <input v-if="rules.length > 6" v-model="q" class="in" placeholder="规则、商品、规格或包装箱" autocomplete="off" aria-label="筛选规则" style="margin-top: 6px" />
         <div v-if="others.length" class="rl-pick">
           <button v-for="r in others" :key="r.id" :disabled="busy" @click="choose(r)">
-            <span><b>{{ r.name }}</b><span class="muted rl-sub">{{ packText(r) }} · 每斤尾差 {{ num(r.coef) }} 元</span></span>
+            <span><b>{{ r.name }}</b><span class="muted rl-sub">{{ packText(r) }}，每斤尾差 {{ num(r.coef) }} 元</span></span>
             <span class="num nb"><b v-if="prices[r.id] != null">{{ num(prices[r.id]) }} 元/箱</b></span>
           </button>
         </div>

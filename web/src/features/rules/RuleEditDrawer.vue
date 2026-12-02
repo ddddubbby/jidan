@@ -152,21 +152,21 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
         <div id="rule-products" class="seg">
           <button v-for="p in products" :key="p.id" :aria-pressed="form.productId === p.id" @click="form.productId = p.id">{{ p.name }}</button>
         </div>
-        <RouterLink v-if="!products.length" class="btn todo" to="/archive" @click="open = false">好生意档案是空的，去同步</RouterLink>
+        <RouterLink v-if="!products.length" class="btn todo" to="/archive" @click="open = false">去同步好生意档案</RouterLink>
       </div>
 
       <div class="field"><span>规格</span>
         <div id="rule-specs" class="seg">
           <button v-for="s in enabledSpecs" :key="s.id" :aria-pressed="form.specId === s.id" @click="pickSpec(s.id)">{{ s.name }}</button>
         </div>
-        <RouterLink v-if="!enabledSpecs.length" class="btn todo" to="/basics" @click="open = false">还没有规格，去添加</RouterLink>
+        <RouterLink v-if="!enabledSpecs.length" class="btn todo" to="/basics" @click="open = false">去新增规格</RouterLink>
       </div>
 
       <div class="field"><span>包装箱（皮重）</span>
         <div id="rule-tares" class="seg">
           <button v-for="t in enabledTares" :key="t.id" :aria-pressed="form.tareBoxId === t.id" @click="form.tareBoxId = t.id">{{ t.name }} <span class="num">{{ t.tareJin }} 斤</span></button>
         </div>
-        <RouterLink v-if="!enabledTares.length" class="btn todo" to="/basics" @click="open = false">还没有包装箱，去添加</RouterLink>
+        <RouterLink v-if="!enabledTares.length" class="btn todo" to="/basics" @click="open = false">去新增包装箱</RouterLink>
       </div>
 
       <div class="field"><span>每箱损耗（斤）</span>

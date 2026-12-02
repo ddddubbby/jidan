@@ -97,8 +97,8 @@ const formula = computed(() => {
   const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND_NAME[r.roundMode ?? 'HALF']}为 ${num(r.avgJin ?? 0)} 斤`
   const x = r.tailJin ?? 0
   const m0 = num(r.basePrice ?? 0)
-  if (x === 0) return `${head} · 正好标准，按${m0Text(m0, r.basePriceSource, ' 元/箱')}`
-  return `${head} · ${m0Text(m0, r.basePriceSource)} ${x > 0 ? '+ 多' : '− 少'} ${num(Math.abs(x))} 斤 × ${num(r.coefficient ?? 0)} 元 = ${num(r.unitPrice)} 元/箱`
+  if (x === 0) return `${head}，正好标准，按${m0Text(m0, r.basePriceSource, ' 元/箱')}`
+  return `${head}，${m0Text(m0, r.basePriceSource)} ${x > 0 ? '+ 多' : '− 少'} ${num(Math.abs(x))} 斤 × ${num(r.coefficient ?? 0)} 元 = ${num(r.unitPrice)} 元/箱`
 })
 
 // ---- 主按钮：还缺哪一步 / 缺什么就写什么，点了直达 ----
@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
             <button class="btn sm ghost" @click="ruleId = null">换一条</button>
           </div>
           <div v-if="rule" class="muted nw-pack">
-            {{ packText(rule) }} · 每斤尾差 {{ rule.coef }} 元
+            {{ packText(rule) }}，每斤尾差 {{ rule.coef }} 元
           </div>
           <template v-else-if="vendor">
             <input v-if="rules.length > 6" v-model="ruleQ" class="in" placeholder="规则名称、商品或规格" autocomplete="off" aria-label="筛选定价规则" />
@@ -339,7 +339,10 @@ onBeforeUnmount(() => {
               </button>
             </div>
             <div v-else-if="rules.length" class="pick"><button disabled>没有匹配的规则</button></div>
-            <RouterLink v-else class="btn todo" to="/rules">还没有启用的收购规则，去新建</RouterLink>
+            <template v-else>
+              <p class="muted" style="margin: 0 0 8px">没有启用的收购规则</p>
+              <RouterLink class="btn todo" to="/rules">去新建收购规则</RouterLink>
+            </template>
           </template>
         </div>
       </section>
@@ -361,7 +364,7 @@ onBeforeUnmount(() => {
         <div>
           <template v-if="warehouseId != null">
             <div v-if="boxes.length" class="nw-sum">
-              <b class="num">{{ boxes.length }} 箱 · {{ jin(totalJin) }}斤<template v-if="result && result.boxCount"> · 均重 {{ num(result.avgJin ?? 0) }}斤</template></b>
+              <b class="num">{{ boxes.length }} 箱，共 {{ jin(totalJin) }}斤<template v-if="result && result.boxCount">，均重 {{ num(result.avgJin ?? 0) }}斤</template></b>
             </div>
             <div class="twrap"><BoxEntryTable ref="boxTable" v-model="boxes" /></div>
           </template>
