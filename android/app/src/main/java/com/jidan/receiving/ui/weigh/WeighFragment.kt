@@ -120,7 +120,6 @@ class WeighFragment : Fragment() {
         b.chipScale.setOnClickListener { DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG) }
         b.chipPrinter.setOnClickListener { DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG) }
         b.changeTare.setOnClickListener { vm.toggleEmptyBox() }
-        b.changeRule.text = "${TextGlue.noBreak(getString(R.string.weigh_no_box))} · ${TextGlue.noBreak(getString(R.string.weigh_change_rule))}"
         b.changeRule.setOnClickListener {
             if (parentFragmentManager.findFragmentByTag(RuleSheet.TAG) == null) {
                 RuleSheet().show(parentFragmentManager, RuleSheet.TAG)
@@ -374,15 +373,16 @@ class WeighFragment : Fragment() {
         renderScaleCard(state)
     }
 
-    /** 皮重卡片（[TareCard]）：规则没有包装箱时高亮“换规则”，两种情形下都有“称空箱”；皮重行的“换”展开时写“收起”。 */
+    /** 皮重卡片（[TareCard]）：规则没有包装箱时标题加“换规则”，两种情形下都有“称空箱”和秤上读数；皮重行的“换”展开时写“收起”。 */
     private fun renderTareCard(b: FragmentWeighBinding, state: WeighUiState) {
         val card = state.tareCard
         b.tareCard.isVisible = card != TareCard.NONE
+        b.noBoxTitle.isVisible = card == TareCard.MISSING_BOX
         b.changeRule.isVisible = card == TareCard.MISSING_BOX
         b.changeTare.text = getString(if (card == TareCard.EMPTY_BOX) R.string.weigh_change_tare_close else R.string.weigh_change_tare)
         if (card == TareCard.NONE) return
         b.tareWeighBtn.isEnabled = state.emptyBox.available
-        b.tareWeighBtn.text = EmptyBoxTare.label(state.emptyBox)
+        b.tareReading.text = EmptyBoxTare.reading(state.emptyBox)
     }
 
     /** 皮重行右边的标记（FB-5）：皮重由 APP 扣、不下发时不显示。 */

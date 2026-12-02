@@ -19,25 +19,25 @@ class EmptyBoxTareTest {
     @Test
     fun twoJinEmptyBoxStableIsAvailable() {
         assertTrue(state(2.0).available)
-        assertEquals("称空箱 · 按 2.0 斤 去皮", EmptyBoxTare.label(state(2.0)))
+        assertEquals("按 2.0 斤去皮", EmptyBoxTare.reading(state(2.0)))
     }
 
     @Test
     fun emptyScaleOrFullBoxOrUnstableOrOfflineIsNotAvailable() {
         // 空秤
         assertFalse(state(0.0).available)
-        assertEquals("称空箱 · 秤上 0.0 斤", EmptyBoxTare.label(state(0.0)))
+        assertEquals("秤上 0.0 斤", EmptyBoxTare.reading(state(0.0)))
         // 整箱蛋（48.5斤 含箱）
         assertFalse(state(48.5).available)
-        assertEquals("称空箱 · 秤上 48.5 斤", EmptyBoxTare.label(state(48.5)))
+        assertEquals("秤上 48.5 斤", EmptyBoxTare.reading(state(48.5)))
         // 读数还在跳
         assertFalse(state(2.0, stable = false).available)
         // 秤没连上：不写读数
         assertFalse(state(2.0, connected = false).available)
-        assertEquals("称空箱 · 秤上 --.- 斤", EmptyBoxTare.label(state(2.0, connected = false)))
+        assertEquals("秤上 --.- 斤", EmptyBoxTare.reading(state(2.0, connected = false)))
         // 刚换皮重，还没有新读数
         assertFalse(state(null).available)
-        assertEquals("称空箱 · 秤上 --.- 斤", EmptyBoxTare.label(state(null)))
+        assertEquals("秤上 --.- 斤", EmptyBoxTare.reading(state(null)))
     }
 
     @Test

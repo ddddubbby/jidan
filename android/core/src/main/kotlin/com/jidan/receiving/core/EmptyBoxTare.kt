@@ -1,6 +1,6 @@
 package com.jidan.receiving.core
 
-/** 称重皮（称空箱）的当下状态：按钮能不能按，以及按钮上要写的读数。 */
+/** 称重皮（称空箱）的当下状态：按钮能不能按，以及按钮下面要写的读数。 */
 data class EmptyBoxState(
     /** 秤已连接。 */
     val connected: Boolean,
@@ -27,14 +27,10 @@ object EmptyBoxTare {
     /** 按下后每箱皮重取当时台面读数。 */
     fun tareOf(platform: Jin): Tare = Tare(platform, NAME)
 
-    /** 按钮文案：能按时写按哪个读数去皮，不能按时写秤上现在是多少（没连上或没读数写 `--.-`）。 */
-    fun label(s: EmptyBoxState): String {
+    /** 「称空箱」按钮下面的一行：能按时写按哪个读数去皮，不能按时写秤上现在是多少（没连上或没读数写 `--.-`）。 */
+    fun reading(s: EmptyBoxState): String {
         val shown = if (s.connected) s.platform?.format1() else null
-        return if (s.available) {
-            "称空箱 · 按 $shown 斤 去皮"
-        } else {
-            "称空箱 · 秤上 ${shown ?: "--.-"} 斤"
-        }
+        return if (s.available) "按 $shown 斤去皮" else "秤上 ${shown ?: "--.-"} 斤"
     }
 }
 

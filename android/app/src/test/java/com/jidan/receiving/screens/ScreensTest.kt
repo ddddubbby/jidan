@@ -247,7 +247,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("完成页") { h.hasText("再收一单") }
         }
 
-        // 0.2.2-2.1：选了没设包装箱的旧规则，称重页挡住，按钮写明缺包装箱，点了直接列出可换的规则
+        // 0.2.2-2.1：选了没设包装箱的旧规则，称重页挡住，标题写明缺包装箱，“换规则”点了直接列出可换的规则
         h.run("再收一单，选旧规则") {
             scale.removeLoad()
             h.advance(600)
@@ -272,7 +272,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             check(h.hasText("已称 0 箱")) { "缺包装箱时记了箱" }
         }
         h.step("20-rule-sheet-change") {
-            h.click("这条规则没有包装箱")
+            h.clickExact("换规则")
             h.waitFor("直接列出可换的规则") { h.hasDialogText("粉蛋360通用收购方案") }
         }
         h.step("21-weigh-rule-changed") {

@@ -254,7 +254,7 @@ class MissingBoxTest {
         deps.scale.placeEmptyBox(250)
         settle()
         assertTrue(vm.ui.value.emptyBox.available)
-        assertEquals("称空箱 · 按 2.5 斤 去皮", EmptyBoxTare.label(vm.ui.value.emptyBox))
+        assertEquals("按 2.5 斤去皮", EmptyBoxTare.reading(vm.ui.value.emptyBox))
 
         vm.weighEmptyBox()
         settle(500)
@@ -285,7 +285,7 @@ class MissingBoxTest {
         vm.toggleEmptyBox()
         deps.scale.placeEmptyBox(250)
         settle()
-        assertEquals("称空箱 · 按 2.5 斤 去皮", EmptyBoxTare.label(vm.ui.value.emptyBox))
+        assertEquals("按 2.5 斤去皮", EmptyBoxTare.reading(vm.ui.value.emptyBox))
         vm.weighEmptyBox()
         settle(500)
         assertEquals(Tare(Jin.of(2.5), EmptyBoxTare.NAME), vm.ui.value.tare)

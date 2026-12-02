@@ -111,7 +111,7 @@ class RuleSheetStateTest {
         assertTrue(gone.ruleGone)
         assertNull(gone.save)
         assertFalse(RuleSheetState(boundRuleId = 1, loading = true).ruleGone)
-        assertFalse(RuleSheetState(boundRuleId = 1, loadError = "连不上服务器，请检查网络后重试").ruleGone)
+        assertFalse(RuleSheetState(boundRuleId = 1, loadError = "连不上服务器，检查网络后重试").ruleGone)
     }
 
     @Test

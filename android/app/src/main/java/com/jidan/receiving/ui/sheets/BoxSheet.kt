@@ -73,7 +73,7 @@ class BoxSheet : JidanSheet() {
         b.editBlock.isVisible = false
         val group = vm.groupOf(s)
 
-        // 大字净重，旁边是“手录”小标；下面一行小字：皮重、手录时秤的原读数、同一次称的另几箱
+        // 大字净重，旁边是“手录”小标；下面小字每条一行：皮重、手录时秤的原读数、同一次称的另几箱
         b.boxBig.text = NumText.big(ctx, box.net.format(), "斤")
         b.boxManual.isVisible = box.manual
         val facts = buildList {
@@ -86,7 +86,7 @@ class BoxSheet : JidanSheet() {
                 }
             }
         }
-        b.facts.text = facts.joinToString(" · ")
+        b.facts.text = facts.joinToString("\n")
 
         val canRegroup = vm.canRegroup(s)
         b.regroupLabel.isVisible = canRegroup

@@ -6,9 +6,9 @@
     <string name="create_title">新建收购单</string>
     <string name="variant_line">%1$s · 版本 %2$s</string>
     <string name="home_placeholder">已登录。设备可在此连接；建单页见后续任务。</string>
-    <string name="create_ask_farmer">请选择农户</string>
-    <string name="create_ask_rule">请选择定价规则</string>
-    <string name="create_ask_warehouse">请选择收购仓库</string>
+    <string name="create_ask_farmer">选农户</string>
+    <string name="create_ask_rule">选定价规则</string>
+    <string name="create_ask_warehouse">选收购仓库</string>
     <string name="create_step_farmer">农户</string>
     <string name="create_step_rule">定价规则</string>
     <string name="create_step_warehouse">收购仓库</string>
@@ -61,6 +61,7 @@
     <string name="weigh_change_tare_close">收起</string>
     <string name="weigh_no_box">这条规则没有包装箱</string>
     <string name="weigh_change_rule">换规则</string>
+    <string name="weigh_empty_box">称空箱</string>
     <string name="weigh_start_loading">正在取最新设置…</string>
     <string name="weigh_start_failed">现在不能称重：%1$s</string>
     <string name="weigh_start_retry">重试，取最新设置</string>
@@ -101,7 +102,7 @@
     <string name="done_pending">待审核</string>
     <string name="done_pending_price">待定价</string>
     <string name="done_again">再收一单</string>
-    <string name="done_ledger_line">%1$s · %2$d&#160;箱 · %3$s&#160;斤</string>
+    <string name="done_ledger_line">%1$s · %2$d&#160;箱共 %3$s&#160;斤</string>
     <string name="done_sub">均重 %1$s斤 · %2$s&#160;元/&#8288;箱</string>
     <string name="done_sub_avg_only">均重 %1$s斤</string>
     <string name="done_batch">批次 %1$s</string>
@@ -154,7 +155,7 @@
     <string name="weigh_phase_hold">待拿下</string>
     <string name="weigh_phase_ask">几箱？</string>
     <string name="weigh_phase_ready">已稳定</string>
-    <string name="weigh_phase_negative_zero">请消除负零点</string>
+    <string name="weigh_phase_negative_zero">请消除负零点</string> <!-- slop-ok: 业务方原文报警语 -->
     <string name="weigh_stats">已称 ^1&#160;箱 · ^2&#160;斤</string>
     <string name="weigh_stats_zero">已称 ^1 箱</string>
     <string name="weigh_avg">均重 %1$s&#160;斤</string>
@@ -169,15 +170,14 @@
     <string name="weigh_chip_off">秤未连接</string>
     <string name="weigh_open_ledger">全部 ›</string>
     <string name="ledger_title">收购流水</string>
-    <string name="ledger_title_n">收购流水 · %1$d&#160;箱</string>
+    <string name="ledger_title_n">收购流水 共 %1$d&#160;箱</string>
     <string name="ledger_manual_add">手工加一箱</string>
     <string name="ledger_groups_more">还有 %1$d 种重量，点开查看</string>
     <string name="ledger_groups_less">只看箱数最多的 6 种</string>
     <string name="print_again">再打</string>
-    <string name="print_again_blocked">再打 · %1$s</string>
     <string name="box_reweigh">重称</string>
     <string name="box_manual">手工录入</string>
-    <string name="box_manual_title">手工录入 · 第 %1$d&#160;箱</string>
+    <string name="box_manual_title">手工录入第 %1$d&#160;箱</string>
     <string name="box_delete">删除这一箱</string>
     <string name="box_delete_group">删除这 %1$d&#160;箱</string>
     <string name="box_regroup">这一次称的是几箱</string>
@@ -190,7 +190,6 @@
     <string name="weigh_abandon">放弃这一单</string>
     <string name="print_progress">正在打印 %1$d / %2$d</string>
     <string name="print_reprint_n">补打 %1$d 张标签</string>
-    <string name="print_failed_n">%1$d 张标签没打出来 · %2$s</string>
     <string name="print_preview_title">标签预览</string>
     <string name="logout">退出登录</string>
     <string name="devices_title">秤和打印机</string>

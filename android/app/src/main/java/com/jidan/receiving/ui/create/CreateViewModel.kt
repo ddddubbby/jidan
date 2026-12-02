@@ -437,7 +437,7 @@ class CreateViewModel(
 
     companion object {
         const val NAME_DEBOUNCE_MS = 250L
-        const val OLD_BACKEND = "服务器还是旧版本，不支持按名称找农户。请先更新后端，或改用尾号找"
+        const val OLD_BACKEND = "服务器还是旧版本，不能按名称找农户"
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {

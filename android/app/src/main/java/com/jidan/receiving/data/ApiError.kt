@@ -8,5 +8,5 @@ class ApiError(
 
 fun Throwable.userMessage(): String = when (this) {
     is ApiError -> message
-    else -> "连不上服务器，请检查网络后重试"
+    else -> "连不上服务器，检查网络后重试"
 }
