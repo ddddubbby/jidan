@@ -37,7 +37,7 @@ fun lossText(loss: Double?): String? {
 fun packText(r: RuleViewDto): String = buildString {
     append(listOfNotNull(r.productName, r.specName).joinToString(" "))
     if (r.tareName != null) {
-        append(" · ").append(r.tareName)
+        append("，").append(r.tareName)
         r.tareJin?.let { t -> append(" ").append(if (t % 1.0 == 0.0) t.toLong().toString() else t.toString()).append(" 斤") }
     }
     lossText(r.lossJin)?.let { append("，每箱损耗 ").append(it) }

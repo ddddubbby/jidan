@@ -67,7 +67,7 @@ fun formulaLine(q: QuoteResult): String {
         val adjusted = q.rawAvgJin?.let { String.format(Locale.US, "%.2f", it + l) } ?: "—"
         " ${if (l > 0) "+" else "−"} 每箱损耗 ${formatNum(abs(l))} = $adjusted"
     }.orEmpty()
-    return "均重 $raw$loss ${round}为 ${avg}斤 · ${priceLine(q)}"
+    return "均重 $raw$loss ${round}为 ${avg}斤，${priceLine(q)}"
 }
 
 /**
