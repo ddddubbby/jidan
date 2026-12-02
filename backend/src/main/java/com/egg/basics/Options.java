@@ -160,6 +160,9 @@ public final class Options {
                 c("auto", "按重量识别箱数"), c("off", "每次按 1 箱记，箱数在最新一行改"));
         enumOf("weigh.manual-entry", Group.POLICY, "手工录入净重", "业务方不允许手工录入净重（关掉后秤不可用时无法收蛋）", "on", ON_OFF);
         enumOf("print.enabled", Group.POLICY, "打印标签", "打印机暂时用不了，不想让界面一直提示未打印", "on", ON_OFF);
+        // 试用反馈 FB-11
+        enumOf("feedback.voice", Group.POLICY, "语音播报",
+                "现场嫌吵时关掉。开着时 APP 记上一箱说“第 N 箱已记录”，箱子拿下后说“空秤”；手机没有中文语音时不说", "on", ON_OFF);
         enumOf("submit.without-price", Group.POLICY, "缺规则或基准价时提交", "现场经常因为等规则或基准价而压单", "block",
                 c("block", "不能提交"), c("allow", "可以先提交，审核前补齐价格"));
         enumOf("push.on-approve", Group.POLICY, "审核后回传", "好生意接口还没调通，但要先把审核做起来", "auto",

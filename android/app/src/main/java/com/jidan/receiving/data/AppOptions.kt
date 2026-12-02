@@ -35,6 +35,7 @@ data class AppOptions(
             "weigh.manual-entry" to "on",
             "print.enabled" to "on",
             "submit.without-price" to "block",
+            "feedback.voice" to "on",
             // 业务设置（SETTING）：bootstrap 会下发；APP 读均重取整、打印与标签、设备型号
             "round.mode" to "half",
             "print.timing" to "per-box",

@@ -38,6 +38,7 @@ import com.jidan.receiving.databinding.ViewBoxRowBinding
 import com.jidan.receiving.databinding.ViewBoxSlotBinding
 import com.jidan.receiving.platform.BluetoothPrompts
 import com.jidan.receiving.platform.Feedback
+import com.jidan.receiving.platform.Voice
 import com.jidan.receiving.printing.reprintAction
 import com.jidan.receiving.ui.devices.LinkActionKind
 import com.jidan.receiving.ui.devices.label
@@ -60,6 +61,26 @@ import com.jidan.receiving.ui.widgets.scaleChip
 import com.jidan.receiving.ui.widgets.tintDot
 import kotlinx.coroutines.launch
 
+/**
+ * 称重框此刻要说的话（FB-11），不说是 null。[said] 是上一句报的状态，还没说过是 null（记在 [ReceivingViewModel]）。
+ * 转为“已记录”时说第几箱（重称的说“第 N 箱已重称”）；记完的箱拿下、秤面稳定清空时说“空秤”。
+ * 同一状态只说一次：箱子碰一下读数未稳定又回到原状态，不再说；开单时秤本来就空，不说。
+ */
+fun speech(said: WeighPhase?, now: WeighPhase, boxes: List<Box>, eventText: String): String? = when {
+    now == WeighPhase.RECORDED && said != WeighPhase.RECORDED -> {
+        val re = reweighedSeq(eventText)
+        val r = recordedRange(boxes)
+        when {
+            re != null -> "第 $re 箱已重称"
+            r == null -> "已记录"
+            r.first == r.last -> "第 ${r.first} 箱已记录"
+            else -> "第 ${r.first} 到 ${r.last} 箱已记录"
+        }
+    }
+    now == WeighPhase.EMPTY && said == WeighPhase.RECORDED -> "空秤"
+    else -> null
+}
+
 class WeighFragment : Fragment() {
     private var binding: FragmentWeighBinding? = null
     private val prompts = BluetoothPrompts(this)
@@ -69,6 +90,9 @@ class WeighFragment : Fragment() {
 
     /** 上一次画的称重框状态：刚转为负零点时报警（[alarms]）。 */
     private var shownPhase: WeighPhase? = null
+
+    /** 第一次要说话时才建，页面销毁时释放。 */
+    private var voice: Voice? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val b = FragmentWeighBinding.inflate(inflater, container, false)
@@ -256,6 +280,9 @@ class WeighFragment : Fragment() {
         }
         if (alarms(shownPhase, state.phase)) Feedback.warn(ctx)
         shownPhase = state.phase
+        vm.takeSpeech(state)?.let { text ->
+            if (state.voice) (voice ?: Voice(ctx).also { voice = it }).say(text)
+        }
         b.weight.text = NumText.weight(ctx, state.displayNet?.format1() ?: "0.0", "斤")
         b.weight.setTextColor(
             ContextCompat.getColor(ctx, if (state.phase.numberTone() == NumberTone.PALE) R.color.idle else R.color.ink),
@@ -532,6 +559,8 @@ class WeighFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        voice?.release()
+        voice = null
         binding = null
         super.onDestroyView()
     }

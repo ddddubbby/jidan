@@ -199,6 +199,8 @@ data class WeighUiState(
     val locked: Boolean = false,
     /** 选项 `weigh.manual-entry`（on 才允许手工录入净重）。 */
     val manualEntry: Boolean = true,
+    /** 选项 `feedback.voice`（FB-11，off 时不说“第 N 箱已记录”“空秤”）。 */
+    val voice: Boolean = true,
 ) {
     /** 单箱弹层的“手工录入”入口：选项允许才出现（单箱弹层本身只在未锁定时能打开）。 */
     val canManualEdit: Boolean get() = manualEntry && !locked
@@ -302,6 +304,9 @@ class ReceivingViewModel(
     private var submitted = false
 
     private val locked: Boolean get() = confirmed || submitted
+
+    /** 上一句语音报的称重框状态（[speech]）。记在这里而不是称重页：转屏、改字号重建页面时不重说。 */
+    private var said: WeighPhase? = null
 
     private val host = object : WeighHost {
         override suspend fun loadBootstrap(): BootstrapSnapshot {
@@ -412,6 +417,10 @@ class ReceivingViewModel(
     }
 
     fun hasBoxes(): Boolean = (session?.boxes?.isNotEmpty() == true)
+
+    /** 称重页画 [state] 时要说的话，同一状态只给一次（FB-11）；不说是 null。 */
+    fun takeSpeech(state: WeighUiState): String? =
+        speech(said, state.phase, state.boxes, state.eventText)?.also { said = state.phase }
 
     fun editManual(seq: Int, netJin: Double) {
         if (locked || !manualEntryOn(container.options.value)) return
@@ -574,6 +583,7 @@ class ReceivingViewModel(
         ctl.reset()
         confirmed = false
         submitted = false
+        said = null
         if (!keepOrderDraft) container.orderDraft.clear()
         _ui.value = WeighUiState()
         _summary.value = SummaryUiState()
@@ -954,6 +964,7 @@ class ReceivingViewModel(
                 printPerBox = printQueue.timingPerBox(),
                 locked = locked,
                 manualEntry = manualEntryOn(container.options.value),
+                voice = container.options.value.get("feedback.voice") != "off",
             )
         }
         if (confirmed) {
