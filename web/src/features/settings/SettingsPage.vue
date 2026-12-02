@@ -62,7 +62,7 @@ const problem = computed<{ key: string; msg: string } | null>(() => {
 const saveText = computed(() => {
   if (!roundChanged.value) return '保存设置'
   if (pending.value == null) return '保存并重算待审核单'
-  return pending.value ? `保存并重算 ${pending.value} 张待审核单` : '保存设置，没有待审核单要重算'
+  return pending.value ? `保存并重算 ${pending.value} 张待审核单` : '保存设置'
 })
 
 function focusField(key: string) {
