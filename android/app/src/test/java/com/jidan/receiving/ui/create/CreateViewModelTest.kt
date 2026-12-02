@@ -451,6 +451,34 @@ class CreateViewModelTest {
         assertEquals(emptyList(), contract.violations.toList())
     }
 
+    /**
+     * 第 3 轮问题 1 的常见走法：弹层开着、屏幕熄了一夜，第二天点亮回到前台。弹层换成新的一天，
+     * 想沿用昨天的 180 不会卡在“价格没变”，存的就是弹层上写的那天。
+     */
+    @Test
+    fun sheetLeftOpenOvernightMovesToTheNewDayWhenTheAppComesBack() = runTest {
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+        openSheet(vm)
+        assertEquals(PriceInput.Blocked.UNCHANGED, vm.ui.value.priceEdit?.check)
+
+        serverDay = SERVER_DAY.plusDays(1) // 过了零点，新的一天还没录价
+        base360 = null
+        comeToForeground(vm) // 第二天早上点亮屏幕
+
+        val edit = vm.ui.value.priceEdit
+        assertEquals(SERVER_DAY.plusDays(1), edit?.market?.date)
+        assertEquals("180", edit?.input)
+        assertEquals(PriceInput.Ok(BigDecimal("180.00")), edit?.check)
+        save(vm, "180")
+
+        val sent = JsonParser.parseString(basePricePuts.single()).asJsonObject
+        assertEquals(SERVER_DAY.plusDays(1).toString(), sent.get("date").asString)
+        assertNull(vm.ui.value.priceEdit)
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
     /** 第 3 轮问题 2：弹层没取到今日行情时，管理员在 Web 停用了所选规则。回到前台规则没了，弹层跟着关，不留点了没反应的“重试”。 */
     @Test
     fun sheetClosesWhenItsRuleIsGoneFromTheCatalog() = runTest {
