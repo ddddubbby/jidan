@@ -9,7 +9,7 @@
 .opt b { font-size: 15px; }
 .opt span { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .opt[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-.savebar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; max-width: 880px; margin-top: 16px; padding: 12px 0; background: linear-gradient(to bottom, rgba(243,244,241,0), var(--bg) 30%); }
+.savebar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; max-width: 880px; margin-top: 16px; padding: 12px 0; background: linear-gradient(to bottom, rgba(243,244,241,0), var(--bg) 30%); } /* slop-ok: 吸底保存条上沿的渐隐遮罩，内容滚到条下面时不硬切 */
 .result { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 15px; }
 .result.err { background: var(--err-bg); color: var(--err-ink); }
 .result.ok { background: var(--ok-bg); color: var(--ok-ink); }

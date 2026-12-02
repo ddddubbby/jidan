@@ -55,9 +55,8 @@ function logout() {
 </template>
 
 <style>
-.shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
-  background: linear-gradient(to right, var(--surface) var(--side), var(--line) var(--side), var(--line) calc(var(--side) + 1px), var(--bg) calc(var(--side) + 1px)); }
-.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; padding: 18px 12px; }
+.shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh; background: var(--bg); }
+.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; padding: 18px 12px; background: var(--surface); border-right: 1px solid var(--line); }
 .side .me .book { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; }
 .brand .mark { width: 26px; height: 32px; border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%; background: var(--accent); }
