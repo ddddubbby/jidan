@@ -20,7 +20,7 @@ interface Row {
   price: number | null // 已保存的价
   draft: string
   saved: boolean // 本次打开页面后保存过
-  refreshed: string // 保存后写在状态列：已刷新到几条规则、复位了几条
+  refreshed: string // 保存后写在状态列：有几条规则的单独行情价改回跟随基准价
   err: string
   sending: string // 正在保存的那个值，防止回车与离开输入框各存一次
 }
@@ -97,7 +97,7 @@ async function save(r: Row): Promise<boolean> {
     return true
   }
   if (!valid(v)) {
-    r.err = '请填大于 0 的数，最多两位小数'
+    r.err = '要大于 0，最多两位小数'
     return false
   }
   r.err = ''
@@ -108,7 +108,7 @@ async function save(r: Row): Promise<boolean> {
     r.price = item.price ?? Number(v)
     r.draft = String(r.price)
     r.saved = true
-    r.refreshed = item.ruleCount ? `已刷新到 ${item.ruleCount} 条规则${item.resetCount ? `，${item.resetCount} 条单独改过的已复位` : ''}` : ''
+    r.refreshed = item.resetCount ? `${item.resetCount} 条规则改回跟随基准价` : ''
     if (date.value === today()) meta.refresh().catch(() => {}) // 导航上的琥珀点立刻跟上
   } catch (e) {
     r.err = errorText(e)
@@ -205,7 +205,7 @@ function backTo() {
         <!-- 报错可能很长：单独占一行显示全文，不挤在窄格子里 -->
         <tr v-if="r.err" class="errrow"><td colspan="5"><span class="inline-err" role="alert">{{ r.err }}</span></td></tr>
         </template>
-        <tr v-if="!rows.length"><td colspan="5" class="empty">没有启用的规格，先到“规格与皮重”里新增</td></tr>
+        <tr v-if="!rows.length"><td colspan="5" class="empty">没有启用的规格 <button class="btn sm" style="margin-left: 10px" @click="router.push('/basics')">去新增规格</button></td></tr>
       </tbody>
     </table>
   </template>

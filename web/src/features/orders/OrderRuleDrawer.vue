@@ -138,7 +138,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
           <div><span class="muted">每斤尾差</span><span>{{ num(p?.coefficient) }} 元</span></div>
           <div><span class="muted">每箱损耗</span><span>{{ lossText(p?.lossJin) }}</span></div>
           <div><span class="muted">标准净含量</span><span>{{ num(p?.standardNetJin) }} 斤/箱</span></div>
-          <div><span class="muted">{{ dot(order.bizDate ?? '') }} {{ m0Name(p?.basePriceSource) }}价</span><span>{{ num(p?.basePrice) }} 元/箱{{ p?.basePriceSource === 'RULE' ? '（单独改过）' : '' }}</span></div>
+          <div><span class="muted">{{ dot(order.bizDate ?? '') }} {{ m0Name(p?.basePriceSource) }}价</span><span>{{ num(p?.basePrice) }} 元/箱</span></div>
           <div><span class="muted">均重</span><span>{{ num(p?.avgJin) }} 斤</span></div>
           <div><span class="muted">收购价格</span><span>{{ num(p?.unitPrice) }} 元/箱</span></div>
         </div>
@@ -192,9 +192,9 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
             <template v-else><template v-if="trial !== p?.unitPrice"><s>{{ num(p?.unitPrice) }}</s> → </template><b>{{ num(trial) }}</b> 元/箱</template>
           </span>
           <span v-else-if="p?.unitPrice != null"><b>{{ num(p.unitPrice) }}</b> 元/箱</span>
-          <span v-else class="muted">缺基准价</span>
+          <span v-else class="muted">无基准价</span>
         </div>
-        <p class="muted rl-note">标准 {{ num(p?.standardNetJin) }} 斤/箱 · {{ dot(order.bizDate ?? '') }} {{ p?.basePrice != null ? m0Text(num(p.basePrice), p.basePriceSource, ' 元/箱') : '基准 未录' }}</p>
+        <p class="muted rl-note">标准 {{ num(p?.standardNetJin) }} 斤/箱 · {{ dot(order.bizDate ?? '') }} {{ p?.basePrice != null ? m0Text(num(p.basePrice), p.basePriceSource, ' 元/箱') : '基准价未录' }}</p>
       </template>
 
       <div>

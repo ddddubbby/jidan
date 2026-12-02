@@ -144,7 +144,7 @@ async function commitDate(iso: string, close: () => void) {
             <!-- 缺项：直接给能补上的那个按钮，不写“请先…” -->
             <button v-else-if="d.pricing?.issues?.includes('NO_RULE') && !d.pricing?.issues?.includes('NO_BASE_PRICE')" class="fixlink" @click="emit('bindRule')">选择规则</button>
             <button v-else-if="editable" class="fixlink" @click="emit('fixPrice')">录入基准价</button>
-            <span v-else class="tag">缺基准价</span>
+            <span v-else class="tag">无基准价</span>
           </td>
           <td class="r"><b>{{ d.pricing?.amount != null ? d.pricing.amount.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) : '—' }}</b></td>
         </tr>

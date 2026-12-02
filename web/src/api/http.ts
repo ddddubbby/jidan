@@ -36,7 +36,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
   try {
     res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
   } catch {
-    throw new ApiError(0, 'NETWORK', '连不上服务器，请检查网络后重试')
+    throw new ApiError(0, 'NETWORK', '连不上服务器，检查网络后重试')
   }
 
   const text = await res.text()
@@ -49,11 +49,11 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
   if (res.status === 401 && code === 'UNAUTHENTICATED') {
     session.clear()
     // 退回登录页时说明是哪个请求被拒，否则看起来像“点登录没反应”
-    session.notice = `${err.message ?? '登录已失效，请重新登录'}（${method} /api${path} 返回 401）`
+    session.notice = `${err.message ?? '登录已失效'}（${method} /api${path} 返回 401）`
     const here = router.currentRoute.value
     if (here.path !== '/login') await router.replace({ path: '/login', query: { redirect: here.fullPath } })
   }
-  throw new ApiError(res.status, code, err.message ?? '系统出错了，请稍后重试', data as Record<string, unknown>)
+  throw new ApiError(res.status, code, err.message ?? '系统出错，稍后重试', data as Record<string, unknown>)
 }
 
 function safeJson(text: string): unknown {
@@ -71,4 +71,4 @@ export const http = {
 }
 
 /** 给人看的错误文字：ApiError 的 message 本来就是中文 */
-export const errorText = (e: unknown) => (e instanceof Error ? e.message : '系统出错了，请稍后重试')
+export const errorText = (e: unknown) => (e instanceof Error ? e.message : '系统出错，稍后重试')

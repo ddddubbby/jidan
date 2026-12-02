@@ -228,7 +228,7 @@ async function fail(mode: FailMode) {
   </div>
 
   <ConfirmDialog v-model:open="restoreAll" title="全部还原为默认值？" confirm-text="全部还原" tone="dark" @confirm="doRestoreAll">
-    <p class="muted" style="margin: 10px 0 0">{{ changedKeys.length }} 项选项会回到 v7 的默认做法，下一次建单生效</p>
+    <p class="muted" style="margin: 10px 0 0">{{ changedKeys.length }} 项选项会回到默认值，下一次建单生效</p>
   </ConfirmDialog>
 </template>
 

@@ -71,7 +71,7 @@ const nameOk = computed(() => form.value.name.trim() !== '')
 const ownText = computed(() => form.value.ownPrice.trim())
 const ownOk = computed(() => ownText.value === '' || (/^\d{1,6}(\.\d{1,2})?$/.test(ownText.value) && Number(ownText.value) > 0))
 const basePrice = computed(() => (form.value.specId == null ? null : basePrices.value[form.value.specId] ?? null))
-const followText = computed(() => (basePrice.value == null ? '跟随基准价（今日未录）' : `跟随基准价 ${basePrice.value}`))
+const followText = computed(() => (basePrice.value == null ? '跟随基准价，今日未录' : `跟随基准价 ${basePrice.value}`))
 // 所选规格今日已存的单独价：保存时规则改到这个规格，就按它计价
 const storedOwn = (specId: number | null) => (props.rule && specId != null ? props.rule.ownPriceBySpec[specId] ?? null : null)
 function pickSpec(id: number) {
@@ -134,7 +134,7 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
       <label class="field"><span>规则名称</span>
         <input ref="nameInput" v-model="form.name" class="in" :class="{ bad: conflict }" autocomplete="off" maxlength="100" />
       </label>
-      <div v-if="conflict" class="conflict" role="alert" style="margin-top: -8px">已有同名规则「{{ conflict.ruleName }}」，建单时按名称选，换个名称</div>
+      <div v-if="conflict" class="conflict" role="alert" style="margin-top: -8px">已有同名规则「{{ conflict.ruleName }}」</div>
 
       <div class="setrow">
         <button class="switch" role="switch" :aria-checked="form.enabled" aria-label="启用这条规则" @click="form.enabled = !form.enabled"></button>

@@ -195,7 +195,7 @@ async function addBoxes() {
                 v-if="editable && editing !== b.seq"
                 class="btn sm ghost del"
                 :disabled="busy || boxes.length <= 1"
-                :title="boxes.length <= 1 ? '至少留一箱；整张单不要了请作废' : undefined"
+                :title="boxes.length <= 1 ? '至少留一箱；整张单不要就作废' : undefined"
                 :aria-label="`删除第 ${b.seq} 箱`"
                 @click="remove(b.seq!)"
               >删除</button>

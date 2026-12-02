@@ -208,7 +208,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
         <div class="row"><span class="muted">累计净重</span><span class="v"><Num :value="d.pricing?.totalJin" unit="斤" /></span></div>
         <div class="row">
           <span class="muted">均重</span>
-          <span class="v"><Num :value="d.pricing?.avgJin" unit="斤" /> <span class="muted" style="font-weight: 400">（原始 {{ d.pricing?.rawAvgJin?.toFixed(2) }}）</span></span>
+          <span class="v"><Num :value="d.pricing?.avgJin" unit="斤" /> <small class="muted" style="font-weight: 400">原始 {{ d.pricing?.rawAvgJin?.toFixed(2) }}</small></span>
         </div>
         <div class="row"><span class="muted">定价规则</span><span class="v" style="max-width: 190px">{{ d.pricing?.ruleName ?? '—' }}</span></div>
         <div v-if="manualCount" class="row"><span class="muted">手录</span><span class="v"><span class="tag">{{ manualCount }} 箱</span></span></div>
@@ -272,7 +272,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
       </p>
     </ConfirmDialog>
     <ConfirmDialog v-model:open="voidOpen" title="作废这张单？" confirm-text="作废" tone="dark" @confirm="voidGo">
-      <p class="muted" style="margin: 10px 0 0">作废后不能恢复、不能修改，批次号不再复用；单据留在“全部”页签里。</p>
+      <p class="muted" style="margin: 10px 0 0">作废后不能恢复、不能修改，批次号不再复用。</p>
     </ConfirmDialog>
   </template>
 </template>
