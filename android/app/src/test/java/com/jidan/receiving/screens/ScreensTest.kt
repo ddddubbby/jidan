@@ -4,11 +4,13 @@ import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
 import android.widget.EditText
 import android.widget.TextView
+import androidx.lifecycle.ViewModelProvider
 import com.jidan.receiving.DeviceFactory
 import com.jidan.receiving.MainActivity
 import com.jidan.receiving.R
 import com.jidan.receiving.appContainer
 import com.jidan.receiving.device.fake.FakeScale
+import com.jidan.receiving.ui.weigh.ReceivingViewModel
 import java.io.File
 import java.util.Locale
 import okhttp3.mockwebserver.Dispatcher
@@ -224,6 +226,16 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.click("粉蛋360通用收购方案")
             h.waitFor("换上规则的包装箱") { !h.hasText("这条规则没有包装箱") && h.hasText("已下发") }
             h.dismissDialogs()
+        }
+        // FB-14：三位数箱数（28 号）加五位数总重，统计行最长的样子；放不下时“斤”不能单独成行
+        h.step("22-weigh-104boxes") {
+            val vm = ViewModelProvider(act(), ReceivingViewModel.Factory(act().appContainer()))[ReceivingViewModel::class.java]
+            // 大重量放在第 1 箱，最近几箱仍是常见的 46 斤上下
+            vm.addManual(5000.0)
+            vm.seedAdaptBoxes(104)
+            vm.editManual(1, 5000.0 + 10424.7 - vm.ui.value.totalNet.toDouble())
+            h.advance(600)
+            h.waitFor("104 箱、五位数总重") { h.hasText("已称 104 箱 · 10424.7 斤") }
         }
 
         h.finish(OUT_ROOT, allowList())
