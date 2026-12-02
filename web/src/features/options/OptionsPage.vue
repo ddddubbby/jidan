@@ -148,7 +148,7 @@ async function fail(mode: FailMode) {
     <section v-if="meta" class="card setcard" data-testid="chanjet-card">
       <h3>
         好生意
-        <span v-if="isDemo" class="tag warn demo-tag" data-testid="demo-tag">演示模式</span>
+        <span v-if="isDemo" class="tag demo-tag" data-testid="demo-tag">演示模式</span>
         <span v-else class="tag">真实</span>
       </h3>
       <p class="muted" style="margin: 0">
@@ -188,7 +188,7 @@ async function fail(mode: FailMode) {
             <div class="optname">
               <b>{{ o.name }}</b>
               <code class="optkey">{{ o.key }}</code>
-              <span v-if="differs(o)" class="tag warn">已改</span>
+              <span v-if="differs(o)" class="tag">已改</span>
             </div>
             <p class="muted opthint">{{ o.hint }}</p>
             <p class="muted opthint">默认：{{ labelOf(o, o.defaultValue) }}</p>

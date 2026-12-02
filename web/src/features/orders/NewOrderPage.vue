@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
             <div v-if="shownRules.length" class="pick">
               <button v-for="r in shownRules" :key="r.id" @click="pickRule(r.id)">
                 <span><b>{{ r.name }}</b><span class="muted nw-pack">{{ packText(r) }}</span></span>
-                <small v-if="priceOf(r.specId) == null" class="tag warn">无基准价</small>
+                <small v-if="priceOf(r.specId) == null" class="tag">无基准价</small>
               </button>
             </div>
             <div v-else-if="rules.length" class="pick"><button disabled>没有匹配的规则</button></div>
@@ -378,7 +378,7 @@ onBeforeUnmount(() => {
       <template v-else-if="result && noBase">
         <div class="nw-amt" style="color: var(--ink-3)">—</div>
         <div class="nw-fixline">
-          <span class="tag warn">无 {{ dot(date) }} 基准价</span>
+          <span class="tag">无 {{ dot(date) }} 基准价</span>
           <button class="btn sm fix" @click="fixPrice">录入</button>
         </div>
       </template>

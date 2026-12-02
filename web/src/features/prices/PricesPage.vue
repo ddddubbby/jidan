@@ -197,7 +197,7 @@ function backTo() {
               <span v-if="r.refreshed" class="muted waitnote">{{ r.refreshed }}</span>
             </template>
             <template v-else>
-              <span class="tag warn">未录</span>
+              <span class="tag">未录</span>
               <span v-if="waiting[r.name]" class="muted waitnote">{{ waiting[r.name] }} 张待审核在等</span>
             </template>
           </td>

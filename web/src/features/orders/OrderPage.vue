@@ -187,7 +187,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
           <div class="ops">
             <button class="btn sm" @click="ruleOpen = true">定价规则</button>
             <button class="btn sm" @click="boxesOpen = true">
-              逐箱流水 · {{ d.pricing?.boxCount }} 箱<span v-if="manualCount" class="tag warn">手录 {{ manualCount }}</span>
+              逐箱流水 · {{ d.pricing?.boxCount }} 箱<span v-if="manualCount" class="tag">手录 {{ manualCount }}</span>
             </button>
           </div>
         </div>
@@ -204,7 +204,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
         </template>
         <template v-else>
           <div class="amt" style="color: var(--ink-3)">—</div>
-          <div class="fixline"><span class="tag warn">{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
+          <div class="fixline"><span class="tag">{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
         </template>
         <hr />
         <div class="row"><span class="muted">累计净重</span><span class="v"><Num :value="d.pricing?.totalJin" unit="斤" /></span></div>
@@ -213,7 +213,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
           <span class="v"><Num :value="d.pricing?.avgJin" unit="斤" /> <span class="muted" style="font-weight: 400">（原始 {{ d.pricing?.rawAvgJin?.toFixed(2) }}）</span></span>
         </div>
         <div class="row"><span class="muted">定价规则</span><span class="v" style="max-width: 190px">{{ d.pricing?.ruleName ?? '—' }}</span></div>
-        <div v-if="manualCount" class="row"><span class="muted">手录</span><span class="v"><span class="tag warn">{{ manualCount }} 箱</span></span></div>
+        <div v-if="manualCount" class="row"><span class="muted">手录</span><span class="v"><span class="tag">{{ manualCount }} 箱</span></span></div>
 
         <div v-if="status === 'APPROVED' && d.pushError" class="result err">
           <b>回传失败</b><span class="errfull" tabindex="0">{{ d.pushError }}</span>
