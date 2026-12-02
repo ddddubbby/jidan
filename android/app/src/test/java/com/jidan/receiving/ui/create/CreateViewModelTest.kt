@@ -18,6 +18,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -74,6 +75,20 @@ class CreateViewModelTest {
     /** 测试放行前，`PUT /api/base-prices` 的回复压着不发（看保存中的样子）。 */
     @Volatile private var basePriceGate: CountDownLatch? = null
 
+    /** 服务器当日；改它就是服务器过了零点。 */
+    @Volatile private var serverDay: LocalDate = SERVER_DAY
+
+    /** 管理员停用了 360枚/箱 这个规格：bootstrap 的 specs 里没有它，用它的规则照样下发（带着基准价）。 */
+    @Volatile private var spec360Enabled = true
+
+    /** 为 true 时 bootstrap 回 500；[bootstrapDownAfterPut] 为 true 时，基准价一存好就这样。 */
+    @Volatile private var bootstrapDown = false
+    @Volatile private var bootstrapDownAfterPut = false
+
+    /** 不为空时，下一次 bootstrap 按到达那一刻的数据回复，但压到测试放行才发（慢的那一次）。 */
+    private val holdNextBootstrap = AtomicReference<CountDownLatch?>()
+    @Volatile private var heldBootstrapArrived = false
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
@@ -106,13 +121,22 @@ class CreateViewModelTest {
                 basePriceGate?.await(20, TimeUnit.SECONDS)
                 basePriceRefusal?.let { (code, err) -> return MockResponse().setResponseCode(code).setBody(err) }
             }
+            if (key == "GET /api/app/bootstrap" && bootstrapDown) {
+                return MockResponse().setResponseCode(500).setBody("""{"code":"INTERNAL","message":"系统出错了，请稍后重试"}""")
+            }
             val reply = when (key) {
                 "GET /api/app/bootstrap" -> bootstrap()
                 "GET /api/farmers/recent" -> "[]"
-                else -> saveBasePrice(body)
+                else -> saveBasePrice(body).also { if (bootstrapDownAfterPut) bootstrapDown = true }
             }
             contract.checkResponse(method, path, reply)
-            if (path == "/api/app/bootstrap") bootstraps.incrementAndGet()
+            if (key == "GET /api/app/bootstrap") {
+                holdNextBootstrap.getAndSet(null)?.let { gate ->
+                    heldBootstrapArrived = true
+                    gate.await(20, TimeUnit.SECONDS)
+                }
+                bootstraps.incrementAndGet()
+            }
             return MockResponse().setHeader("Content-Type", "application/json").setBody(reply)
         }
     }
@@ -206,14 +230,31 @@ class CreateViewModelTest {
 
     // ---------------------------------------------------------------- FB-1 今日行情
 
-    /** 点“改价”：等弹层里的保存跑完（成功关弹层，失败留着显示原话）。 */
+    /** 点“改价”：等弹层里有了今日行情（可以输入、比较）。 */
+    private suspend fun TestScope.openSheet(vm: CreateViewModel) {
+        vm.editPrice()
+        until("弹层取到今日行情") { vm.ui.value.priceEdit?.market != null }
+    }
+
+    /** 点“保存”：等弹层里的保存跑完（成功关弹层，失败留着显示原话）。 */
     private suspend fun TestScope.save(vm: CreateViewModel, input: String) {
         vm.onPriceInput(input)
         vm.savePrice()
         until("保存跑完") { vm.ui.value.priceEdit?.saving != true }
     }
 
+    /** 给晚到的回复留出落进界面的时间：界面若错收了它，后面的断言就能看到。 */
+    private suspend fun TestScope.settle() {
+        repeat(60) {
+            runCurrent()
+            withContext(Dispatchers.Default) { delay(5) }
+        }
+    }
+
     private fun price(json: String): BigDecimal = JsonParser.parseString(json).asJsonObject.get("price").asBigDecimal
+
+    /** 请求体里 price 的原样字面（后端 `@Digits(fraction = 2)` 按字面数小数位）。 */
+    private fun priceLiteral(json: String): String = Regex(""""price"\s*:\s*([^,}\s]+)""").find(json)!!.groupValues[1]
 
     @Test
     fun marketAppearsOnlyOnceARuleIsPicked() = runTest {
@@ -240,7 +281,7 @@ class CreateViewModelTest {
         comeToForeground(vm)
         vm.pickLiSiInWarehouse2()
 
-        vm.editPrice()
+        openSheet(vm)
         assertEquals("180", vm.ui.value.priceEdit?.input) // 打开时填好今日的基准价
         vm.savePrice()
         assertEquals(PriceInput.Blocked.UNCHANGED, vm.ui.value.priceEdit?.check)
@@ -268,7 +309,7 @@ class CreateViewModelTest {
         val vm = CreateViewModel(Deps())
         comeToForeground(vm)
         vm.pickLiSiInWarehouse2()
-        vm.editPrice()
+        openSheet(vm)
         vm.onPriceInput("185")
         vm.savePrice()
         until("请求到了服务器") { basePricePuts.size == 1 }
@@ -297,7 +338,7 @@ class CreateViewModelTest {
         vm.pickLiSiInWarehouse2()
         assertEquals(Market(SPEC_360, "360枚/箱", SERVER_DAY, null, null), vm.ui.value.market)
 
-        vm.editPrice()
+        openSheet(vm)
         assertEquals("", vm.ui.value.priceEdit?.input)
         vm.savePrice()
         assertEquals(PriceInput.Blocked.EMPTY, vm.ui.value.priceEdit?.check)
@@ -323,7 +364,128 @@ class CreateViewModelTest {
         assertEquals(PriceInput.Blocked.UNCHANGED, priceInput("180.00", 180.0))
         assertEquals(PriceInput.Ok(BigDecimal("185.50")), priceInput("185.50", 180.0))
         assertEquals(PriceInput.Ok(BigDecimal("123456789.99")), priceInput("123456789.99", null))
-        assertEquals(PriceInput.Ok(BigDecimal("180")), priceInput("180", null))
+        // 能存的价一律写成两位小数发出：后端按字面数小数位，185.000 也得是 185.00（问题 1）
+        assertEquals(PriceInput.Ok(BigDecimal("180.00")), priceInput("180", null))
+        assertEquals(PriceInput.Ok(BigDecimal("185.00")), priceInput("185.000", 180.0))
+        assertEquals(PriceInput.Ok(BigDecimal("185.10")), priceInput("185.100", 180.0))
+    }
+
+    // ---------------------------------------------------------------- FB-1 第 2 轮：验证与对抗审查证实的问题
+
+    /** 问题 1：输入 185.000、185.500 判可存，发出去的就得是后端认的两位小数，不能原样带着三位。 */
+    @Test
+    fun trailingZerosGoOutAsTwoDecimalsTheBackendAccepts() = runTest {
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+
+        openSheet(vm)
+        vm.onPriceInput("185.000")
+        assertTrue(vm.ui.value.priceEdit?.check is PriceInput.Ok)
+        save(vm, "185.000")
+        openSheet(vm)
+        save(vm, "185.500")
+
+        assertEquals(listOf("185.00", "185.50"), basePricePuts.map(::priceLiteral))
+        assertNull(vm.ui.value.priceEdit)
+        assertEquals(185.5, vm.ui.value.market?.basePrice)
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /** 问题 2：管理员停用了规格、规则还启用。规格不在 bootstrap 的 specs 里，今日行情照样按服务器给这条规则的价。 */
+    @Test
+    fun ruleOfADisabledSpecShowsItsBasePriceBeforeAndAfterSaving() = runTest {
+        spec360Enabled = false
+        base360 = 120.0
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+        assertEquals(120.0, vm.ui.value.market?.basePrice)
+
+        openSheet(vm)
+        assertEquals("120", vm.ui.value.priceEdit?.input)
+        save(vm, "130")
+
+        assertNull(vm.ui.value.priceEdit)
+        assertEquals(130.0, vm.ui.value.market?.basePrice)
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /** 问题 3：建单页、改价弹层都可能跨过零点开着。发出的日期是发出那一刻的服务器当日，不能把昨天的待审核单重算。 */
+    @Test
+    fun savingAfterMidnightGoesToTheServersNewDay() = runTest {
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+        openSheet(vm)
+
+        serverDay = SERVER_DAY.plusDays(1) // 弹层开着，服务器过了零点
+        save(vm, "185")
+
+        val sent = JsonParser.parseString(basePricePuts.single()).asJsonObject
+        assertEquals(SERVER_DAY.plusDays(1).toString(), sent.get("date").asString)
+        assertNull(vm.ui.value.priceEdit)
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /** 问题 4：建单页停着显示 187，管理员在 Web 改成 190。点“改价”，弹层的现价和“价格没变”都按服务器的 190。 */
+    @Test
+    fun sheetComparesWithTheServersLatestPrice() = runTest {
+        base360 = 187.0
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+
+        base360 = 190.0 // 管理员在 Web 改了今日的价，APP 没回过前台
+        openSheet(vm)
+
+        assertEquals("190", vm.ui.value.priceEdit?.input)
+        vm.onPriceInput("187")
+        assertEquals(PriceInput.Ok(BigDecimal("187.00")), vm.ui.value.priceEdit?.check)
+        vm.onPriceInput("190")
+        assertEquals(PriceInput.Blocked.UNCHANGED, vm.ui.value.priceEdit?.check)
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /** 问题 5：基准价存上了，之后取目录失败。存上了就是存上了：弹层关，建单页显示新价，不报错。 */
+    @Test
+    fun savedPriceStaysSavedWhenTheCatalogCannotBeFetchedAfterwards() = runTest {
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+        openSheet(vm)
+
+        bootstrapDownAfterPut = true
+        save(vm, "185")
+
+        assertEquals(185.0, base360) // 服务器确实存上了
+        assertNull(vm.ui.value.priceEdit)
+        assertEquals(185.0, vm.ui.value.market?.basePrice)
+        assertEquals("", vm.ui.value.error)
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /** 问题 6：回前台那次取目录很慢，磅秤员趁这时改了价。旧目录晚到，不能把刚存的新价盖回去。 */
+    @Test
+    fun slowCatalogFromBeforeTheSaveDoesNotOverwriteTheNewPrice() = runTest {
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+
+        val slow = CountDownLatch(1).also { holdNextBootstrap.set(it) }
+        val n = bootstraps.get()
+        vm.loadCatalog() // 回到前台；这次的回复带着 180，压着
+        until("慢的那次到了服务器") { heldBootstrapArrived }
+        openSheet(vm)
+        save(vm, "185")
+        assertEquals(185.0, vm.ui.value.market?.basePrice)
+
+        slow.countDown()
+        until("慢的那次回来") { bootstraps.get() > n && !vm.ui.value.loading }
+        settle()
+
+        assertEquals(185.0, vm.ui.value.market?.basePrice)
+        assertEquals(emptyList(), contract.violations.toList())
     }
 
     private fun bootstrap(): String {
@@ -334,10 +496,11 @@ class CreateViewModelTest {
                 "tareJin":$box2Jin,"lossJin":0,"coef":0.5,"enabled":true,
                 "basePrice":$base360,"ownPrice":${ownPrices[id]}}"""
         }
+        val specs = if (spec360Enabled) """{"id":$SPEC_360,"name":"360枚/箱","eggCount":360,"stdNetJin":45,"basePrice":$base360}""" else ""
         return """{
-            "date":"$SERVER_DAY",
+            "date":"$serverDay",
             "products":[{"id":21,"name":"粉蛋"}],
-            "specs":[{"id":$SPEC_360,"name":"360枚/箱","eggCount":360,"stdNetJin":45,"basePrice":$base360}],
+            "specs":[$specs],
             "warehouses":[$wh],
             "tares":[{"id":$BOX2_ID,"name":"2号箱","tareJin":$box2Jin}],
             "settings":{"round.mode":"half"},
