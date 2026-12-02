@@ -167,4 +167,29 @@ class SplitBoxesTest {
         val after = SplitBoxes.append(allPrinted(), scaled(4700, 1, 200, 4))
         assertEquals(listOf(true, true, true, true, true, false), after.map { it.printed })
     }
+
+    // ---- 称重时间（FB-13b）----
+
+    /** 单箱 46 在 t=1000 | 3 箱一组在 t=2000 | 单箱 45 在 t=3000。 */
+    private fun timed(): List<Box> = sample().map { it.copy(weighedAt = 1000L * it.group) }
+
+    @Test
+    fun boxesOfOneWeighingShareItsTime() {
+        val boxes = SplitBoxes.split(Jin(13800), 3, Jin(600), "空箱", 1, weighedAt = 1_796_169_665_000)
+        assertEquals(List(3) { 1_796_169_665_000 }, boxes.map { it.weighedAt })
+    }
+
+    @Test
+    fun regroupKeepsTheTimeOfThatWeighing() {
+        // 中间组（t=2000）3 箱改成 2 箱、改成 4 箱，都还是那一次称重
+        assertEquals(listOf(1000L, 2000, 2000, 3000), SplitBoxes.regroup(timed(), 2, 2).map { it.weighedAt })
+        assertEquals(listOf(1000L, 2000, 2000, 2000, 2000, 3000), SplitBoxes.regroup(timed(), 2, 4).map { it.weighedAt })
+    }
+
+    @Test
+    fun deleteGroupKeepsTheTimesOfTheOtherBoxes() {
+        val after = SplitBoxes.deleteGroup(timed(), 3)
+        assertEquals(listOf(1, 2), after.map { it.seq })
+        assertEquals(listOf(1000L, 3000), after.map { it.weighedAt })
+    }
 }
