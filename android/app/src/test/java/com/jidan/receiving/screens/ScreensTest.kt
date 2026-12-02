@@ -104,6 +104,23 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.click("1号仓库")
             h.waitFor("三步齐了") { h.hasText("开始收蛋") }
         }
+        // FB-1：规则下面是今日行情，点“改价”改服务器当日这个规格的基准价；回放的后端还没放开给磅秤员，拒绝的原话照登
+        h.step("06a-create-price-sheet") {
+            h.waitFor("今日行情") { h.hasText("今日行情 180") }
+            h.click("改价")
+            h.waitFor("改价弹层") { h.hasDialogText("基准价（元/箱）") && h.hasDialogText("价格没变") }
+        }
+        h.step("06b-create-price-refused") {
+            val sheet = h.dialogs().last()
+            sheet.findViewById<EditText>(R.id.priceInput).setText("185")
+            h.waitFor("能保存") { sheet.findViewById<TextView>(R.id.priceSave).text.toString() == "保存" }
+            h.clickExact("保存")
+            h.waitFor("拒绝的原话") { h.hasDialogText(REFUSED) }
+        }
+        h.run("关掉改价弹层") {
+            h.click("关闭")
+            h.waitFor("弹层关了") { h.dialogs().isEmpty() }
+        }
 
         // 称重
         h.run("开始收蛋") {
@@ -248,6 +265,9 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             if (key == "POST /api/orders/quote" && request.body.clone().readUtf8().contains("\"boxNetJin\":[]")) {
                 return json("""{"boxCount":0,"totalJin":0,"standardNetJin":45,"basePrice":180,"issues":[]}""")
             }
+            if (key == "PUT /api/base-prices") {
+                return MockResponse().setResponseCode(403).setBody("""{"code":"WRONG_CLIENT","message":"$REFUSED"}""")
+            }
             val res = ScreenFixtures.dispatcher.dispatch(request)
             return when (key) {
                 "GET /api/app/bootstrap" -> json(res.getBody()!!.readUtf8().replace("\"rules\":[", "\"rules\":[$OLD_RULE,"))
@@ -261,6 +281,9 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
 
     companion object {
         const val OLD_RULE_NAME = "粉蛋旧收购方案"
+
+        /** 还没放开基准价给磅秤员的后端回的话（AuthConfig）。 */
+        const val REFUSED = "磅秤员账号不能使用这个功能"
         const val OLD_RULE = """{"id":64,"name":"$OLD_RULE_NAME","kind":"BUY","productId":21,"productName":"粉蛋","specId":31,
             "specName":"360枚/箱","stdNetJin":45,"lossJin":0,"coef":1,"enabled":true}"""
 

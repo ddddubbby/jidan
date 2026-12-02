@@ -1,5 +1,7 @@
 package com.egg.basics;
 
+import com.egg.common.Access;
+import com.egg.common.Access.Who;
 import com.egg.common.CurrentUser;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,8 +21,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 每日市场基准价维护（v7 WEB-04）。 */
+/** 每日市场基准价维护（v7 WEB-04）。磅秤员在 APP 建单页也能看、能改当日的（FB-1）。 */
 @RestController
+@Access(Who.ADMIN_OR_SCALE)
 public class BasePriceController {
 
     public record BasePriceForm(

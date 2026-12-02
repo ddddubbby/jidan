@@ -1,6 +1,7 @@
 package com.jidan.receiving.data
 
 import com.google.gson.Gson
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -79,7 +80,8 @@ class BootstrapCatalogTest {
             {"date": "2026-11-28", "rules": [
               {"id": 1, "name": "粉蛋李四收购定价方案", "kind": "BUY", "productId": 1, "productName": "粉蛋",
                "specId": 2, "specName": "360枚/箱", "stdNetJin": 90.0, "tareBoxId": 2, "tareName": "2号包装箱",
-               "tareJin": 4.0, "lossJin": 0.0, "coef": 0.5, "enabled": true},
+               "tareJin": 4.0, "lossJin": 0.0, "coef": 0.5, "enabled": true,
+               "basePrice": 180.0, "ownPrice": 170.0, "ownPriceBySpec": {"2": 170.0}},
               {"id": 3, "name": "粉蛋360通用收购方案", "kind": "BUY", "productId": 1, "specId": 2,
                "lossJin": -1.0, "coef": 0.4, "enabled": true},
               {"id": 4, "name": "停用的方案", "kind": "BUY", "productId": 1, "specId": 2, "enabled": false}
@@ -89,6 +91,10 @@ class BootstrapCatalogTest {
         assertEquals(listOf("粉蛋李四收购定价方案", "粉蛋360通用收购方案"), c.rules.map { it.name })
         assertEquals(-1.0, c.rules[1].lossJin)
         assertEquals(false, c.oldBackend)
+        // FB-1：今日行情要用规则单独改过的价与服务器当日
+        assertEquals(170.0, c.rules[0].ownPrice)
+        assertNull(c.rules[1].ownPrice)
+        assertEquals(LocalDate.of(2026, 11, 28), c.date)
     }
 
     /** 旧后端不下发 rules：标出来，规则一步提示更新后端，而不是只说“没有规则”。 */

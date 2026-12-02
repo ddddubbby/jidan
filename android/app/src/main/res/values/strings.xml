@@ -27,6 +27,22 @@
     <string name="create_rules_reload">重新获取规则</string>
     <string name="create_rules_loading">正在获取…</string>
     <string name="create_no_base_price">无基准价</string>
+    <!-- FB-1：选好规则后的“今日行情”，点了改服务器当日这个规格的基准价 -->
+    <string name="create_market">今日行情 %1$s&#160;元/箱</string>
+    <string name="create_market_none">今日行情 未录入</string>
+    <string name="create_market_rule">本规则今日单独改为 %1$s&#160;元/箱</string>
+    <string name="create_market_edit">改价</string>
+    <string name="create_market_enter">录入</string>
+    <string name="price_sheet_title">今日行情</string>
+    <string name="price_sheet_label">%1$s · %2$s 基准价（元/箱）</string>
+    <string name="price_sheet_note">保存后，%1$s 的定价规则今日都按这个价</string>
+    <string name="price_sheet_save">保存</string>
+    <string name="price_sheet_saving">正在保存…</string>
+    <string name="price_sheet_need">填写基准价</string>
+    <string name="price_sheet_positive">基准价要大于 0</string>
+    <string name="price_sheet_decimals">最多两位小数</string>
+    <string name="price_sheet_too_large">整数最多 9 位</string>
+    <string name="price_sheet_unchanged">价格没变</string>
     <string name="create_missing">还差 %1$d 步</string>
     <string name="create_start">开始收蛋</string>
     <string name="create_selected">已选</string>

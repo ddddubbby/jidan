@@ -31,7 +31,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 
 /**
- * 规则行情价接口只给管理员（开发规格 5.2）：磅秤员调它，与调 {@code PUT /api/base-prices} 得到同样的 403。
+ * 规则行情价接口只给管理员（开发规格 5.2）：磅秤员调它得到 403。基准价接口 FB-1 起磅秤员也能调（见 ScaleBasePriceTest），
+ * 规则行情价不跟着放开，手机上改规则的行情价是 FB-4 的事。
  * 规则的其余接口仍是管理员与磅秤员都能调（磅秤员在 APP 里改系数与每箱损耗）。走真实的登录拦截器。
  */
 class RulePriceAccessTest {
@@ -73,14 +74,19 @@ class RulePriceAccessTest {
     }
 
     @Test
-    void scaleIsRefusedLikeForBasePrices() throws Exception {
-        MockHttpServletResponse basePrice = put("/api/base-prices", "scale", BASE_PRICE);
+    void scaleIsRefusedARulesPrice() throws Exception {
         MockHttpServletResponse rulePrice = put("/api/rules/1/price", "scale", RULE_PRICE);
 
-        assertThat(basePrice.getStatus()).isEqualTo(403);
         assertThat(rulePrice.getStatus()).isEqualTo(403);
-        assertThat(rulePrice.getContentAsString()).isEqualTo(basePrice.getContentAsString()).contains("WRONG_CLIENT");
+        assertThat(rulePrice.getContentAsString()).contains("WRONG_CLIENT");
         verify(rules, never()).setPrice(anyLong(), any(), any(), any());
+    }
+
+    /** FB-1：同一个磅秤员，改基准价放行，改规则行情价仍被拒。 */
+    @Test
+    void scaleNowSavesABasePrice() throws Exception {
+        assertThat(put("/api/base-prices", "scale", BASE_PRICE).getStatus()).isEqualTo(200);
+        verify(basePrices).save(any(), anyLong(), any(), any());
     }
 
     @Test
