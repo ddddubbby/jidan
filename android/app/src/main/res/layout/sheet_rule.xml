@@ -323,8 +323,10 @@
                             app:cornerRadius="@dimen/radius_control" />
                     </LinearLayout>
 
-                    <!-- 今日行情：这条规则今日的行情价（0.2.2-1.2），空着就跟随同规格的基准价；下面一行写今日基准价 -->
+                    <!-- 今日行情：这条规则今日的行情价（0.2.2-1.2），空着就跟随同规格的基准价；下面一行写今日基准价。
+                         这张单不按今日行情计价（草稿跨了零点）时这两行都不出现 -->
                     <LinearLayout
+                        android:id="@+id/priceRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
@@ -362,6 +364,7 @@
                     </LinearLayout>
 
                     <LinearLayout
+                        android:id="@+id/priceNoteRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="12dp"

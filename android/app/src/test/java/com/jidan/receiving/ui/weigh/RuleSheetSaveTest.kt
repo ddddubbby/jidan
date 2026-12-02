@@ -346,6 +346,7 @@ class RuleSheetSaveTest {
         assertEquals(4.0, shown.boxJin)
         assertEquals(0, BigDecimal("0.5").compareTo(shown.coef))
         assertEquals("", shown.priceText) // 跟随基准价
+        assertTrue(shown.pricedToday) // 批次是服务器今日的：有今日行情这一栏
         assertEquals(180.0, shown.rule?.basePrice)
         assertEquals(181.0, shown.unitPrice)
 
@@ -686,6 +687,7 @@ class RuleSheetSaveTest {
         vm.onConfirmWeighing()
         until("汇总页计价") { vm.summary.value.quote?.unitPrice != null }
         openSheet(vm)
+        assertFalse(vm.ruleSheet.value.pricedToday)
 
         vm.onRulePriceInput("200")
         assertFalse(vm.ruleSheet.value.dirty)
@@ -717,10 +719,12 @@ class RuleSheetSaveTest {
 
         assertFalse(vm.ruleSheet.value.dirty)
         assertNotEquals(181.0, vm.ruleSheet.value.unitPrice)
+        assertEquals(PricePreview.Repricing, vm.ruleSheet.value.preview)
 
         held.countDown()
         // 170 + 0.5 × 2 = 171 元/箱
         until("新价") { vm.ruleSheet.value.unitPrice == 171.0 }
+        assertEquals(PricePreview.Now, vm.ruleSheet.value.preview)
         assertEquals(171.0, vm.summary.value.quote?.unitPrice)
     }
 

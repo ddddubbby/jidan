@@ -20,6 +20,7 @@ import com.jidan.receiving.core.WeighPhase
 import com.jidan.receiving.core.WeighingMachine
 import com.jidan.receiving.core.sum
 import com.jidan.receiving.data.ApiError
+import com.jidan.receiving.data.BatchNo
 import com.jidan.receiving.data.QuoteResult
 import com.jidan.receiving.data.RulePatch
 import com.jidan.receiving.data.RuleViewDto
@@ -125,6 +126,9 @@ sealed interface PricePreview {
 
     /** 改了今日行情：计价预览没有试算行情价的参数，保存后服务器重算 */
     data object AfterSave : PricePreview
+
+    /** 刚存上，服务器按存上的重算的价还没回来 */
+    data object Repricing : PricePreview
 }
 
 /**
@@ -151,6 +155,13 @@ data class RuleSheetState(
     val boxes: BoxList = BoxList.Closed,
     /** 本单收购价，服务器按这张单的收购日期算。 */
     val unitPrice: Double? = null,
+    /** 刚存上、本单收购价在重取：这时没有可显示的价（[unitPrice] 为 null）。 */
+    val repricing: Boolean = false,
+    /**
+     * 这张单按服务器今日的行情计价（批次日期就是服务器当日）：今日行情这一栏才出现。
+     * 草稿跨了零点的单按批次那天计价，改今日行情动不了它的价，却会改了今天用这条规则的别的单。
+     */
+    val pricedToday: Boolean = false,
     val trial: TrialQuote? = null,
     val changing: Boolean = false,
     val candidates: List<RuleCandidate> = emptyList(),
@@ -195,7 +206,7 @@ data class RuleSheetState(
 
     val preview: PricePreview
         get() {
-            val s = save ?: return PricePreview.Now
+            val s = save ?: return if (repricing) PricePreview.Repricing else PricePreview.Now
             if (s.price != null) return PricePreview.AfterSave
             val p = s.patch ?: return PricePreview.Now
             // 只换了包装箱：已称的箱净重不变，本单价也不变
@@ -806,16 +817,19 @@ class ReceivingViewModel(
         }
     }
 
-    /** 选了一个包装箱：记在草稿里，保存才落到规则；选回原来的就是没换。 */
+    /** 选了一个包装箱：记在草稿里，保存才落到规则；选回原来的就是没换。保存中不能换。 */
     fun pickBox(box: TareBoxDto) {
         _ruleSheet.update {
+            if (it.busy) return@update it
             it.copy(draft = it.draft.copy(box = box.takeIf { b -> b.id != it.rule?.tareBoxId }), boxes = BoxList.Closed, error = "")
         }
     }
 
-    /** 今日行情输入框里的字变了；和弹层上该是的字一样就不算改。 */
+    /** 今日行情输入框里的字变了；和弹层上该是的字一样就不算改。这张单不按今日行情计价时没有这一栏。 */
     fun onRulePriceInput(text: String) {
-        _ruleSheet.update { if (it.priceText == text) it else it.copy(draft = it.draft.copy(price = text), error = "") }
+        _ruleSheet.update {
+            if (!it.pricedToday || it.priceText == text) it else it.copy(draft = it.draft.copy(price = text), error = "")
+        }
     }
 
     /** “改回跟随基准价”：清空今日行情。 */
@@ -831,7 +845,9 @@ class ReceivingViewModel(
      * （不带日期，服务器按它的当日），与 Web 规则抽屉同序。每一步存上，弹层就换成服务器回的值、清掉那几项的草稿：
      * 规则没存上就不发价，草稿都留着，弹层写服务器的原话；规则存上、价没存上，写明“规则已保存，今日行情没存上”和原话，
      * 价的草稿留着，再点保存只发价。规则换了包装箱，这一单之后称的箱按新皮重（[useRuleBox]）。
-     * 最后重取本单收购价：取不到只是汇总页报错、弹层不写价，不算没存上。
+     * 服务器回的规则已停用或换了商品规格（编辑途中电脑上改的），这张单就用不了它：弹层同打开时一样只能换一条，
+     * 它的包装箱不下发成本单皮重，今日行情也不再发。保存中包装箱列表收起，各项都不能改。
+     * 最后重取本单收购价，回来前弹层写“重算中”；取不到只是汇总页报错、弹层不写价，不算没存上。
      */
     fun saveRule() {
         val st = _ruleSheet.value
@@ -840,34 +856,44 @@ class ReceivingViewModel(
         if (st.busy || save.price is RulePriceEntry.Bad) return
         val n = sheetOpens
         val sheet = { f: (RuleSheetState) -> RuleSheetState -> if (n == sheetOpens) _ruleSheet.update(f) }
-        sheet { it.copy(busy = true, error = "") }
+        sheet { it.copy(busy = true, error = "", boxes = BoxList.Closed) }
         viewModelScope.launch {
-            save.patch?.let { patch ->
-                val saved = try {
+            val saved = save.patch?.let { patch ->
+                try {
                     container.catalog.updateRule(rule.id, patch)
                 } catch (e: Throwable) {
                     sheet { it.copy(busy = false, error = e.userMessage()) }
                     return@launch
                 }
-                sheet { it.copy(rule = saved, draft = it.draft.copy(box = null, coef = null, loss = null)) }
-                if (saved.tareBoxId != rule.tareBoxId) useRuleBox(saved)
             }
-            var priceError = ""
-            save.price?.let { entry ->
-                try {
-                    val day = container.catalog.setRulePrice(rule.id, (entry as? RulePriceEntry.Own)?.price)
-                    sheet {
-                        it.copy(rule = it.rule?.copy(basePrice = day.basePrice, ownPrice = day.ownPrice), draft = it.draft.copy(price = null))
+            var error = ""
+            if (saved != null && session?.let { saved.fits(it) } != true) {
+                sheet { it.copy(rule = null, draft = RuleDraft(), changing = true) }
+            } else {
+                if (saved != null) {
+                    sheet { it.copy(rule = saved, draft = it.draft.copy(box = null, coef = null, loss = null)) }
+                    if (saved.tareBoxId != rule.tareBoxId) useRuleBox(saved)
+                }
+                save.price?.let { entry ->
+                    try {
+                        val day = container.catalog.setRulePrice(rule.id, (entry as? RulePriceEntry.Own)?.price)
+                        sheet {
+                            it.copy(rule = it.rule?.copy(basePrice = day.basePrice, ownPrice = day.ownPrice), draft = it.draft.copy(price = null))
+                        }
+                    } catch (e: Throwable) {
+                        error = if (save.patch != null) "规则已保存，今日行情没存上：${e.userMessage()}" else e.userMessage()
                     }
-                } catch (e: Throwable) {
-                    priceError = if (save.patch != null) "规则已保存，今日行情没存上：${e.userMessage()}" else e.userMessage()
                 }
             }
-            sheet { it.copy(busy = false, error = priceError) }
+            sheet { it.copy(busy = false, error = error, unitPrice = null, repricing = true) }
             refreshQuote(resetM0Retried = false)
-            sheet { it.copy(unitPrice = _summary.value.quote?.unitPrice) }
+            sheet { it.copy(unitPrice = _summary.value.quote?.unitPrice, repricing = false) }
         }
     }
+
+    /** 这条规则还能用于这张单：同打开弹层时列的一样，启用的、收购的、同商品规格的（`CatalogRepository.buyRules`）。 */
+    private fun RuleViewDto.fits(s: Session): Boolean =
+        enabled && (kind == null || kind.equals("BUY", ignoreCase = true)) && productId == s.product.id && specId == s.spec.id
 
     /**
      * 这一单的规则换了包装箱（FB-4）：之后称的箱按新包装箱的皮重，已称的箱保留当时的皮重和净重（0.2.2-1.1），
@@ -947,6 +973,9 @@ class ReceivingViewModel(
                 refreshQuote(resetM0Retried = false)
             }
             val quote = _summary.value.quote
+            // 服务器当日（不用手机日期）：批次是这一天的单才按今日行情计价；批次号读不出日期时计价预览不带日期，服务器也按当日算
+            val today = container.catalog.catalog().date
+            val day = BatchNo.dateOf(s.batchNo)
             // 只列同商品规格的规则：换了规则也不动已称的箱与标准净含量
             val rules = container.catalog.buyRules(s.product.id, s.spec.id)
             val bound = rules.firstOrNull { it.id == boundId }
@@ -964,6 +993,7 @@ class ReceivingViewModel(
                     rule = bound,
                     boundRuleName = bound?.name ?: quote?.ruleName ?: s.rule?.name,
                     unitPrice = quote?.unitPrice,
+                    pricedToday = today != null && (day == null || day == today.toString()),
                     candidates = priced,
                     // 规则已不在可选的里（停用了或改了规格）：不能改，直接列出可换的
                     changing = boundId != null && (it.changing || bound == null),

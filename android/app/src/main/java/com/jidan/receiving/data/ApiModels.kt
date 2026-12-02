@@ -1,5 +1,9 @@
 package com.jidan.receiving.data
 
+import com.google.gson.TypeAdapter
+import com.google.gson.annotations.JsonAdapter
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.ZoneId
@@ -100,9 +104,21 @@ data class RuleViewDto(
     val ownPrice: Double? = null,
 )
 
+/**
+ * 每斤尾差（换算系数）在线上写成普通十进制：0.0005 写 0.0005，不写 Gson 给 Double 的 5.0E-4。
+ * 后端按字面数小数位校验（最多四位），5.0E-4 读成五位小数拒收。演示版的离线后端按 Double 读这两个字段，类型不变。
+ */
+class PlainDecimal : TypeAdapter<Double>() {
+    override fun write(out: JsonWriter, value: Double) {
+        out.jsonValue(BigDecimal.valueOf(value).stripTrailingZeros().toPlainString())
+    }
+
+    override fun read(reader: JsonReader): Double = reader.nextDouble()
+}
+
 /** 磅秤员改规则：`PUT /api/rules/{id}` 只传改了的包装箱、每斤尾差、每箱损耗，为空的不改。 */
 data class RulePatch(
-    val coef: Double? = null,
+    @field:JsonAdapter(PlainDecimal::class) val coef: Double? = null,
     val lossJin: Double? = null,
     val tareBoxId: Long? = null,
 )
@@ -183,7 +199,7 @@ data class QuoteRequest(
     val ruleId: Long,
     val date: String? = null,
     val boxNetJin: List<Double> = emptyList(),
-    val trialCoef: Double? = null,
+    @field:JsonAdapter(PlainDecimal::class) val trialCoef: Double? = null,
     val trialLossJin: Double? = null,
 )
 

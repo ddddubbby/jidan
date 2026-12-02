@@ -91,6 +91,10 @@ class RuleSheetStateTest {
         assertEquals(PricePreview.AfterSave, coef06.edit { it.copy(price = "170") }.preview)
         // 只换包装箱：已称的箱净重不变，本单价不变
         assertEquals(PricePreview.Now, open.edit { it.copy(box = box1) }.preview)
+        // 刚存上、新价没回来：重算中；这时又改了尾差，照常试算
+        val repricing = open.copy(unitPrice = null, repricing = true)
+        assertEquals(PricePreview.Repricing, repricing.preview)
+        assertEquals(PricePreview.Trial(null), repricing.edit { it.copy(coef = BigDecimal("0.6")) }.preview)
     }
 
     @Test

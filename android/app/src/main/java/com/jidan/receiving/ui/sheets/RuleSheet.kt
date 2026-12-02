@@ -199,6 +199,8 @@ class RuleSheet : JidanSheet() {
         b.lossMinus.isEnabled = idle
         b.lossPlus.isEnabled = idle
 
+        b.priceRow.isVisible = state.pricedToday
+        b.priceNoteRow.isVisible = state.pricedToday
         val text = state.priceText
         syncingPrice = true
         if (b.priceInput.text?.toString() != text) {
@@ -218,7 +220,10 @@ class RuleSheet : JidanSheet() {
         b.priceFollow.isEnabled = idle
     }
 
-    /** 本单收购价：改了尾差或损耗时“旧价（划掉）→ 试算价”，改了今日行情时“旧价（划掉）→ 保存后重算”。 */
+    /**
+     * 本单收购价：改了尾差或损耗时“旧价（划掉）→ 试算价”，改了今日行情时“旧价（划掉）→ 保存后重算”；
+     * 刚存上、新价还没回来时写“重算中”。
+     */
     private fun renderPreview(b: SheetRuleBinding, state: RuleSheetState) {
         val before = state.unitPrice?.let(::formatNum)
         val text: CharSequence? = when (val p = state.preview) {
@@ -228,6 +233,7 @@ class RuleSheet : JidanSheet() {
                 p.quote?.let { NumText.row(requireContext(), formatNum(it.unitPrice), "元/箱") } ?: "…",
             )
             PricePreview.AfterSave -> previewText(before, quiet(getString(R.string.rule_sheet_after_save)))
+            PricePreview.Repricing -> quiet(getString(R.string.rule_sheet_repricing))
         }
         b.previewRow.isVisible = text != null
         if (text != null) b.previewPrice.text = text
@@ -252,7 +258,7 @@ class RuleSheet : JidanSheet() {
         return out.append(after)
     }
 
-    /** 不是价的一句话（“保存后重算”）：17 号常规字重、灰，不跟数字一样粗。 */
+    /** 不是价的一句话（“保存后重算”“重算中”）：17 号常规字重、灰，不跟数字一样粗。 */
     private fun quiet(text: String): CharSequence = SpannableStringBuilder(text).also {
         val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         it.setSpan(AbsoluteSizeSpan(17, true), 0, it.length, flags)

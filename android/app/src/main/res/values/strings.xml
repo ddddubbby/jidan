@@ -145,6 +145,7 @@
     <string name="rule_sheet_price_need">填写今日行情</string>
     <string name="rule_sheet_price_positive">行情价要大于 0</string>
     <string name="rule_sheet_after_save">保存后重算</string>
+    <string name="rule_sheet_repricing">重算中</string>
     <string name="weigh_cancel_reweigh">取消</string>
     <string name="weigh_phase_locked">未设皮重</string>
     <string name="weigh_phase_unstable">读数未稳定</string>
