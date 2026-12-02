@@ -63,7 +63,7 @@ function logout() {
 .brand b { font-size: 19px; letter-spacing: 0.04em; }
 .brand small { display: block; font-size: 13px; color: var(--ink-2); letter-spacing: 0; }
 .nav { display: grid; gap: 2px; }
-.nav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 15px; color: var(--ink-2); }
+.nav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 15px; color: var(--ink-2); }
 .nav button:hover { background: var(--sunken); color: var(--ink); }
 .nav button[aria-current="page"] { background: var(--ink); color: #fff; }
 .nav .grp { margin: 14px 12px 4px; font-size: 13px; color: var(--ink-3); }

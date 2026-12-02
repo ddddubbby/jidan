@@ -202,5 +202,5 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
 /* 规则抽屉（原型“规则抽屉”一段） */
 .formgrid { display: grid; gap: 16px; }
 .setrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.conflict { padding: 10px 12px; border-radius: 10px; background: var(--err-bg); color: var(--err-ink); font-size: 13px; font-weight: 600; }
+.conflict { padding: 10px 12px; border-radius: 8px; background: var(--err-bg); color: var(--err-ink); font-size: 13px; font-weight: 600; }
 </style>

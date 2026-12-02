@@ -232,7 +232,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 .rl-pick button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; }
 .rl-pick button:last-child { border-bottom: 0; }
 .rl-pick button:hover:not(:disabled) { background: var(--sunken); }
-.preview { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border-radius: 10px; background: var(--sunken); font-variant-numeric: tabular-nums; }
+.preview { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border-radius: 8px; background: var(--sunken); font-variant-numeric: tabular-nums; }
 .preview b { font-size: 19px; }
 .preview s { color: var(--ink-3); }
 .lbl2 { font-size: 13px; font-weight: 600; color: var(--ink-2); }

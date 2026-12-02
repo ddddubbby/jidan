@@ -309,7 +309,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
   .side-panel > .k, .side-panel > .amt, .side-panel > .calc, .side-panel > .was, .side-panel > .fixline { grid-column: 1; }
   .side-panel > .row, .side-panel > .result { grid-column: 2; }
   /* 单列时卡片在最上面，主按钮贴在视口底边，长报错把它顶下去时也够得着 */
-  .side-panel > .act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: sticky; bottom: 0; z-index: 2; margin: 14px -20px -20px; padding: 12px 20px; border-radius: 0 0 16px 16px; background: var(--surface); box-shadow: 0 -8px 12px -8px rgba(0,0,0,.12); }
+  .side-panel > .act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: sticky; bottom: 0; z-index: 2; margin: 14px -20px -20px; padding: 12px 20px; border-radius: 0 0 12px 12px; background: var(--surface); box-shadow: 0 -8px 12px -8px rgba(0,0,0,.12); }
   .side-panel > .act .btn { width: auto; }
   .side-panel > .act .btn.lg { flex: 1 1 220px; }
 }
