@@ -305,6 +305,9 @@ class ReceivingViewModel(
 
     private val locked: Boolean get() = confirmed || submitted
 
+    /** 上一句语音报的称重框状态（[speech]）。记在这里而不是称重页：转屏、改字号重建页面时不重说。 */
+    private var said: WeighPhase? = null
+
     private val host = object : WeighHost {
         override suspend fun loadBootstrap(): BootstrapSnapshot {
             val b = container.fetchBootstrap()
@@ -414,6 +417,10 @@ class ReceivingViewModel(
     }
 
     fun hasBoxes(): Boolean = (session?.boxes?.isNotEmpty() == true)
+
+    /** 称重页画 [state] 时要说的话，同一状态只给一次（FB-11）；不说是 null。 */
+    fun takeSpeech(state: WeighUiState): String? =
+        speech(said, state.phase, state.boxes, state.eventText)?.also { said = state.phase }
 
     fun editManual(seq: Int, netJin: Double) {
         if (locked || !manualEntryOn(container.options.value)) return
@@ -576,6 +583,7 @@ class ReceivingViewModel(
         ctl.reset()
         confirmed = false
         submitted = false
+        said = null
         if (!keepOrderDraft) container.orderDraft.clear()
         _ui.value = WeighUiState()
         _summary.value = SummaryUiState()

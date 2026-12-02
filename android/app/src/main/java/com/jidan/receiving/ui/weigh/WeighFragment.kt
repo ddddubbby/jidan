@@ -62,7 +62,7 @@ import com.jidan.receiving.ui.widgets.tintDot
 import kotlinx.coroutines.launch
 
 /**
- * 称重框此刻要说的话（FB-11），不说是 null。[said] 是上一句报的状态，还没说过是 null。
+ * 称重框此刻要说的话（FB-11），不说是 null。[said] 是上一句报的状态，还没说过是 null（记在 [ReceivingViewModel]）。
  * 转为“已记录”时说第几箱（重称的说“第 N 箱已重称”）；记完的箱拿下、秤面稳定清空时说“空秤”。
  * 同一状态只说一次：箱子碰一下读数未稳定又回到原状态，不再说；开单时秤本来就空，不说。
  */
@@ -90,9 +90,6 @@ class WeighFragment : Fragment() {
 
     /** 上一次画的称重框状态：刚转为负零点时报警（[alarms]）。 */
     private var shownPhase: WeighPhase? = null
-
-    /** 上一句语音报的称重框状态（[speech]）。 */
-    private var said: WeighPhase? = null
 
     /** 第一次要说话时才建，页面销毁时释放。 */
     private var voice: Voice? = null
@@ -283,8 +280,7 @@ class WeighFragment : Fragment() {
         }
         if (alarms(shownPhase, state.phase)) Feedback.warn(ctx)
         shownPhase = state.phase
-        speech(said, state.phase, state.boxes, state.eventText)?.let { text ->
-            said = state.phase
+        vm.takeSpeech(state)?.let { text ->
             if (state.voice) (voice ?: Voice(ctx).also { voice = it }).say(text)
         }
         b.weight.text = NumText.weight(ctx, state.displayNet?.format1() ?: "0.0", "斤")
