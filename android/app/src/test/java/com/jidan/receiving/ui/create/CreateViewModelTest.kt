@@ -122,6 +122,7 @@ class CreateViewModelTest {
                 basePriceRefusal?.let { (code, err) -> return MockResponse().setResponseCode(code).setBody(err) }
             }
             if (key == "GET /api/app/bootstrap" && bootstrapDown) {
+                holdIfAsked()
                 return MockResponse().setResponseCode(500).setBody("""{"code":"INTERNAL","message":"系统出错了，请稍后重试"}""")
             }
             val reply = when (key) {
@@ -131,13 +132,18 @@ class CreateViewModelTest {
             }
             contract.checkResponse(method, path, reply)
             if (key == "GET /api/app/bootstrap") {
-                holdNextBootstrap.getAndSet(null)?.let { gate ->
-                    heldBootstrapArrived = true
-                    gate.await(20, TimeUnit.SECONDS)
-                }
+                holdIfAsked()
                 bootstraps.incrementAndGet()
             }
             return MockResponse().setHeader("Content-Type", "application/json").setBody(reply)
+        }
+
+        /** 设了 [holdNextBootstrap]：这次 bootstrap 的回复（成功或出错都按到达那一刻定）压到测试放行才发。 */
+        private fun holdIfAsked() {
+            holdNextBootstrap.getAndSet(null)?.let { gate ->
+                heldBootstrapArrived = true
+                gate.await(20, TimeUnit.SECONDS)
+            }
         }
     }
 
@@ -411,20 +417,93 @@ class CreateViewModelTest {
         assertEquals(emptyList(), contract.violations.toList())
     }
 
-    /** 问题 3：建单页、改价弹层都可能跨过零点开着。发出的日期是发出那一刻的服务器当日，不能把昨天的待审核单重算。 */
+    /**
+     * 第 2 轮问题 3、第 3 轮问题 1：弹层跨过零点开着。点保存时先换成新的一天给人看（日期、现价、按钮都按新的一天），
+     * 这次不发；再点一次才存，发出的日期就是弹层上写的那天，不会把昨天的待审核单重算。
+     */
     @Test
-    fun savingAfterMidnightGoesToTheServersNewDay() = runTest {
+    fun sheetLeftOpenPastMidnightShowsTheNewDayBeforeSaving() = runTest {
         val vm = CreateViewModel(Deps())
         comeToForeground(vm)
         vm.pickLiSiInWarehouse2()
         openSheet(vm)
+        assertEquals("180", vm.ui.value.priceEdit?.input)
 
-        serverDay = SERVER_DAY.plusDays(1) // 弹层开着，服务器过了零点
+        serverDay = SERVER_DAY.plusDays(1) // 弹层开着，服务器过了零点；新的一天还没录价
+        base360 = null
         save(vm, "185")
 
+        assertEquals(emptyList(), basePricePuts.toList()) // 弹层上写的还是昨天：不发
+        val edit = vm.ui.value.priceEdit
+        assertEquals(SERVER_DAY.plusDays(1), edit?.market?.date)
+        assertNull(edit?.market?.basePrice)
+        assertEquals("185", edit?.input) // 输入的字留着
+        vm.onPriceInput("180")
+        assertEquals(PriceInput.Ok(BigDecimal("180.00")), vm.ui.value.priceEdit?.check) // 按新的一天比：没录，180 可存
+
+        val shown = vm.ui.value.priceEdit?.market?.date
+        save(vm, "180")
+
         val sent = JsonParser.parseString(basePricePuts.single()).asJsonObject
+        assertEquals(shown.toString(), sent.get("date").asString)
         assertEquals(SERVER_DAY.plusDays(1).toString(), sent.get("date").asString)
         assertNull(vm.ui.value.priceEdit)
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /** 第 3 轮问题 2：弹层没取到今日行情时，管理员在 Web 停用了所选规则。回到前台规则没了，弹层跟着关，不留点了没反应的“重试”。 */
+    @Test
+    fun sheetClosesWhenItsRuleIsGoneFromTheCatalog() = runTest {
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+
+        bootstrapDown = true // 断网
+        vm.editPrice()
+        until("没取到") { vm.ui.value.priceEdit?.loading == false }
+        assertNull(vm.ui.value.priceEdit?.check) // 按钮是“重试，取今日行情”
+
+        rules = rules - LI_SI_RULE // 管理员在 Web 停用了这条规则
+        bootstrapDown = false // 网络恢复
+        comeToForeground(vm)
+
+        assertNull(vm.ui.value.ruleId)
+        assertNull(vm.ui.value.market)
+        assertNull(vm.ui.value.priceEdit)
+        assertEquals(emptyList(), basePricePuts.toList())
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /** 第 3 轮问题 3：第一次打开取得很慢，关掉再开。第一次的结果晚到，只算第一次的，不落到新开的弹层上。 */
+    @Test
+    fun slowFetchOfAClosedSheetDoesNotLandOnTheNextOne() = runTest {
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+
+        bootstrapDown = true // 第一次打开：取得很慢，最后出错
+        val first = CountDownLatch(1).also { holdNextBootstrap.set(it) }
+        vm.editPrice()
+        until("第一次的请求到了服务器") { heldBootstrapArrived }
+        vm.closePriceEdit()
+
+        bootstrapDown = false // 再打开：这次能取到，也压着
+        heldBootstrapArrived = false
+        val second = CountDownLatch(1).also { holdNextBootstrap.set(it) }
+        vm.editPrice()
+        until("第二次的请求到了服务器") { heldBootstrapArrived }
+
+        first.countDown() // 第一次的出错先回来
+        settle()
+        assertEquals(true, vm.ui.value.priceEdit?.loading) // 新开的弹层还在等自己的
+        assertEquals("", vm.ui.value.priceEdit?.error)
+
+        second.countDown()
+        until("第二次取到") { vm.ui.value.priceEdit?.market != null }
+        val edit = vm.ui.value.priceEdit
+        assertEquals("", edit?.error)
+        assertEquals("180", edit?.input)
+        assertEquals(PriceInput.Blocked.UNCHANGED, edit?.check)
         assertEquals(emptyList(), contract.violations.toList())
     }
 
