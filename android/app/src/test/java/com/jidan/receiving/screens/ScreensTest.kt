@@ -220,6 +220,27 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.clickId(R.id.factRule)
             h.waitFor("规则弹层读完") { h.hasDialogText("尾差") }
         }
+        // FB-4：规则弹层里改这条规则的包装箱、每斤尾差、今日行情。点“换”列出启用的包装箱，现在用的那个绿底
+        h.step("17a-rule-sheet-boxes") {
+            h.clickExact("换")
+            h.waitFor("列出包装箱") { h.hasDialogText("3号包装箱") && h.hasDialogText("收起") }
+        }
+        // 换了包装箱、尾差加一步、今日行情填 170：计价预览试算不了行情价，本单价写“保存后重算”
+        h.step("17b-rule-sheet-edited") {
+            h.clickExact("1号包装箱")
+            h.clickExact("+")
+            h.dialogs().last().findViewById<EditText>(R.id.priceInput).setText("170")
+            h.waitFor("三项都改了") { h.hasDialogText("保存后重算") && h.hasDialogText("改回跟随基准价") }
+        }
+        // 今日行情填得存不了：保存按钮写明缺什么
+        h.step("17c-rule-sheet-blocked") {
+            h.dialogs().last().findViewById<EditText>(R.id.priceInput).setText("170.555")
+            h.waitFor("按钮写明") { h.hasDialogText("最多两位小数") }
+        }
+        h.run("还原") {
+            h.clickExact("还原")
+            h.waitFor("改动丢掉") { !h.hasDialogText("保存后重算") && h.hasDialogText("更换规则") }
+        }
         h.step("18-done") {
             h.dismissDialogs()
             h.click("提交单据")

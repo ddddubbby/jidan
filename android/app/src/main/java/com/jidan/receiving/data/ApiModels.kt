@@ -100,10 +100,35 @@ data class RuleViewDto(
     val ownPrice: Double? = null,
 )
 
-/** 磅秤员改规则：`PUT /api/rules/{id}` 只传每斤尾差与每箱损耗，为空的不改。 */
+/** 磅秤员改规则：`PUT /api/rules/{id}` 只传改了的包装箱、每斤尾差、每箱损耗，为空的不改。 */
 data class RulePatch(
     val coef: Double? = null,
     val lossJin: Double? = null,
+    val tareBoxId: Long? = null,
+)
+
+/**
+ * `PUT /api/rules/{id}/price`：单独改规则今日的行情价（0.2.2-1.2、FB-4）。不带日期，后端按服务器当日，
+ * 不用手机日期。[price] 为 null 时 Gson 不写这个键，改回跟随同规格的基准价；有价时写成两位小数（后端按字面数小数位）。
+ */
+data class RulePriceRequest(
+    val price: BigDecimal?,
+)
+
+/** `PUT /api/rules/{id}/price` 的回复（后端 `RuleService.RuleDayPrice`）：存下的那一天、那天的基准价与单独改的价（跟随时为 null）。 */
+data class RuleDayPriceDto(
+    val ruleId: Long,
+    val date: String? = null,
+    val basePrice: Double? = null,
+    val ownPrice: Double? = null,
+)
+
+/** `GET /api/tares` 的一个包装箱（含停用的；FB-4 规则弹层只列启用的）。 */
+data class TareBoxDto(
+    val id: Long,
+    val name: String,
+    val tareJin: Double,
+    val enabled: Boolean = true,
 )
 
 /** 商品、仓库（bootstrap 的 products、warehouses）。 */
