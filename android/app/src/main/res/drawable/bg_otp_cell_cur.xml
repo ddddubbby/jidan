@@ -5,7 +5,7 @@
         <shape android:shape="rectangle">
             <solid android:color="@color/surface" />
             <stroke android:width="@dimen/stroke_panel" android:color="@color/accent" />
-            <corners android:radius="@dimen/radius_button" />
+            <corners android:radius="@dimen/radius_small" />
         </shape>
     </item>
     <item
@@ -15,7 +15,7 @@
         android:top="2dp">
         <shape android:shape="rectangle">
             <stroke android:width="3dp" android:color="@color/glow" />
-            <corners android:radius="12dp" />
+            <corners android:radius="@dimen/radius_small" />
         </shape>
     </item>
 </layer-list>

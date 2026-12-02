@@ -144,7 +144,7 @@
 
     <!-- ============ 二、按钮 ============
          Material 默认的字距（0.09em）与全大写对中文是错的：在 TextAppearance 里统一关掉（主题 textAppearanceButton）。
-         原型 .btn：高 56、圆角 14、17 / 600；Small 44、15；Large（页脚主操作）60、18、圆角 16。
+         原型 .btn：高 56、17 / 600；Small 44、15；Large（页脚主操作）60、18。圆角：56、60 用大档 16，44 及以下用小档 8。
          不可用：灰底灰字（#e3e6e1 / ink-3），不留描边。 -->
     <style name="TextAppearance.Jidan.Button" parent="TextAppearance.MaterialComponents.Button">
         <item name="android:textSize">@dimen/text_17</item>
@@ -172,17 +172,18 @@
         <item name="android:stateListAnimator">@null</item>
         <item name="backgroundTint">@color/btn_bg_primary</item>
         <item name="rippleColor">@color/ripple</item>
-        <item name="cornerRadius">@dimen/radius_button</item>
+        <item name="cornerRadius">@dimen/radius_large</item>
         <item name="strokeWidth">0dp</item>
     </style>
     <style name="Widget.Jidan.Button.Small">
         <item name="android:minHeight">@dimen/button_small_height</item>
         <item name="android:textSize">@dimen/text_15</item>
+        <item name="cornerRadius">@dimen/radius_small</item>
     </style>
     <style name="Widget.Jidan.Button.Large">
         <item name="android:minHeight">@dimen/button_large_height</item>
         <item name="android:textSize">@dimen/text_18</item>
-        <item name="cornerRadius">@dimen/radius_button_large</item>
+        <item name="cornerRadius">@dimen/radius_large</item>
     </style>
     <!-- 页脚主操作（建单“还差 N 步 / 开始收蛋”、登录）：activated = 还差一步，白底绿边绿字（原型 .btn.todo），仍可点，点了直达缺的那步；否则绿底白字 -->
     <style name="Widget.Jidan.Button.Action" parent="Widget.Jidan.Button.Large">
@@ -216,16 +217,17 @@
         <item name="strokeColor">@color/btn_stroke_outlined</item>
         <item name="strokeWidth">@dimen/stroke_control</item>
         <item name="rippleColor">@color/ripple</item>
-        <item name="cornerRadius">@dimen/radius_button</item>
+        <item name="cornerRadius">@dimen/radius_large</item>
     </style>
     <style name="Widget.Jidan.Button.Outlined.Small">
         <item name="android:minHeight">@dimen/button_small_height</item>
         <item name="android:textSize">@dimen/text_15</item>
+        <item name="cornerRadius">@dimen/radius_small</item>
     </style>
     <style name="Widget.Jidan.Button.Outlined.Large">
         <item name="android:minHeight">@dimen/button_large_height</item>
         <item name="android:textSize">@dimen/text_18</item>
-        <item name="cornerRadius">@dimen/radius_button_large</item>
+        <item name="cornerRadius">@dimen/radius_large</item>
     </style>
     <!-- 选项按钮（原型 .seg button）：白底、边线色描边，选中墨底白字；用在建单的商品、规格 -->
     <style name="Widget.Jidan.Button.Outlined.Choice">
@@ -255,7 +257,7 @@
         <item name="android:textAllCaps">false</item>
         <item name="backgroundTint">@color/btn_bg_text</item>
         <item name="rippleColor">@color/ripple</item>
-        <item name="cornerRadius">@dimen/radius_control</item>
+        <item name="cornerRadius">@dimen/radius_small</item>
     </style>
     <style name="Widget.Jidan.Button.Text.Accent">
         <item name="android:textColor">@color/btn_text_accent</item>
@@ -265,13 +267,13 @@
     </style>
 
     <!-- ============ 三、面 ============ -->
-    <!-- 卡片：白底、线色描边、14 圆角（原型 .card） -->
+    <!-- 卡片：白底、线色描边、16 圆角（原型 .card） -->
     <style name="Surface.Card" parent="">
         <item name="android:background">@drawable/bg_card</item>
         <item name="android:paddingHorizontal">@dimen/card_padding_h</item>
         <item name="android:paddingVertical">6dp</item>
     </style>
-    <!-- 凹陷面板：浅灰底、线色描边、16 圆角（原型 .money-card / .scale） -->
+    <!-- 凹陷面板：浅灰底、16 圆角，不描边（原型 .money-card） -->
     <style name="Surface.Panel" parent="">
         <item name="android:background">@drawable/bg_panel</item>
         <item name="android:padding">@dimen/panel_padding</item>
@@ -307,7 +309,7 @@
         <item name="android:textColor">@color/ink_2</item>
     </style>
 
-    <!-- 输入框（原型 .input / .lfield input）：高 56、边线色 1.5dp、12 圆角，焦点强调色，activated 红边 -->
+    <!-- 输入框（原型 .input / .lfield input）：高 56、边线色 1.5dp、8 圆角，焦点强调色，activated 红边 -->
     <style name="Input" parent="">
         <item name="android:background">@drawable/bg_input</item>
         <item name="android:minHeight">@dimen/input_large_height</item>
@@ -319,7 +321,7 @@
         <item name="android:importantForAutofill">no</item>
     </style>
 
-    <!-- 提示条（原型 .note）：14 号字、10 圆角；Warn 黄、Err 红 -->
+    <!-- 提示条（原型 .note）：14 号字、8 圆角；Warn 黄、Err 红 -->
     <style name="Note" parent="Text.Note">
         <item name="android:paddingHorizontal">12dp</item>
         <item name="android:paddingVertical">10dp</item>

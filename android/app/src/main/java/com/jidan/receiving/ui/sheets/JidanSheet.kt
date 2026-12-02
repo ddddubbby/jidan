@@ -8,7 +8,7 @@ import com.jidan.receiving.R
 import com.jidan.receiving.databinding.ViewSheetHeadBinding
 
 /**
- * 称重页打开的底部弹层的共同底座（原型 .sheet）：白底、顶上 20 圆角、遮罩 45%，一打开就展开到内容高度，
+ * 称重页打开的底部弹层的共同底座（原型 .sheet）：白底、顶上 16 圆角、遮罩 45%，一打开就展开到内容高度，
  * 最高占屏幕 82%，更高的内容在弹层内部滚动，不撑破（v7 4.4-6）。把手与标题栏用 `view_sheet_head`。
  */
 abstract class JidanSheet : BottomSheetDialogFragment() {

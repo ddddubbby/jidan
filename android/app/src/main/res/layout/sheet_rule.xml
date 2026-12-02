@@ -246,7 +246,7 @@
                             android:padding="0dp"
                             android:text="−"
                             android:textSize="24sp"
-                            app:cornerRadius="@dimen/radius_control" />
+                            app:cornerRadius="@dimen/radius_small" />
 
                         <TextView
                             android:id="@+id/coefValue"
@@ -267,7 +267,7 @@
                             android:padding="0dp"
                             android:text="+"
                             android:textSize="24sp"
-                            app:cornerRadius="@dimen/radius_control" />
+                            app:cornerRadius="@dimen/radius_small" />
                     </LinearLayout>
 
                     <!-- 每箱损耗：− 0 斤 +，正数加、负数减，打包在规则里（附录 E R-1 行） -->
@@ -299,7 +299,7 @@
                             android:padding="0dp"
                             android:text="−"
                             android:textSize="24sp"
-                            app:cornerRadius="@dimen/radius_control" />
+                            app:cornerRadius="@dimen/radius_small" />
 
                         <TextView
                             android:id="@+id/lossValue"
@@ -320,7 +320,7 @@
                             android:padding="0dp"
                             android:text="+"
                             android:textSize="24sp"
-                            app:cornerRadius="@dimen/radius_control" />
+                            app:cornerRadius="@dimen/radius_small" />
                     </LinearLayout>
 
                     <!-- 今日行情：这条规则今日的行情价（0.2.2-1.2），空着就跟随同规格的基准价；下面一行写今日基准价。

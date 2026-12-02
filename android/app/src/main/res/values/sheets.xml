@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  底部弹层（F4-5，原型 .sheet）：白底、顶上 20 圆角、遮罩 45%；把手与标题栏在 layout/view_sheet_head.xml。
+  底部弹层（F4-5，原型 .sheet）：白底、顶上 16 圆角、遮罩 45%；把手与标题栏在 layout/view_sheet_head.xml。
   称重页打开的流水、单箱、设备、放弃提示都用它（ui/sheets/JidanSheet.kt）。
 -->
 <resources>
@@ -14,8 +14,8 @@
     </style>
     <style name="ShapeAppearanceOverlay.Jidan.Sheet" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">@dimen/radius_sheet</item>
-        <item name="cornerSizeTopRight">@dimen/radius_sheet</item>
+        <item name="cornerSizeTopLeft">@dimen/radius_large</item>
+        <item name="cornerSizeTopRight">@dimen/radius_large</item>
         <item name="cornerSizeBottomLeft">0dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
