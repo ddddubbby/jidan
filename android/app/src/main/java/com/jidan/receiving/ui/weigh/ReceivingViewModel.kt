@@ -199,6 +199,8 @@ data class WeighUiState(
     val locked: Boolean = false,
     /** 选项 `weigh.manual-entry`（on 才允许手工录入净重）。 */
     val manualEntry: Boolean = true,
+    /** 选项 `feedback.voice`（FB-11，off 时不说“第 N 箱已记录”“空秤”）。 */
+    val voice: Boolean = true,
 ) {
     /** 单箱弹层的“手工录入”入口：选项允许才出现（单箱弹层本身只在未锁定时能打开）。 */
     val canManualEdit: Boolean get() = manualEntry && !locked
@@ -954,6 +956,7 @@ class ReceivingViewModel(
                 printPerBox = printQueue.timingPerBox(),
                 locked = locked,
                 manualEntry = manualEntryOn(container.options.value),
+                voice = container.options.value.get("feedback.voice") != "off",
             )
         }
         if (confirmed) {

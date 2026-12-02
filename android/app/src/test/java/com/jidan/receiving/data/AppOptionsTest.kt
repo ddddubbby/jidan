@@ -21,6 +21,7 @@ class AppOptionsTest {
         assertEquals("on", o.get("weigh.manual-entry"))
         assertEquals("on", o.get("print.enabled"))
         assertEquals("block", o.get("submit.without-price"))
+        assertEquals("on", o.get("feedback.voice"))
         assertEquals("half", o.get("round.mode"))
         assertEquals("per-box", o.get("print.timing"))
         assertEquals("NO_INVOICE", o.get("invoice.type"))
@@ -53,6 +54,12 @@ class AppOptionsTest {
     fun negativeZeroCheckCanBeTurnedOffFromBootstrap() {
         val boot = BootstrapResponse(options = mapOf("scale.negative-zero-check" to "off"))
         assertFalse(AppOptions.from(boot.allValues()).weighOptions().negativeZeroCheck)
+    }
+
+    @Test
+    fun voiceCanBeTurnedOffFromBootstrap() {
+        val boot = BootstrapResponse(options = mapOf("feedback.voice" to "off"))
+        assertEquals("off", AppOptions.from(boot.allValues()).get("feedback.voice"))
     }
 
     @Test
