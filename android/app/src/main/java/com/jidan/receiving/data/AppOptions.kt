@@ -22,6 +22,7 @@ data class AppOptions(
             "scale.stable-by" to "sdk",
             "scale.stable-window-ms" to "800",
             "scale.stable-tolerance-jin" to "0.1",
+            "scale.negative-zero-check" to "on",
             "weigh.empty-below-jin" to "10",
             "weigh.merge-tolerance-pct" to "10",
             "weigh.merge-max-k" to "8",
@@ -34,6 +35,7 @@ data class AppOptions(
             "weigh.manual-entry" to "on",
             "print.enabled" to "on",
             "submit.without-price" to "block",
+            "feedback.voice" to "on",
             // 业务设置（SETTING）：bootstrap 会下发；APP 读均重取整、打印与标签、设备型号
             "round.mode" to "half",
             "print.timing" to "per-box",

@@ -1,14 +1,23 @@
 package com.jidan.receiving.screens
 
+import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
 import android.widget.EditText
+import android.widget.TextView
+import androidx.lifecycle.ViewModelProvider
 import com.jidan.receiving.DeviceFactory
 import com.jidan.receiving.MainActivity
 import com.jidan.receiving.R
 import com.jidan.receiving.appContainer
 import com.jidan.receiving.device.fake.FakeScale
+import com.jidan.receiving.ui.weigh.ReceivingViewModel
 import java.io.File
 import java.util.Locale
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assume
 import org.junit.Before
@@ -34,13 +43,16 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
     private lateinit var controller: ActivityController<MainActivity>
     private var h: ScreenHarness? = null
 
+    /** 为 true 时 bootstrap 连不上（改价弹层打开时取今日行情失败的样子）。 */
+    @Volatile private var bootstrapDown = false
+
     private val config = "$widthDp-${String.format(Locale.ROOT, "%.1f", fontScale)}"
 
     @Before
     fun setUp() {
         // 只在 :app:screens 里跑（它会设 screens.run）；默认的单测验收即使扫到这个类也跳过
         Assume.assumeTrue(RUN)
-        server = MockWebServer().apply { dispatcher = ScreenFixtures.dispatcher; start() }
+        server = MockWebServer().apply { dispatcher = withOldRule; start() }
         RuntimeEnvironment.setQualifiers("+w${widthDp}dp-h${HEIGHT_DP}dp-port-xxhdpi")
         RuntimeEnvironment.setFontScale(fontScale)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -96,6 +108,36 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.click("1号仓库")
             h.waitFor("三步齐了") { h.hasText("开始收蛋") }
         }
+        // FB-1：规则下面是今日行情，点“改价”改服务器当日这个规格的基准价；回放的后端还没放开给磅秤员，拒绝的原话照登
+        h.step("06a-create-price-sheet") {
+            h.waitFor("今日行情") { h.hasText("今日行情 180") }
+            h.click("改价")
+            h.waitFor("改价弹层") { h.hasDialogText("基准价（元/箱）") && h.hasDialogText("价格没变") }
+        }
+        h.step("06b-create-price-refused") {
+            val sheet = h.dialogs().last()
+            sheet.findViewById<EditText>(R.id.priceInput).setText("185")
+            h.waitFor("能保存") { sheet.findViewById<TextView>(R.id.priceSave).text.toString() == "保存" }
+            h.clickExact("保存")
+            h.waitFor("拒绝的原话") { h.hasDialogText(REFUSED) }
+        }
+        h.run("关掉改价弹层") {
+            h.click("关闭")
+            h.waitFor("弹层关了") { h.dialogs().isEmpty() }
+        }
+        // 弹层打开时先向服务器取今日行情：连不上就写明原因，按钮是重取
+        h.step("06c-create-price-retry") {
+            bootstrapDown = true
+            h.click("改价")
+            h.waitFor("没取到今日行情") { h.hasDialogText("重试，取今日行情") }
+        }
+        h.run("重取今日行情") {
+            bootstrapDown = false
+            h.clickExact("重试，取今日行情")
+            h.waitFor("取到了") { h.hasDialogText("价格没变") }
+            h.click("关闭")
+            h.waitFor("弹层关了") { h.dialogs().isEmpty() }
+        }
 
         // 称重
         h.run("开始收蛋") {
@@ -104,11 +146,29 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("进入称重页") { h.hasText("2号包装箱") }
             h.advance(1500)
         }
-        h.step("07-weigh-tare") { }
+        h.step("07-weigh-tare") { h.waitFor("皮重已下发") { h.hasText("已下发") } }
         val scale = DeviceFactory.fakeScale
-        h.run("选皮重") {
-            h.click("2号包装箱")
-            h.waitFor("称重框解锁") { !h.hasText("请选择皮重") }
+        // FB-5、0.2.2-2.2：秤断开时连接卡片顶替称重框，皮重行仍在、标“待下发”；恢复后重新下发皮重
+        h.step("07a-weigh-scale-lost") {
+            scale.reachable = false
+            h.waitFor("秤断开") { h.hasText("秤断开了") }
+            h.waitFor("断开时仍显示皮重") { h.hasText("2号包装箱") }
+            h.waitFor("断开时皮重待下发") { h.hasText("待下发") }
+        }
+        h.run("恢复秤") {
+            scale.reachable = true
+            h.waitFor("秤重新连上") { h.hasText("秤已连接") }
+            h.waitFor("重连后皮重已下发") { h.hasText("已下发") }
+            h.advance(600)
+        }
+        // 0.2.2-2.1：不列皮重热键；皮重行的“换”只露出「称空箱」，再点收起
+        h.step("07b-weigh-empty-box") {
+            h.clickId(R.id.changeTare)
+            h.waitFor("露出称空箱") { h.hasText("称空箱") && h.hasText("收起") }
+        }
+        h.run("收起称空箱") {
+            h.clickId(R.id.changeTare)
+            h.waitFor("称空箱收起") { !h.hasText("称空箱") }
             h.advance(600)
         }
         h.step("08-weigh-settling") {
@@ -124,6 +184,12 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
                 h.advance(1800)
             }
             h.waitFor("记满 10 箱") { h.hasText("已称 10 箱") }
+            // FB-14：统计行里的箱数比同行其他字大
+            val stats = act().findViewById<TextView>(R.id.stats)
+            val text = stats.text as Spanned
+            val at = text.indexOf("10")
+            val size = text.getSpans(at, at + 2, AbsoluteSizeSpan::class.java).single().size
+            check(size > stats.textSize) { "箱数没有放大：$size ≤ ${stats.textSize}" }
         }
 
         // 弹层
@@ -154,16 +220,114 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.clickId(R.id.factRule)
             h.waitFor("规则弹层读完") { h.hasDialogText("尾差") }
         }
+        // FB-4：规则弹层里改这条规则的包装箱、每斤尾差、今日行情。点“换”列出启用的包装箱，现在用的那个绿底
+        h.step("17a-rule-sheet-boxes") {
+            h.clickExact("换")
+            h.waitFor("列出包装箱") { h.hasDialogText("3号包装箱") && h.hasDialogText("收起") }
+        }
+        // 换了包装箱、尾差加一步、今日行情填 170：计价预览试算不了行情价，本单价写“保存后重算”
+        h.step("17b-rule-sheet-edited") {
+            h.clickExact("1号包装箱")
+            h.clickExact("+")
+            h.dialogs().last().findViewById<EditText>(R.id.priceInput).setText("170")
+            h.waitFor("三项都改了") { h.hasDialogText("保存后重算") && h.hasDialogText("改回跟随基准价") }
+        }
+        // 今日行情填得存不了：保存按钮写明缺什么
+        h.step("17c-rule-sheet-blocked") {
+            h.dialogs().last().findViewById<EditText>(R.id.priceInput).setText("170.555")
+            h.waitFor("按钮写明") { h.hasDialogText("最多两位小数") }
+        }
+        h.run("还原") {
+            h.clickExact("还原")
+            h.waitFor("改动丢掉") { !h.hasDialogText("保存后重算") && h.hasDialogText("更换规则") }
+        }
         h.step("18-done") {
             h.dismissDialogs()
             h.click("提交单据")
             h.waitFor("完成页") { h.hasText("再收一单") }
         }
 
+        // 0.2.2-2.1：选了没设包装箱的旧规则，称重页挡住，按钮写明缺包装箱，点了直接列出可换的规则
+        h.run("再收一单，选旧规则") {
+            scale.removeLoad()
+            h.advance(600)
+            // 完成页防连点（提交后 500ms 内点“再收一单”不算），按真时间算：没跳走就再点
+            h.waitFor("回到建单页") {
+                if (h.hasText("再收一单")) h.click("再收一单")
+                act().findViewById<android.view.View>(R.id.tail)?.isShown == true
+            }
+            text(R.id.tail).setText("1234")
+            h.waitFor("尾号 1234 的农户") { h.hasText("王秀英") }
+            h.click("李四")
+            h.waitFor("列出收购规则") { h.hasText(OLD_RULE_NAME) }
+            h.click(OLD_RULE_NAME)
+            if (!h.hasText("开始收蛋")) h.click("1号仓库")
+            h.waitFor("三步齐了") { h.hasText("开始收蛋") }
+            h.click("开始收蛋")
+            h.waitFor("称重页挡住") { h.hasText("这条规则没有包装箱") }
+        }
+        h.step("19-weigh-missing-box") {
+            scale.placeOneBox(FakeScale.CASE_NETS_C[0])
+            h.advance(1800)
+            check(h.hasText("已称 0 箱")) { "缺包装箱时记了箱" }
+        }
+        h.step("20-rule-sheet-change") {
+            h.click("这条规则没有包装箱")
+            h.waitFor("直接列出可换的规则") { h.hasDialogText("粉蛋360通用收购方案") }
+        }
+        h.step("21-weigh-rule-changed") {
+            scale.removeLoad()
+            h.advance(1800)
+            h.click("粉蛋360通用收购方案")
+            h.waitFor("换上规则的包装箱") { !h.hasText("这条规则没有包装箱") && h.hasText("已下发") }
+            h.dismissDialogs()
+        }
+        // FB-14：三位数箱数（28 号）加五位数总重，统计行最长的样子；放不下时“斤”不能单独成行
+        h.step("22-weigh-104boxes") {
+            val vm = ViewModelProvider(act(), ReceivingViewModel.Factory(act().appContainer()))[ReceivingViewModel::class.java]
+            // 大重量放在第 1 箱，最近几箱仍是常见的 46 斤上下
+            vm.addManual(5000.0)
+            vm.seedAdaptBoxes(104)
+            vm.editManual(1, 5000.0 + 10424.7 - vm.ui.value.totalNet.toDouble())
+            h.advance(600)
+            h.waitFor("104 箱、五位数总重") { h.hasText("已称 104 箱 · 10424.7 斤") }
+        }
+
         h.finish(OUT_ROOT, allowList())
     }
 
+    /** 回放里加一条没设包装箱的旧规则（改版前留下的那种），并回放还没记箱时的计价。 */
+    private val withOldRule = object : Dispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse {
+            val key = "${request.method} ${request.path.orEmpty().substringBefore('?')}"
+            if (key == "POST /api/orders/quote" && request.body.clone().readUtf8().contains("\"boxNetJin\":[]")) {
+                return json("""{"boxCount":0,"totalJin":0,"standardNetJin":45,"basePrice":180,"issues":[]}""")
+            }
+            if (key == "PUT /api/base-prices") {
+                return MockResponse().setResponseCode(403).setBody("""{"code":"WRONG_CLIENT","message":"$REFUSED"}""")
+            }
+            if (key == "GET /api/app/bootstrap" && bootstrapDown) {
+                return MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START)
+            }
+            val res = ScreenFixtures.dispatcher.dispatch(request)
+            return when (key) {
+                "GET /api/app/bootstrap" -> json(res.getBody()!!.readUtf8().replace("\"rules\":[", "\"rules\":[$OLD_RULE,"))
+                "GET /api/rules" -> json("[$OLD_RULE," + res.getBody()!!.readUtf8().trim().removePrefix("["))
+                else -> res
+            }
+        }
+
+        private fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
+    }
+
     companion object {
+        const val OLD_RULE_NAME = "粉蛋旧收购方案"
+
+        /** 还没放开基准价给磅秤员的后端回的话（AuthConfig）。 */
+        const val REFUSED = "磅秤员账号不能使用这个功能"
+        const val OLD_RULE = """{"id":64,"name":"$OLD_RULE_NAME","kind":"BUY","productId":21,"productName":"粉蛋","specId":31,
+            "specName":"360枚/箱","stdNetJin":45,"lossJin":0,"coef":1,"enabled":true}"""
+
         val RUN: Boolean = System.getProperty("screens.run") != null
         val HEIGHT_DP: Int = System.getProperty("screens.height")?.toIntOrNull() ?: 852
         val OUT_ROOT = File("build/screens")

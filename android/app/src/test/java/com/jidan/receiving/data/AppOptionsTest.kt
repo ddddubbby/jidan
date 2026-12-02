@@ -4,6 +4,7 @@ import com.jidan.receiving.core.RecordBy
 import com.jidan.receiving.core.TareBy
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AppOptionsTest {
@@ -13,11 +14,14 @@ class AppOptionsTest {
         assertEquals("scale", o.get("scale.tare-by"))
         assertEquals("true", o.get("scale.reading-is-net"))
         assertEquals("sdk", o.get("scale.stable-by"))
+        assertEquals("on", o.get("scale.negative-zero-check"))
+        assertTrue(o.weighOptions().negativeZeroCheck)
         assertEquals("auto", o.get("weigh.record-by"))
         assertEquals("auto", o.get("weigh.merge-detect"))
         assertEquals("on", o.get("weigh.manual-entry"))
         assertEquals("on", o.get("print.enabled"))
         assertEquals("block", o.get("submit.without-price"))
+        assertEquals("on", o.get("feedback.voice"))
         assertEquals("half", o.get("round.mode"))
         assertEquals("per-box", o.get("print.timing"))
         assertEquals("NO_INVOICE", o.get("invoice.type"))
@@ -44,6 +48,18 @@ class AppOptionsTest {
         assertTrue("unknown.key" !in o.values)
         assertEquals(RecordBy.BUTTON, o.weighOptions().recordBy)
         assertEquals(TareBy.SCALE, o.weighOptions().tareBy)
+    }
+
+    @Test
+    fun negativeZeroCheckCanBeTurnedOffFromBootstrap() {
+        val boot = BootstrapResponse(options = mapOf("scale.negative-zero-check" to "off"))
+        assertFalse(AppOptions.from(boot.allValues()).weighOptions().negativeZeroCheck)
+    }
+
+    @Test
+    fun voiceCanBeTurnedOffFromBootstrap() {
+        val boot = BootstrapResponse(options = mapOf("feedback.voice" to "off"))
+        assertEquals("off", AppOptions.from(boot.allValues()).get("feedback.voice"))
     }
 
     @Test

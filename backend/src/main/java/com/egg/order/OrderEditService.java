@@ -4,7 +4,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.egg.archive.ArchiveService;
@@ -78,13 +80,18 @@ public class OrderEditService {
             o.productId = rule.productId;
             o.specId = rule.specId;
             o.warehouseId = r.warehouseId();
+            LocalDateTime now = LocalDateTime.now();
             o.updatedBy = me.id();
-            o.updatedAt = LocalDateTime.now();
+            o.updatedAt = now;
             orders.updateById(o);
 
+            // 称重时间跟着箱序号走：原有的箱沿用原来的时间（旧单为空就仍为空），新加的箱记保存这一刻
+            Map<Integer, WeighRecord> before = records.selectList(new QueryWrapper<WeighRecord>().eq("order_id", id))
+                    .stream().collect(Collectors.toMap(w -> w.seq, w -> w));
             records.delete(new QueryWrapper<WeighRecord>().eq("order_id", id));
             for (BoxInput b : r.boxes()) {
-                records.insert(OrderService.record(id, b, o.source));
+                WeighRecord prev = before.get(b.seq());
+                records.insert(OrderService.record(id, b, o.source, prev == null ? now : prev.weighedAt));
             }
         });
         return query.detail(id);

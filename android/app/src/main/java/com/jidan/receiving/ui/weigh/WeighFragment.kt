@@ -1,9 +1,12 @@
 package com.jidan.receiving.ui.weigh
 
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
@@ -33,9 +36,9 @@ import com.jidan.receiving.core.WeighPhase
 import com.jidan.receiving.databinding.FragmentWeighBinding
 import com.jidan.receiving.databinding.ViewBoxRowBinding
 import com.jidan.receiving.databinding.ViewBoxSlotBinding
-import com.jidan.receiving.databinding.ViewTareChoiceBinding
 import com.jidan.receiving.platform.BluetoothPrompts
 import com.jidan.receiving.platform.Feedback
+import com.jidan.receiving.platform.Voice
 import com.jidan.receiving.printing.reprintAction
 import com.jidan.receiving.ui.devices.LinkActionKind
 import com.jidan.receiving.ui.devices.label
@@ -44,9 +47,9 @@ import com.jidan.receiving.ui.sheets.BoxSheet
 import com.jidan.receiving.ui.sheets.DevicesSheet
 import com.jidan.receiving.ui.sheets.LeaveSheet
 import com.jidan.receiving.ui.sheets.LedgerSheet
-import com.jidan.receiving.ui.widgets.ChoiceGrid
-import com.jidan.receiving.ui.widgets.ChoiceItem
+import com.jidan.receiving.ui.sheets.RuleSheet
 import com.jidan.receiving.ui.widgets.NumText
+import com.jidan.receiving.ui.widgets.StatusChip
 import com.jidan.receiving.ui.widgets.StatusTone
 import com.jidan.receiving.ui.widgets.TextGlue
 import com.jidan.receiving.ui.widgets.bindChip
@@ -58,12 +61,38 @@ import com.jidan.receiving.ui.widgets.scaleChip
 import com.jidan.receiving.ui.widgets.tintDot
 import kotlinx.coroutines.launch
 
+/**
+ * 称重框此刻要说的话（FB-11），不说是 null。[said] 是上一句报的状态，还没说过是 null（记在 [ReceivingViewModel]）。
+ * 转为“已记录”时说第几箱（重称的说“第 N 箱已重称”）；记完的箱拿下、秤面稳定清空时说“空秤”。
+ * 同一状态只说一次：箱子碰一下读数未稳定又回到原状态，不再说；开单时秤本来就空，不说。
+ */
+fun speech(said: WeighPhase?, now: WeighPhase, boxes: List<Box>, eventText: String): String? = when {
+    now == WeighPhase.RECORDED && said != WeighPhase.RECORDED -> {
+        val re = reweighedSeq(eventText)
+        val r = recordedRange(boxes)
+        when {
+            re != null -> "第 $re 箱已重称"
+            r == null -> "已记录"
+            r.first == r.last -> "第 ${r.first} 箱已记录"
+            else -> "第 ${r.first} 到 ${r.last} 箱已记录"
+        }
+    }
+    now == WeighPhase.EMPTY && said == WeighPhase.RECORDED -> "空秤"
+    else -> null
+}
+
 class WeighFragment : Fragment() {
     private var binding: FragmentWeighBinding? = null
     private val prompts = BluetoothPrompts(this)
     private val vm: ReceivingViewModel by activityViewModels {
         ReceivingViewModel.Factory(requireContext().appContainer())
     }
+
+    /** 上一次画的称重框状态：刚转为负零点时报警（[alarms]）。 */
+    private var shownPhase: WeighPhase? = null
+
+    /** 第一次要说话时才建，页面销毁时释放。 */
+    private var voice: Voice? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val b = FragmentWeighBinding.inflate(inflater, container, false)
@@ -91,7 +120,13 @@ class WeighFragment : Fragment() {
         }
         b.chipScale.setOnClickListener { DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG) }
         b.chipPrinter.setOnClickListener { DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG) }
-        b.changeTare.setOnClickListener { vm.openTarePicker() }
+        b.changeTare.setOnClickListener { vm.toggleEmptyBox() }
+        b.changeRule.text = "${TextGlue.noBreak(getString(R.string.weigh_no_box))} · ${TextGlue.noBreak(getString(R.string.weigh_change_rule))}"
+        b.changeRule.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag(RuleSheet.TAG) == null) {
+                RuleSheet().show(parentFragmentManager, RuleSheet.TAG)
+            }
+        }
         b.retryTare.setOnClickListener { vm.retryTare() }
         b.startRetry.setOnClickListener { vm.startFromDraft() }
         b.tareWeighBtn.setOnClickListener { vm.weighEmptyBox() }
@@ -126,9 +161,15 @@ class WeighFragment : Fragment() {
                 launch {
                     requireContext().appContainer().scale.pairedId.collect { renderScaleCard(vm.ui.value) }
                 }
-                // 顶部两颗芯片跟着秤、打印机的连接状态、电量与缺纸开盖变
+                // 顶部两颗芯片跟着秤、打印机的连接状态、电量与缺纸开盖变；连接卡片的按钮跟着秤的连接状态、连接中是否太久变
                 val c = requireContext().appContainer()
-                launch { c.scale.linkStatus.collect { renderChips() } }
+                launch {
+                    c.scale.linkStatus.collect {
+                        renderChips()
+                        renderScaleCard(vm.ui.value)
+                    }
+                }
+                launch { c.linkKeeper.scaleLink.stalled.collect { renderScaleCard(vm.ui.value) } }
                 launch { c.scale.batteryLow.collect { renderChips() } }
                 launch { c.printer.linkStatus.collect { renderChips() } }
                 launch { c.printer.printerStatus.collect { renderChips() } }
@@ -210,10 +251,11 @@ class WeighFragment : Fragment() {
         }
         b.scalePanel.isVisible = state.ready
 
-        b.tareCard.isVisible = state.showTarePicker
-        if (state.showTarePicker) renderTarePicker(b, state)
+        renderTareCard(b, state)
 
         b.netLabel.text = when {
+            // 负零点时大数字是秤此刻的读数，不是净重
+            state.phase == WeighPhase.NEGATIVE_ZERO -> getString(R.string.weigh_net_scale)
             state.reweighSeq != null -> getString(R.string.weigh_net_reweigh, state.reweighSeq)
             state.k > 1 -> getString(R.string.weigh_net_k, state.k)
             else -> getString(R.string.weigh_net)
@@ -225,17 +267,22 @@ class WeighFragment : Fragment() {
                 when (state.phase) {
                     WeighPhase.RECORDED, WeighPhase.READY -> R.color.ok_ink
                     WeighPhase.ASK, WeighPhase.HOLD -> R.color.warn_ink
+                    WeighPhase.NEGATIVE_ZERO -> R.color.err_ink
                     else -> R.color.ink_2
                 },
             ),
         )
-        b.scalePanel.setBackgroundResource(
-            when (state.phase.cardTone()) {
-                CardTone.OK -> R.drawable.bg_scale_ok
-                CardTone.WARN -> R.drawable.bg_scale_warn
-                CardTone.IDLE -> R.drawable.bg_scale
-            },
-        )
+        when (state.phase.cardTone()) {
+            CardTone.OK -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale_ok)
+            CardTone.WARN -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale_warn)
+            CardTone.IDLE -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale)
+            CardTone.ERR -> b.scalePanel.background = errScaleBackground()
+        }
+        if (alarms(shownPhase, state.phase)) Feedback.warn(ctx)
+        shownPhase = state.phase
+        vm.takeSpeech(state)?.let { text ->
+            if (state.voice) (voice ?: Voice(ctx).also { voice = it }).say(text)
+        }
         b.weight.text = NumText.weight(ctx, state.displayNet?.format1() ?: "0.0", "斤")
         b.weight.setTextColor(
             ContextCompat.getColor(ctx, if (state.phase.numberTone() == NumberTone.PALE) R.color.idle else R.color.ink),
@@ -262,8 +309,11 @@ class WeighFragment : Fragment() {
             }
         }
 
-        b.tareRow.isVisible = !state.showTarePicker
+        b.tareRow.isVisible = state.showTareRow
         b.tareText.text = tareText(ctx, state)
+        val sync = tareSyncChip(state.tareSync)
+        b.tareSync.isVisible = sync != null
+        if (sync != null) b.tareSync.bindChip(sync)
 
         val tareFailed = state.ready && state.tareError.isNotBlank()
         b.tareErrorText.isVisible = tareFailed
@@ -325,25 +375,24 @@ class WeighFragment : Fragment() {
         renderScaleCard(state)
     }
 
-    /** 请选择皮重：三个选项排成一行的小块（选中的墨底），下面是“称空箱”。 */
-    private fun renderTarePicker(b: FragmentWeighBinding, state: WeighUiState) {
-        val items = state.tares.map { t ->
-            val tare = Jin.of(t.tareJin)
-            val tag = if (t.id == state.lastTareId) " · 上一单" else ""
-            ChoiceItem(
-                label = t.name,
-                badge = "${tare.format()}${TextGlue.NBSP}斤$tag",
-                selected = state.tare?.let { it.name == t.name && it.unit == tare } == true,
-            ) { vm.selectTare(t) }
-        }
-        ChoiceGrid.fill(
-            host = b.tareChoices,
-            items = items,
-            cols = ChoiceGrid.cols(state.tares.map { it.name }),
-            badgeRatio = 12f / 16f,
-        ) { parent -> ViewTareChoiceBinding.inflate(layoutInflater, parent, false).root }
+    /** 皮重卡片（[TareCard]）：规则没有包装箱时高亮“换规则”，两种情形下都有“称空箱”；皮重行的“换”展开时写“收起”。 */
+    private fun renderTareCard(b: FragmentWeighBinding, state: WeighUiState) {
+        val card = state.tareCard
+        b.tareCard.isVisible = card != TareCard.NONE
+        b.changeRule.isVisible = card == TareCard.MISSING_BOX
+        b.changeTare.text = getString(if (card == TareCard.EMPTY_BOX) R.string.weigh_change_tare_close else R.string.weigh_change_tare)
+        if (card == TareCard.NONE) return
         b.tareWeighBtn.isEnabled = state.emptyBox.available
         b.tareWeighBtn.text = EmptyBoxTare.label(state.emptyBox)
+    }
+
+    /** 皮重行右边的标记（FB-5）：皮重由 APP 扣、不下发时不显示。 */
+    private fun tareSyncChip(sync: TareSync): StatusChip? = when (sync) {
+        TareSync.ByApp -> null
+        TareSync.Pending -> StatusChip(getString(R.string.weigh_tare_pending), StatusTone.BUSY)
+        TareSync.Sending -> StatusChip(getString(R.string.weigh_tare_sending), StatusTone.BUSY)
+        TareSync.Sent -> StatusChip(getString(R.string.weigh_tare_sent), StatusTone.OK)
+        is TareSync.Failed -> StatusChip(getString(R.string.weigh_tare_send_failed), StatusTone.ERR)
     }
 
     /** 皮重这一行：“2号包装箱 2斤”；一次放 k 箱时写“× k = 合计”（原型 live()）。没选时留白（皮重卡片在上面）。 */
@@ -361,12 +410,13 @@ class WeighFragment : Fragment() {
     /** 已称统计、均重，与最近几箱（没称之前留 4 个空位，记一箱填一格，版面不跳）。 */
     private fun renderRecent(b: FragmentWeighBinding, state: WeighUiState) {
         val ctx = requireContext()
+        val count = countText(ctx, state.count)
         if (state.count == 0) {
-            b.stats.text = getString(R.string.weigh_stats_zero)
+            b.stats.text = TextUtils.expandTemplate(getText(R.string.weigh_stats_zero), count)
             b.stats.setTextColor(ContextCompat.getColor(ctx, R.color.idle))
             b.avg.text = avgText(ctx, null, null, empty = true)
         } else {
-            b.stats.text = getString(R.string.weigh_stats, state.count, state.totalNet.format())
+            b.stats.text = TextUtils.expandTemplate(getText(R.string.weigh_stats), count, state.totalNet.format())
             b.stats.setTextColor(ContextCompat.getColor(ctx, R.color.ink))
             val raw = String.format("%.2f", state.totalNet.toDouble() / state.count)
             b.avg.text = avgText(ctx, state.avg(vm.roundRule)?.format(), raw, empty = false)
@@ -409,6 +459,16 @@ class WeighFragment : Fragment() {
         return r.root
     }
 
+    /** 统计行里的箱数（FB-14）：大号、Inter Bold，颜色随整行（0 箱时灰，记了箱是墨色），同行其他字不变。 */
+    private fun countText(ctx: android.content.Context, count: Int): CharSequence {
+        val out = SpannableString(count.toString())
+        out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.type_count)), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        ResourcesCompat.getFont(ctx, R.font.inter_bold)?.let {
+            out.setSpan(NumText.TypefaceSpanCompat(it), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return out
+    }
+
     /** 均重一行：“均重 47 斤 46.50”——名称 15 号灰、取整后的均重 19 号粗、未取整的两位小数 13 号灰（原型 .avg）。 */
     private fun avgText(ctx: android.content.Context, avg: String?, raw: String?, empty: Boolean): CharSequence {
         val out = SpannableStringBuilder()
@@ -441,7 +501,7 @@ class WeighFragment : Fragment() {
 
     /**
      * 秤没连上或断开：称重框位置换成连接卡片，只给当前该做的一个连接操作和“手工加一箱”（原型 screenWeigh）。
-     * 卡片出现时称重框里的读数、皮重、按钮都藏起来；正在重称的提示行留着，免得取消不掉。
+     * 卡片出现时称重框里的读数、按钮都藏起来；皮重行（0.2.2-2.2）和正在重称的提示行留着，后者免得取消不掉。
      * 断开（连上过又断了）整卡变红，没连过的是平常的绿色步骤卡。
      */
     private fun renderScaleCard(state: WeighUiState) {
@@ -449,10 +509,10 @@ class WeighFragment : Fragment() {
         val c = requireContext().appContainer()
         val card = state.showScaleCard
         b.scaleCard.isVisible = card
-        b.scalePanel.isVisible = !card || state.reweighSeq != null
+        b.scalePanel.isVisible = !card || state.reweighSeq != null || state.showTareRow
         b.scaleTop.isVisible = !card
         b.weight.isVisible = !card
-        b.tareRow.isVisible = !card && !state.showTarePicker
+        b.tareDivider.isVisible = !card
         if (card) b.askRow.isVisible = false
         if (!card) return
         b.scaleCard.setBackgroundResource(if (state.scaleLost) R.drawable.bg_card_lost else R.drawable.bg_step_active)
@@ -460,13 +520,17 @@ class WeighFragment : Fragment() {
             ContextCompat.getColor(requireContext(), if (state.scaleLost) R.color.err_ink else R.color.ok_ink),
         )
         b.scaleCardTitle.text = getString(if (state.scaleLost) R.string.weigh_scale_lost else R.string.weigh_scale_off)
-        val action = linkAction(c.bluetoothGate, c.scale.linkStatus.value, c.scale.pairedId.value)
+        val link = c.linkKeeper.scaleLink
+        val action = linkAction(c.bluetoothGate, c.scale.linkStatus.value, c.scale.pairedId.value, stalled = link.stalled.value)
         b.scaleCardAction.isVisible = action != LinkActionKind.NONE
         b.scaleCardAction.isEnabled = action != LinkActionKind.CONNECTING
         b.scaleCardAction.text = action.label(isScale = true)
         b.scaleCardAction.setOnClickListener {
-            // 打开蓝牙、允许使用蓝牙点了直达系统页；搜索类去设备弹层选秤
-            if (!prompts.handle(action)) DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG)
+            // 连接上次的秤点了就连；打开蓝牙、允许使用蓝牙点了直达系统页；搜索类去设备弹层选秤
+            when {
+                action == LinkActionKind.CONNECT_LAST -> link.connectNow()
+                !prompts.handle(action) -> DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG)
+            }
         }
         b.scaleCardManual.isVisible = state.showManualAdd
     }
@@ -482,9 +546,21 @@ class WeighFragment : Fragment() {
         WeighPhase.HOLD -> getString(R.string.weigh_phase_hold)
         WeighPhase.ASK -> getString(R.string.weigh_phase_ask)
         WeighPhase.READY -> getString(R.string.weigh_phase_ready)
+        WeighPhase.NEGATIVE_ZERO -> getString(R.string.weigh_phase_negative_zero)
+    }
+
+    /** 负零点的称重框（原型 `.scale[data-state="off"]`）：称重框的形状，红底红边。 */
+    private fun errScaleBackground(): GradientDrawable {
+        val ctx = requireContext()
+        return (ContextCompat.getDrawable(ctx, R.drawable.bg_scale)!!.mutate() as GradientDrawable).apply {
+            setColor(ContextCompat.getColor(ctx, R.color.err_bg))
+            setStroke(resources.getDimensionPixelSize(R.dimen.stroke_panel), ContextCompat.getColor(ctx, R.color.err_ink))
+        }
     }
 
     override fun onDestroyView() {
+        voice?.release()
+        voice = null
         binding = null
         super.onDestroyView()
     }

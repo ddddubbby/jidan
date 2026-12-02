@@ -60,6 +60,8 @@ class DevicesSheet : JidanSheet() {
                 launch { c.printer.linkStatus.collect { refresh() } }
                 launch { c.printer.pairedId.collect { refresh() } }
                 launch { c.printer.printerStatus.collect { refresh() } }
+                launch { c.linkKeeper.scaleLink.stalled.collect { refresh() } }
+                launch { c.linkKeeper.printerLink.stalled.collect { refresh() } }
             }
         }
         refresh()

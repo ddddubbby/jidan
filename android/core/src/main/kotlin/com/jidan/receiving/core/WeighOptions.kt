@@ -21,8 +21,10 @@ data class WeighOptions(
     val stableBy: StableBy = StableBy.SDK,
     /** `scale.stable-window-ms`，只在 [stableBy] 为 APP 时用。 */
     val stableWindowMs: Long = 800,
-    /** `scale.stable-tolerance-jin`，只在 [stableBy] 为 APP 时用。 */
+    /** `scale.stable-tolerance-jin`：[stableBy] 为 APP 时判稳定；负零点消除时，未去皮读数不超过它算回到零点。 */
     val stableTolerance: Jin = Jin(10),
+    /** `scale.negative-zero-check`：判不判负零点（0.2.2-2.3）。关掉时不判，称重与改动前一样。 */
+    val negativeZeroCheck: Boolean = true,
     /** `weigh.empty-below-jin`：净重低于它视为空秤。 */
     val emptyBelow: Jin = Jin(1000),
     /** `weigh.merge-tolerance-pct` */
@@ -46,12 +48,19 @@ data class WeighOptions(
                 stableBy = pick("scale.stable-by", d.stableBy) { enumOf<StableBy>(it) },
                 stableWindowMs = pick("scale.stable-window-ms", d.stableWindowMs) { it.toLong() },
                 stableTolerance = pick("scale.stable-tolerance-jin", d.stableTolerance) { Jin.parse(it) },
+                negativeZeroCheck = pick("scale.negative-zero-check", d.negativeZeroCheck) { onOff(it) },
                 emptyBelow = pick("weigh.empty-below-jin", d.emptyBelow) { Jin.parse(it) },
                 mergeTolerancePct = pick("weigh.merge-tolerance-pct", d.mergeTolerancePct) { it.toInt() },
                 mergeMaxK = pick("weigh.merge-max-k", d.mergeMaxK) { it.toInt() },
                 recordBy = pick("weigh.record-by", d.recordBy) { enumOf<RecordBy>(it) },
                 mergeDetect = pick("weigh.merge-detect", d.mergeDetect) { enumOf<MergeDetect>(it) },
             )
+        }
+
+        private fun onOff(v: String): Boolean? = when (v.lowercase()) {
+            "on" -> true
+            "off" -> false
+            else -> null
         }
 
         private inline fun <reified E : Enum<E>> enumOf(v: String): E? =

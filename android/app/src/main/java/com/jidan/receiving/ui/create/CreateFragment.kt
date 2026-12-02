@@ -15,6 +15,8 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -24,6 +26,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -36,15 +39,19 @@ import com.jidan.receiving.SimConsoleHook
 import com.jidan.receiving.appContainer
 import com.jidan.receiving.data.FarmerDto
 import com.jidan.receiving.databinding.FragmentCreateBinding
+import com.jidan.receiving.databinding.SheetBasePriceBinding
 import com.jidan.receiving.databinding.ViewChoiceButtonBinding
 import com.jidan.receiving.databinding.ViewListRowBinding
 import com.jidan.receiving.databinding.ViewStepRailBinding
 import com.jidan.receiving.platform.BluetoothPrompts
 import com.jidan.receiving.ui.sheets.DevicesSheet
+import com.jidan.receiving.ui.summary.formatNum
 import com.jidan.receiving.ui.update.bindUpdateEntry
 import com.jidan.receiving.ui.widgets.DeviceCardBinder
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.dp
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -62,6 +69,11 @@ class CreateFragment : Fragment() {
     private var lastByName: Boolean? = null
     private val prompts = BluetoothPrompts(this)
 
+    /** 改今日行情的弹层，跟着 [CreateUiState.priceEdit] 开关；页面重建时按状态重新打开。 */
+    private var priceSheet: BottomSheetDialog? = null
+    private var priceViews: SheetBasePriceBinding? = null
+    private var syncingPrice = false
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val b = FragmentCreateBinding.inflate(inflater, container, false)
         binding = b
@@ -72,7 +84,7 @@ class CreateFragment : Fragment() {
         val b = binding ?: return
         val c = requireContext().appContainer()
 
-        b.subtitle.text = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy.M.d"))
+        b.subtitle.text = LocalDate.now().format(DAY)
         b.account.setOnClickListener { confirmLogout() }
         b.action.setOnClickListener { onAction() }
         b.tail.addTextChangedListener(object : TextWatcher {
@@ -92,6 +104,8 @@ class CreateFragment : Fragment() {
             }
         })
         b.findSwitch.setOnClickListener { vm.setFindByName(!vm.ui.value.byName) }
+        b.marketRow.setOnClickListener { vm.editPrice() }
+        b.marketEdit.setOnClickListener { vm.editPrice() }
 
         fun openSheet() {
             DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG)
@@ -209,6 +223,7 @@ class CreateFragment : Fragment() {
         renderFarmerStep(b, state, active)
         renderRuleStep(b, state, active)
         renderWarehouseStep(b, state, active)
+        renderPriceSheet(state)
 
         // 还差几步：白底绿边（仍可点，点了直达缺的那步）；齐了：绿底
         b.action.isEnabled = true
@@ -326,7 +341,7 @@ class CreateFragment : Fragment() {
         }
     }
 
-    /** 定价规则：按名称选（规则不绑农户）；选好后一行写清它打包了什么，缺当日基准价时提醒（附录 E R-1 行）。 */
+    /** 定价规则：按名称选（规则不绑农户）；选好后一行写清它打包了什么，下面是今日行情（附录 E R-1 行、FB-1）。 */
     private fun renderRuleStep(b: FragmentCreateBinding, state: CreateUiState, active: CreateStep?) {
         val rule = state.rule
         val done = rule != null
@@ -334,6 +349,7 @@ class CreateFragment : Fragment() {
         b.ruleChoices.isVisible = isActive
         b.ruleSummary.isVisible = done && !isActive
         b.ruleHints.isVisible = done && !isActive
+        renderMarket(b, state.market.takeIf { done && !isActive })
         if (rule != null && !isActive) {
             b.ruleTitle.text = getString(R.string.create_step_rule)
             b.ruleSummary.text = rule.name
@@ -344,9 +360,6 @@ class CreateFragment : Fragment() {
                     text = packText(rule)
                 },
             )
-            if (state.prices[rule.specId] == null) {
-                b.ruleHints.addView(tagline(getString(R.string.create_no_base_price)))
-            }
             b.stepRule.setOnClickListener { vm.edit(CreateStep.RULE) }
         } else {
             b.ruleTitle.text = getString(if (isActive) R.string.create_ask_rule else R.string.create_step_rule)
@@ -376,7 +389,7 @@ class CreateFragment : Fragment() {
             fillChoices(
                 b.ruleChoices,
                 state.rules.map { r ->
-                    val noPrice = state.prices[r.specId] == null
+                    val noPrice = r.basePrice == null
                     Choice(
                         label = r.name,
                         badge = if (noPrice) getString(R.string.create_no_base_price) else null,
@@ -386,6 +399,124 @@ class CreateFragment : Fragment() {
                 },
             )
         }
+    }
+
+    /**
+     * 今日行情（FB-1）：规则选好、收起后才有。基准价没录写“今日行情 未录入”（黄字），按钮是“录入”；
+     * 规则今日单独改过行情价时第二行写出来，存了新基准价它就复位。
+     */
+    private fun renderMarket(b: FragmentCreateBinding, m: Market?) {
+        b.marketRow.isVisible = m != null
+        if (m == null) return
+        val text = SpannableStringBuilder(
+            m.basePrice?.let { getString(R.string.create_market, formatNum(it)) } ?: getString(R.string.create_market_none),
+        )
+        m.rulePrice?.let { own ->
+            text.append('\n')
+            val start = text.length
+            text.append(getString(R.string.create_market_rule, formatNum(own)))
+            text.setSpan(RelativeSizeSpan(13f / 15f), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(
+                ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.ink_2)),
+                start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        b.marketPrice.text = text
+        b.marketPrice.setTextColor(
+            ContextCompat.getColor(requireContext(), if (m.basePrice == null) R.color.warn_ink else R.color.ink),
+        )
+        b.marketEdit.text = getString(if (m.basePrice == null) R.string.create_market_enter else R.string.create_market_edit)
+    }
+
+    /**
+     * 改价弹层跟着 [PriceEdit] 走：有就开着并刷新，没有就关。保存中不能关，免得失败的原话没处看。
+     * 打开时先取服务器当日与最新价：取到之前按钮写“正在取今日行情”，没取到写“重试”，日期也等取到再写。
+     */
+    private fun renderPriceSheet(state: CreateUiState) {
+        val edit = state.priceEdit
+        if (edit == null) {
+            closePriceSheet()
+            return
+        }
+        val v = priceViews ?: openPriceSheet()
+        val m = edit.market
+        val specName = m?.specName ?: state.market?.specName.orEmpty()
+        v.priceLabel.text = m?.let { getString(R.string.price_sheet_label, specName, it.date.format(DAY)) }
+            ?: getString(R.string.price_sheet_label_spec, specName)
+        v.priceNote.text = getString(R.string.price_sheet_note, specName)
+        syncingPrice = true
+        if (v.priceInput.text?.toString() != edit.input) {
+            v.priceInput.setText(edit.input)
+            v.priceInput.setSelection(v.priceInput.text?.length ?: 0)
+        }
+        syncingPrice = false
+        v.priceInput.isEnabled = !edit.saving
+        v.priceError.isVisible = edit.error.isNotBlank()
+        v.priceError.text = edit.error
+        val check = edit.check
+        // 还缺什么：白底绿边、写明缺的，点了光标回到输入框（没取到今日行情就是重取）；能存：绿底“保存”
+        v.priceSave.isActivated = check !is PriceInput.Ok
+        v.priceSave.isEnabled = !edit.saving && !edit.loading
+        v.priceSave.text = when {
+            edit.saving -> getString(R.string.price_sheet_saving)
+            edit.loading -> getString(R.string.price_sheet_loading)
+            check == null -> getString(R.string.price_sheet_retry)
+            check is PriceInput.Blocked -> getString(blockedText(check))
+            else -> getString(R.string.price_sheet_save)
+        }
+        v.head.sheetClose.isEnabled = !edit.saving
+        priceSheet?.setCancelable(!edit.saving)
+    }
+
+    private fun blockedText(b: PriceInput.Blocked): Int = when (b) {
+        PriceInput.Blocked.EMPTY -> R.string.price_sheet_need
+        PriceInput.Blocked.NOT_POSITIVE -> R.string.price_sheet_positive
+        PriceInput.Blocked.TOO_MANY_DECIMALS -> R.string.price_sheet_decimals
+        PriceInput.Blocked.TOO_LARGE -> R.string.price_sheet_too_large
+        PriceInput.Blocked.UNCHANGED -> R.string.price_sheet_unchanged
+    }
+
+    private fun openPriceSheet(): SheetBasePriceBinding {
+        val v = SheetBasePriceBinding.inflate(layoutInflater)
+        v.head.sheetTitle.text = getString(R.string.price_sheet_title)
+        v.head.sheetClose.setOnClickListener { vm.closePriceEdit() }
+        v.priceInput.doAfterTextChanged { if (!syncingPrice) vm.onPriceInput(it?.toString().orEmpty()) }
+        v.priceInput.setOnEditorActionListener { _, id, _ ->
+            if (id == EditorInfo.IME_ACTION_DONE) onSavePrice()
+            id == EditorInfo.IME_ACTION_DONE
+        }
+        v.priceSave.setOnClickListener { onSavePrice() }
+        val sheet = BottomSheetDialog(requireContext(), R.style.ThemeOverlay_Jidan_BottomSheetDialog)
+        sheet.setContentView(v.root)
+        sheet.setOnCancelListener { vm.closePriceEdit() }
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.window?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+        )
+        sheet.show()
+        v.priceInput.requestFocus()
+        priceSheet = sheet
+        priceViews = v
+        return v
+    }
+
+    /** 能存就存；没取到今日行情就重取；还缺什么就把光标放回输入框。 */
+    private fun onSavePrice() {
+        val edit = vm.ui.value.priceEdit ?: return
+        when (edit.check) {
+            is PriceInput.Ok -> vm.savePrice()
+            null -> vm.editPrice()
+            else -> priceViews?.let { showKeyboard(it.priceInput) }
+        }
+    }
+
+    /** 只关弹层、不改状态：页面重建（转屏）时按状态重新打开。 */
+    private fun closePriceSheet() {
+        priceSheet?.setOnCancelListener(null)
+        priceSheet?.dismiss()
+        priceSheet = null
+        priceViews = null
     }
 
     private fun renderWarehouseStep(b: FragmentCreateBinding, state: CreateUiState, active: CreateStep?) {
@@ -688,8 +819,18 @@ class CreateFragment : Fragment() {
         return if (d.length == 11) "${d.substring(0, 3)} ${d.substring(3, 7)} ${d.substring(7)}" else p
     }
 
+    override fun onResume() {
+        super.onResume()
+        vm.loadCatalog()
+    }
+
     override fun onDestroyView() {
+        closePriceSheet()
         binding = null
         super.onDestroyView()
+    }
+
+    private companion object {
+        val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.M.d")
     }
 }

@@ -12,6 +12,12 @@ export interface RuleView {
   /** 每箱损耗调整（斤），正数加、负数减 */
   lossJin: number
   coef: number; enabled: boolean
+  /** 今日这个规格的基准价，没录为 null */
+  basePrice: number | null
+  /** 今日单独改过的行情价，没改过为 null（跟随基准价） */
+  ownPrice: number | null
+  /** 今日为各规格单独改过的行情价（规格 id → 价），含现在这个规格；规则抽屉换规格时按它显示 */
+  ownPriceBySpec: Record<number, number>
 }
 export interface Spec { id: number; name: string; enabled: boolean }
 export interface ArchiveRow { id: number; hsCode?: string; name: string; phones?: string[] }
@@ -26,6 +32,9 @@ export interface Conflict { ruleId: number; ruleName: string }
 export const listRules = (query: RuleQuery = {}) => http.get<RuleView[]>('/rules', { ...query })
 export const createRule = (body: RuleCreate) => http.post<RuleView>('/rules', body)
 export const updateRule = (id: number, body: RulePatch) => http.put<RuleView>('/rules/' + id, body)
+/** 单独改规则今日的行情价；null 改回跟随基准价 */
+export const setRulePrice = (id: number, price: number | null) =>
+  http.put<S['RuleDayPrice']>('/rules/' + id + '/price', { price })
 export const listSpecs = () => http.get<Spec[]>('/specs')
 /** 商品、农户（vendors）、客户（customers）的档案检索；农户的 q 也匹配手机号 */
 export const searchArchive = (type: 'products' | 'vendors' | 'customers', q = '', pageSize = 100) =>
@@ -39,6 +48,17 @@ export function conflictsOf(e: unknown): Conflict[] | null {
 }
 
 export const kindText = (k: string) => (k === 'BUY' ? '收购' : '发货')
+/** 规则今日的行情价：单独改过的优先，没改过跟随基准价；都没有为 null */
+export const marketPrice = (r: RuleView) => r.ownPrice ?? r.basePrice
+type M0Source = S['Result']['basePriceSource'] | null
+/**
+ * 计价结果里的 M0（basePrice）叫什么：跟随基准价是“基准”，规则单独改过是“规则行情”；
+ * 审核后的单只冻结了数、没记来源，写“行情”
+ */
+export const m0Name = (source?: M0Source) => (source === 'RULE' ? '规则行情' : source === 'BASE' ? '基准' : '行情')
+/** 算式里的 M0 一项：基准 180、规则行情 190（单独改过）；unit 写在数后、注明之前 */
+export const m0Text = (price: string, source?: M0Source, unit = '') =>
+  `${m0Name(source)} ${price}${unit}${source === 'RULE' ? '（单独改过）' : ''}`
 export const fmtPhone = (p: string) => (/^\d{11}$/.test(p) ? `${p.slice(0, 3)} ${p.slice(3, 7)} ${p.slice(7)}` : p)
 /** 每箱损耗调整的写法：+0.5 斤、−1 斤、0 写 0 斤 */
 export const lossText = (v: number | null | undefined) =>

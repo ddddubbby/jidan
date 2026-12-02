@@ -50,11 +50,19 @@ object ScreenFixtures {
             "weigh.record-by":"auto","weigh.merge-detect":"auto","print.enabled":"on","submit.without-price":"block"}
     }"""
 
-    /** 粉蛋 360 枚/箱下的三条启用的收购规则，都用 2号包装箱；规则不绑农户，建单按名称选。 */
+    /** 粉蛋 360 枚/箱下的三条启用的收购规则，都用 2号包装箱、跟随今日基准价 180；规则不绑农户，建单按名称选。 */
     private fun rule(id: Int, name: String, coef: Double) =
         """{"id":$id,"name":"$name","kind":"BUY","productId":21,"productName":"粉蛋","specId":31,"specName":"360枚/箱",
             "stdNetJin":45,"tareBoxId":52,"tareName":"2号包装箱","tareJin":2,"lossJin":0,
-            "coef":$coef,"enabled":true}"""
+            "coef":$coef,"enabled":true,"basePrice":180}"""
+
+    /** `GET /api/tares`：启用的三个包装箱与一个停用的（FB-4 规则弹层只列启用的）。 */
+    private val TARES = """[
+        {"id":51,"name":"1号包装箱","tareJin":1.5,"hotkey":true,"enabled":true},
+        {"id":52,"name":"2号包装箱","tareJin":2,"hotkey":true,"enabled":true},
+        {"id":53,"name":"3号包装箱","tareJin":2.5,"hotkey":true,"enabled":true},
+        {"id":54,"name":"旧款木箱","tareJin":8.4,"hotkey":false,"enabled":false}
+    ]"""
 
     private val RULE_LISI = rule(61, "粉蛋李四收购定价方案", 1.0)
     private val RULE_WANG = rule(62, "粉蛋王秀英收购定价方案", 1.0)
@@ -83,6 +91,7 @@ object ScreenFixtures {
                 "GET /api/farmers" -> json(if (query.contains("tail=1234")) FARMERS else "[]")
                 "GET /api/farmers/recent" -> json(RECENT)
                 "GET /api/rules" -> json("[$RULE_LISI,$RULE_WANG,$RULE_COMMON]")
+                "GET /api/tares" -> json(TARES)
                 "POST /api/batches" -> json("""{"batchNo":"$BATCH_NO","date":"2026-11-17"}""")
                 "POST /api/orders/quote" -> json(quote(JsonParser.parseString(body).asJsonObject))
                 "POST /api/orders" -> json(submitted(JsonParser.parseString(body).asJsonObject))
@@ -120,7 +129,7 @@ object ScreenFixtures {
         val tail = (avg - std).toDouble()
         val unit = base + tail * coef
         return """{"boxCount":$n,"totalJin":${fmt(total / 100.0)},"rawAvgJin":${fmt(rawAvg)},"avgJin":$avg,
-            "standardNetJin":$std,"basePrice":${fmt(base)},"ruleId":$ruleId,"ruleName":"$ruleName",
+            "standardNetJin":$std,"basePrice":${fmt(base)},"basePriceSource":"BASE","ruleId":$ruleId,"ruleName":"$ruleName",
             "coefficient":${fmt(coef)},"tailJin":${fmt(tail)},"priceDiff":${fmt(tail)},
             "unitPrice":${fmt(unit)},"amount":${fmt(unit * n)},"roundMode":"HALF","issues":[]}"""
     }

@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  * 断开、丢失、重新连接都会清掉内部数字皮，APP 须重新下发（真秤重启后同样没有皮重）。
  *
  * 读数口径（对照真秤“设皮后回调的是已扣皮读数”，v7 7.2）：正常情况下回报 台面总重 − 数字皮，
- * 空秤时为负数（设 2斤 皮后空秤读 −2斤）；“读数未扣皮”打开时回报台面总重。
+ * 空秤时为负数（设 2斤 皮后空秤读 −2斤）；“读数未扣皮”打开时回报台面总重。有数字皮时去皮标志亮着。
  */
 class FakeScale(
     private val scope: CoroutineScope,
@@ -60,6 +60,17 @@ class FakeScale(
 
     /** 去皮指令无效：忽略 SDK 去皮调用。 */
     var anomalyTareIgnored: Boolean = false
+
+    /**
+     * 负零点（模拟台「负零点」，0.2.2-2.3）：像秤盘上压着东西开机、开机后拿掉，零点落在负数上，读数比台面重量少
+     * [NEGATIVE_ZERO_C]；重新开机也清掉了数字皮，去皮标志灭。关掉是磅秤员在秤上归了零，数字皮仍要 APP 重新下发。
+     */
+    var negativeZero: Boolean = false
+        set(value) {
+            field = value
+            if (value) digitalTareCenti = 0
+            reemit()
+        }
 
     /** 内部台面目标重量（0.01斤），模拟放箱。 */
     private var targetCenti: Int = 0
@@ -169,10 +180,11 @@ class FakeScale(
             _readings.value = null
             return
         }
-        // 正常：已扣皮（空秤为负）；读数未扣皮异常：台面总重
-        val raw = if (anomalyReadingNotNet) targetCenti else targetCenti - digitalTareCenti
+        // 正常：已扣皮（空秤为负）；读数未扣皮异常：台面总重。负零点时整体少一截
+        val shown = targetCenti - if (negativeZero) NEGATIVE_ZERO_C else 0
+        val raw = if (anomalyReadingNotNet) shown else shown - digitalTareCenti
         val s = if (anomalyStableBroken) false else stable
-        _readings.value = DeviceScaleReading(Jin(raw), s)
+        _readings.value = DeviceScaleReading(Jin(raw), s, tared = digitalTareCenti > 0)
     }
 
     companion object {
@@ -181,6 +193,9 @@ class FakeScale(
         const val UNSTABLE_MS = 900L
         /** 单测用的每箱皮重（0.01 斤）。单测的数沿用改单位前的算例，按斤读，只验逻辑。 */
         const val BOX_TARE_C = 200
+
+        /** 负零点时零点偏下多少（0.01 斤）：空秤读 −0.6 斤。 */
+        const val NEGATIVE_ZERO_C = 60
 
         /** 单测用的 10 箱净重（0.01 斤），沿用原型 CASE_NETS_C 的数。 */
         val CASE_NETS_C = intArrayOf(4650, 4580, 4600, 4600, 4600, 4560, 4560, 4560, 4560, 4780)

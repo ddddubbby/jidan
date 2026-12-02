@@ -23,6 +23,19 @@ sudo nginx -t && sudo systemctl reload nginx
 
 浏览器打开 `http://<服务器地址>`，默认模拟模式带演示数据，演示账号见 `.env.example`。
 
+## 用 Tomcat 托管 Web
+
+不用 nginx、Web 放在 Tomcat 上时，把 `web/dist` 的全部内容（含 `WEB-INF/`）放进 `webapps/ROOT/`，重启 Tomcat：
+
+```
+cd web && VITE_API_BASE=http://<服务器地址>:8001 npm run build   # Tomcat 不转发 /api，接口地址打进包里
+rm -rf <tomcat>/webapps/ROOT/* && cp -R dist/. <tomcat>/webapps/ROOT/
+```
+
+`dist/WEB-INF/web.xml`（源文件在 `web/public/`）把 404 指向 `/index.html`，刷新 `/orders/10` 这类地址时由前端路由接手；
+这类响应的状态码仍是 404，页面照常显示。nginx 部署用 `nginx.conf` 的 `try_files`，不读这个文件。
+现场 Tomcat 未经部署验证，只用内嵌 Tomcat 10.1 试过。详见 `doc/本地启动指南-无Docker.md` 第 5 节。
+
 ## 发布 APP 新版本
 
 ```

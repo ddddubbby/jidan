@@ -11,7 +11,6 @@ import com.ble.mylibrary.interfaces.PeelMode
 import com.ble.mylibrary.interfaces.WeightUpdateCallback
 import com.ble.mylibrary.outdevice.LScaleHelper
 import com.jidan.receiving.core.Jin
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -55,7 +54,8 @@ import java.util.concurrent.ConcurrentHashMap
  * - 不开 SDK 的自动连接（`setBleAutoConnect`、`setBleDisAutoConnect`）。自动重连归
  *   `LinkKeeper`，适配器里只剩对 SDK 的直接调用（开发规格 2.2）。
  * - 称重皮与数字皮互斥（v7 7.2）：设数字皮、称重去皮之前先 `clearTare()`，由适配器内部处理。
- * - `weight` 原样上报，不扣皮；读数是否已扣皮（`Q-03`）在 `NetWeight.kt` 处理。
+ * - `weight` 原样上报，不扣皮；读数是否已扣皮（`Q-03`）在 `NetWeight.kt` 处理。`isTared` 一并上报。
+ * - 示例把负重（`dataStatus = 5`）当错误丢掉；这里照常上报那个负读数，APP 据它与 `isTared` 判断负零点（0.2.2-2.3）。
  *
  * 未确认、等真秤定的事（都收成下面的常量，或在注释里写明）：
  * - 蓝石示例没说秤的蓝牙名长什么样，SDK 扫描只滤掉没名字的设备，所以列表里可能混进
@@ -92,7 +92,7 @@ class LanstarScale(
     /** 我们是否想连着：`connect` 置真，`disconnect` 置假。断开时据此分“意外丢失”与“主动断开”。 */
     @Volatile private var wanted = false
 
-    /** 这次 `connect` 是从“丢失”状态发起的重连：失败时回到丢失，`LinkKeeper` 才会继续重试。 */
+    /** 这次 `connect` 是从“丢失”状态发起的重连：失败时回到丢失，称重页仍显示“秤断开了”（`LinkKeeper` 对未连接、丢失都会重试）。 */
     @Volatile private var retryingFromLost = false
 
     @Volatile private var connectWaiter: CompletableDeferred<Unit>? = null
@@ -157,6 +157,8 @@ class LanstarScale(
         _paired.value = id
         _link.value = LinkStatus.CONNECTING
         val waiter = CompletableDeferred<Unit>()
+        // 上一次还没结束就又连（点了“连接上次的秤”）：上一次到时、被取消都不再改连接状态
+        connectWaiter?.complete(Unit)
         connectWaiter = waiter
         try {
             // 进程刚起来就自动连（LinkKeeper 登录后即连）时，SDK 的蓝牙管理器可能还没初始化好
@@ -164,12 +166,18 @@ class LanstarScale(
             helper.connect(device) { result, _ -> onConnectResult(result) }
             // 结果体现在连接状态流上；SDK 一直不回调时到时间按失败处理
             val done = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { waiter.await() }
-            if (done == null) onConnectResult(LanstarMapping.CONNECT_FAILED)
-        } catch (e: CancellationException) {
-            // 被取消（如退出登录停掉 LinkKeeper）时不能把状态留在“连接中”，否则之后不会再连
-            onConnectResult(LanstarMapping.CONNECT_FAILED)
+            if (done == null) giveUp(waiter)
+        } catch (e: Throwable) {
+            // 被取消（如退出登录停掉 LinkKeeper）或 SDK 抛异常时，不能把状态留在“连接中”：
+            // LinkKeeper 不会去重连“连接中”的秤，连接按钮也会一直灰着（FB-6）
+            giveUp(waiter)
             throw e
         }
+    }
+
+    /** 这一次没连上；已被后来的一次顶替的，不动连接状态。 */
+    private fun giveUp(waiter: CompletableDeferred<Unit>) {
+        if (connectWaiter === waiter) onConnectResult(LanstarMapping.CONNECT_FAILED)
     }
 
     override suspend fun disconnect() {
@@ -227,16 +235,13 @@ class LanstarScale(
             dataStatus: Int,
             error: Boolean,
         ) {
-            if (error) {
-                // 注册回调时 SDK 会立刻用 error=true 调一次，此时本就未连接，onDisconnected 里会略过
-                when (dataStatus) {
-                    LanstarMapping.DISCONNECT_ACTIVE, LanstarMapping.DISCONNECT_ACCIDENT -> onDisconnected()
-                    LanstarMapping.DATA_OVERLOAD, LanstarMapping.DATA_NEGATIVE -> _readings.value = null
-                }
+            // 注册回调时 SDK 会立刻用 error=true 调一次，此时本就未连接，onDisconnected 里会略过
+            if (error && (dataStatus == LanstarMapping.DISCONNECT_ACTIVE || dataStatus == LanstarMapping.DISCONNECT_ACCIDENT)) {
+                onDisconnected()
                 return
             }
-            if (weight == null || _link.value != LinkStatus.CONNECTED) return
-            _readings.value = DeviceScaleReading(LanstarMapping.toJin(weight, unit()), isStable)
+            if (_link.value != LinkStatus.CONNECTED) return
+            _readings.value = LanstarMapping.reading(_readings.value, weight, isStable, isTared, dataStatus, error, unit())
         }
 
         override fun onrssi(rssi: Int) = Unit

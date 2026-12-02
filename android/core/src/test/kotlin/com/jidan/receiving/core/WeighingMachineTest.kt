@@ -479,4 +479,195 @@ class WeighingMachineTest {
         assertEquals(WeighPhase.EMPTY, rig.machine.phase)
         assertNotNull(rig.place(12.5))   // 净重 10.5
     }
+
+    // ---- 负零点（0.2.2-2.3）：秤不在去皮状态、读数稳定为负 ----
+
+    private val box4 = Tare(Jin.of(4.0), "2号包装箱")
+
+    private fun tared(jin: Double, stable: Boolean = true) = ScaleReading(Jin.of(jin), stable, tared = true)
+    private fun untared(jin: Double, stable: Boolean = true) = ScaleReading(Jin.of(jin), stable, tared = false)
+
+    /** 一台机器配一个时钟：每喂一次读数走 100ms。 */
+    private class Clocked(val m: WeighingMachine) {
+        var t = 0L
+        fun read(r: ScaleReading) = m.onReading(r, next())
+        fun watch(r: ScaleReading) = m.watchZero(r, next())
+        fun tick(ms: Long) = m.onTick(t + ms).also { t += ms }
+        private fun next(): Long { t += 100; return t }
+    }
+
+    /** 皮重 4 斤、标准净含量 92 斤（模拟台李四的箱子）。 */
+    private fun scaleTared(options: WeighOptions = WeighOptions()) =
+        Clocked(WeighingMachine(options, Jin.of(92.0)).apply { setTare(box4) })
+
+    @Test
+    fun taredEmptyScaleReadingMinusTareIsNotNegativeZero() {
+        val c = scaleTared()
+        assertNull(c.read(tared(-4.0)))
+        assertFalse(c.m.negativeZero)
+        assertEquals(WeighPhase.EMPTY, c.m.phase)
+        assertEquals(Jin.of(-4.0), c.m.displayNet) // 称重框照常显示 −4.0
+    }
+
+    @Test
+    fun negativeZeroHoldsUntilTheUntaredEmptyScaleReadsZero() {
+        val c = scaleTared()
+        c.read(tared(-4.0))
+        assertEquals(WeighPhase.EMPTY, c.m.phase)
+
+        // 秤丢了去皮、零点落到负数：报负零点，称重框显示秤上的读数，称空箱不可用
+        assertNull(c.read(untared(-0.6)))
+        assertTrue(c.m.negativeZero)
+        assertEquals(WeighPhase.NEGATIVE_ZERO, c.m.phase)
+        assertEquals(Jin.of(-0.6), c.m.displayNet)
+        assertNull(c.m.platformNow)
+
+        // 之后皮重没确认到秤上，读数只给负零点看（WeighController 就这样喂）。放上一箱，读数转正：不记，仍是负零点
+        c.watch(untared(96.8, stable = false))
+        c.watch(untared(96.4))
+        assertTrue(c.m.negativeZero)
+        assertEquals(Jin.of(96.4), c.m.displayNet)
+        // 箱子还在秤上时归零：读数 97，不是空秤，仍不算消除
+        c.watch(untared(97.0))
+        assertTrue(c.m.negativeZero)
+        // 拿下：空秤读 0，消除
+        c.watch(untared(0.0))
+        assertFalse(c.m.negativeZero)
+
+        // 重新下发皮重后照常称：归零本身没记箱，下一箱记一次
+        c.m.setTare(box4)
+        assertNull(c.read(tared(-4.0)))
+        assertEquals(WeighPhase.EMPTY, c.m.phase)
+        val out = assertNotNull(c.read(tared(93.0)))
+        assertEquals(Jin.of(93.0), out.weighing.net)
+    }
+
+    @Test
+    fun unstableNegativeReadingIsNotNegativeZeroYet() {
+        val c = scaleTared(WeighOptions(tareBy = TareBy.APP))
+        c.read(untared(0.0))
+        c.read(untared(-0.2, stable = false)) // 拿箱时一晃
+        assertFalse(c.m.negativeZero)
+        c.read(untared(-0.6))
+        assertTrue(c.m.negativeZero)
+    }
+
+    @Test
+    fun appTareNegativeZeroStopsRecordingAndZeroingDoesNotRecord() {
+        // scale.tare-by = app：秤不去皮，空秤读 0；负读数只能是零点落到了负数上
+        val c = scaleTared(WeighOptions(tareBy = TareBy.APP))
+        c.read(untared(0.0))
+        c.read(untared(-0.6))
+        assertEquals(WeighPhase.NEGATIVE_ZERO, c.m.phase)
+        assertNull(c.read(untared(96.4)))
+        assertNull(c.read(untared(97.0)))
+        assertNull(c.read(untared(0.0)))
+        assertFalse(c.m.negativeZero)
+        assertEquals(WeighPhase.EMPTY, c.m.phase)
+        val out = assertNotNull(c.read(untared(97.0)))
+        assertEquals(Jin.of(93.0), out.weighing.net)
+    }
+
+    @Test
+    fun buttonModeCannotRecordWhileNegativeZero() {
+        val c = scaleTared(WeighOptions(tareBy = TareBy.APP, recordBy = RecordBy.BUTTON))
+        c.read(untared(0.0))
+        c.read(untared(-0.6))
+        c.read(untared(97.0))
+        assertFalse(c.m.canPress)
+        assertNull(c.m.press())
+    }
+
+    @Test
+    fun appStabilityNeedsTheWindowBeforeCallingNegativeZero() {
+        val c = scaleTared(WeighOptions(tareBy = TareBy.APP, stableBy = StableBy.APP, stableWindowMs = 800))
+        c.read(untared(-0.6, stable = true)) // 秤给的稳定标志不看
+        assertFalse(c.m.negativeZero)
+        c.tick(900) // 读数不变秤就不回调，靠定时检查走满窗口
+        assertTrue(c.m.negativeZero)
+        c.read(untared(0.0))
+        assertTrue(c.m.negativeZero)
+        c.tick(900)
+        assertFalse(c.m.negativeZero)
+    }
+
+    @Test
+    fun checkBeforeTareDoesNotWaitForStability() {
+        val c = scaleTared()
+        assertFalse(c.m.checkZeroBeforeTare(null))
+        assertFalse(c.m.checkZeroBeforeTare(tared(-4.0, stable = false)))
+        assertFalse(c.m.checkZeroBeforeTare(untared(0.0, stable = false)))
+        assertTrue(c.m.checkZeroBeforeTare(untared(-0.6, stable = false)))
+        assertEquals(WeighPhase.NEGATIVE_ZERO, c.m.phase)
+        // 已是负零点：之后读数转正（放了箱子）也还是
+        assertTrue(c.m.checkZeroBeforeTare(untared(96.4)))
+    }
+
+    @Test
+    fun checkOffNeverCallsNegativeZeroAndWeighsAsBefore() {
+        // scale.negative-zero-check = off：真秤设数字皮后不亮去皮灯时，已去皮空秤的 −皮重 看起来就是“未去皮且为负”
+        val c = scaleTared(WeighOptions(negativeZeroCheck = false))
+        assertFalse(c.m.checkZeroBeforeTare(untared(-4.0)))
+        assertNull(c.read(untared(-4.0)))
+        assertFalse(c.m.negativeZero)
+        assertEquals(WeighPhase.EMPTY, c.m.phase)
+        val out = assertNotNull(c.read(untared(93.0)))
+        assertEquals(Jin.of(93.0), out.weighing.net)
+    }
+
+    @Test
+    fun negativeZeroOutlivesAScaleReconnect() {
+        val c = scaleTared()
+        c.read(untared(-0.6))
+        c.m.resetScale()
+        assertTrue(c.m.negativeZero)
+        c.watch(untared(-0.6))
+        assertTrue(c.m.negativeZero)
+        c.watch(untared(0.0))
+        assertFalse(c.m.negativeZero)
+    }
+
+    @Test
+    fun anEmptyBoxOnTheScaleIsNotTheZeroComingBack() {
+        // 验证者的复现：负零点（空秤 −0.6）的秤上放一只 4 斤空箱读 3.4、未去皮。零点没归正，不算消除
+        val c = scaleTared()
+        c.read(tared(-4.0))
+        c.read(untared(-0.6))
+        assertTrue(c.m.negativeZero)
+
+        c.watch(untared(3.4)) // 放一只空箱
+        assertTrue(c.m.negativeZero)
+        assertNull(c.m.platformNow) // 称空箱不可按
+        c.watch(untared(-0.6)) // 拿走
+        assertTrue(c.m.negativeZero)
+        c.watch(untared(96.4)) // 放一箱净重 93 的
+        assertTrue(c.m.negativeZero)
+        c.watch(untared(0.2)) // 秤上还有点东西：比稳定容差 0.1 斤重
+        assertTrue(c.m.negativeZero)
+
+        // 拿干净、秤回到零点：消除
+        c.watch(untared(0.0))
+        assertFalse(c.m.negativeZero)
+    }
+
+    @Test
+    fun appTareEmptyBoxDoesNotClearNegativeZeroEither() {
+        // scale.tare-by = app：同样只有秤回到零点才消除，放空箱、拿走都不会再报一次警
+        val c = scaleTared(WeighOptions(tareBy = TareBy.APP))
+        c.read(untared(0.0))
+        c.read(untared(-0.6))
+        assertEquals(WeighPhase.NEGATIVE_ZERO, c.m.phase)
+
+        assertNull(c.read(untared(3.4)))
+        assertEquals(WeighPhase.NEGATIVE_ZERO, c.m.phase)
+        assertNull(c.m.platformNow)
+        assertNull(c.read(untared(-0.6)))
+        assertNull(c.read(untared(96.4)))
+        assertEquals(WeighPhase.NEGATIVE_ZERO, c.m.phase)
+
+        assertNull(c.read(untared(0.1))) // 零点上一个容差以内的晃动算回到零点
+        assertFalse(c.m.negativeZero)
+        val out = assertNotNull(c.read(untared(97.0)))
+        assertEquals(Jin.of(93.0), out.weighing.net)
+    }
 }

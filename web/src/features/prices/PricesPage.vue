@@ -11,6 +11,7 @@ import { toast } from '../../ui/toast'
 
 // 每日基准价（WEB-04，原型 pagePrices）：回车或离开输入框即保存该行，回车后跳到下一个空格。
 // 从单据、新建单跳来时带 back（回去的站内路径）与 backLabel，顶上给一个“回到…”；带 spec 时直接停在那一格。
+// 基准价是同规格所有规则当天的行情价：保存后在这一行写明刷新到几条规则，单独改过的规则同时复位（0.2.2-1.2）。
 interface Row {
   specId: number
   name: string
@@ -19,6 +20,7 @@ interface Row {
   price: number | null // 已保存的价
   draft: string
   saved: boolean // 本次打开页面后保存过
+  refreshed: string // 保存后写在状态列：已刷新到几条规则、复位了几条
   err: string
   sending: string // 正在保存的那个值，防止回车与离开输入框各存一次
 }
@@ -57,6 +59,7 @@ async function load() {
       price: i.price ?? null,
       draft: i.price == null ? '' : String(i.price),
       saved: false,
+      refreshed: '',
       err: '',
       sending: '',
     }))
@@ -105,6 +108,7 @@ async function save(r: Row): Promise<boolean> {
     r.price = item.price ?? Number(v)
     r.draft = String(r.price)
     r.saved = true
+    r.refreshed = item.ruleCount ? `已刷新到 ${item.ruleCount} 条规则${item.resetCount ? `，${item.resetCount} 条单独改过的已复位` : ''}` : ''
     if (date.value === today()) meta.refresh().catch(() => {}) // 导航上的琥珀点立刻跟上
   } catch (e) {
     r.err = errorText(e)
@@ -188,7 +192,10 @@ function backTo() {
           </td>
           <td class="nb">
             <span v-if="r.err" class="inline-err">没存上</span>
-            <span v-else-if="r.price != null" class="muted okmark">✓ {{ r.saved ? '已保存' : '已录' }}</span>
+            <template v-else-if="r.price != null">
+              <span class="muted okmark">✓ {{ r.saved ? '已保存' : '已录' }}</span>
+              <span v-if="r.refreshed" class="muted waitnote">{{ r.refreshed }}</span>
+            </template>
             <template v-else>
               <span class="tag warn">未录</span>
               <span v-if="waiting[r.name]" class="muted waitnote">{{ waiting[r.name] }} 张待审核在等</span>

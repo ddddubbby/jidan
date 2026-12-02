@@ -29,6 +29,8 @@
     <dimen name="type_caption">@dimen/text_13</dimen>
     <dimen name="type_weight">@dimen/text_96</dimen>
     <dimen name="type_amount">@dimen/text_64</dimen>
+    <!-- 称重页统计行“已称 N 箱”里的 N（FB-14：一眼看清记了几箱） -->
+    <dimen name="type_count">@dimen/text_28</dimen>
 
     <!-- 控件高度 -->
     <dimen name="button_height">56dp</dimen>
