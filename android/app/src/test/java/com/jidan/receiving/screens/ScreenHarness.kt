@@ -133,7 +133,7 @@ class ScreenHarness(
         advance(50)
     }
 
-    /** 点文字整段正好是 [exact] 的那一个（如列表行里的“第 10 箱”，不点称重框里“✓ 第 10 箱已记录”）。 */
+    /** 点文字整段正好是 [exact] 的那一个（如列表行里的“第 10 箱”，不点称重框里“第 10 箱已记录”）。 */
     fun clickExact(exact: String) {
         val roots = dialogs().map { it.window!!.decorView } + activity().window.decorView
         val v = roots.asSequence().flatMap { textViews(it) }.firstOrNull { it.isShown && plain(it.text).trim() == exact }

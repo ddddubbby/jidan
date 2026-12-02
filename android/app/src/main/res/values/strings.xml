@@ -151,7 +151,7 @@
     <string name="weigh_phase_unstable">读数未稳定</string>
     <string name="weigh_phase_empty">空秤</string>
     <string name="weigh_phase_recorded">已记录</string>
-    <string name="weigh_phase_hold">↑ 待拿下</string>
+    <string name="weigh_phase_hold">待拿下</string>
     <string name="weigh_phase_ask">几箱？</string>
     <string name="weigh_phase_ready">已稳定</string>
     <string name="weigh_phase_negative_zero">请消除负零点</string>

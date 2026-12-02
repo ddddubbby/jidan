@@ -5,7 +5,6 @@ import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
-import androidx.core.widget.TextViewCompat
 import com.jidan.receiving.R
 import com.jidan.receiving.device.LinkStatus
 import com.jidan.receiving.device.PrinterIssue
@@ -14,11 +13,11 @@ import com.jidan.receiving.device.PrinterIssue
  * 状态的四种语气（原型 .chip / .chip.warn / .chip.err / .chip.busy 与 .dev-line .st）：
  * 正常绿、要注意黄、坏了红、还在连灰。红只给真出了故障的（断开、连不上）；没连过、还在连不是故障。
  */
-enum class StatusTone(@ColorRes val ink: Int, @ColorRes val bg: Int, @ColorRes val dot: Int) {
-    OK(R.color.ok_ink, R.color.ok_bg, R.color.accent),
-    WARN(R.color.warn_ink, R.color.hint_bg, R.color.warn_ink),
-    ERR(R.color.err_ink, R.color.err_bg, R.color.err_ink),
-    BUSY(R.color.ink_2, R.color.sunken, R.color.faint),
+enum class StatusTone(@ColorRes val ink: Int, @ColorRes val bg: Int) {
+    OK(R.color.ok_ink, R.color.ok_bg),
+    WARN(R.color.warn_ink, R.color.hint_bg),
+    ERR(R.color.err_ink, R.color.err_bg),
+    BUSY(R.color.ink_2, R.color.sunken),
 }
 
 /** 称重页顶部那两颗芯片的内容（纯数据，没有 Android 依赖，单测直接用）。 */
@@ -45,13 +44,12 @@ fun printerChip(status: LinkStatus, issue: PrinterIssue): StatusChip = when (sta
     LinkStatus.LOST, LinkStatus.DISCONNECTED -> StatusChip("打印机未连接", StatusTone.WARN)
 }
 
-/** 文字前一颗圆点、整体按语气着色的芯片（样式 Chip.Status 带圆点底图）。 */
+/** 按语气着色的芯片：字色与底色。 */
 fun TextView.bindChip(chip: StatusChip) {
     text = chip.text
     val ctx = context
     setTextColor(ContextCompat.getColor(ctx, chip.tone.ink))
     ViewCompat.setBackgroundTintList(this, ColorStateList.valueOf(ContextCompat.getColor(ctx, chip.tone.bg)))
-    TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(ContextCompat.getColor(ctx, chip.tone.dot)))
 }
 
 /** 一行提示（Text.Event）：底色与字色随语气。 */
@@ -71,9 +69,4 @@ fun TextView.bindEventTone(tone: StatusTone?) {
     }
     setTextColor(ContextCompat.getColor(ctx, ink))
     ViewCompat.setBackgroundTintList(this, ColorStateList.valueOf(ContextCompat.getColor(ctx, bg)))
-}
-
-/** 文字前的圆点着色（启动卡片、设备行用）。 */
-fun TextView.tintDot(@ColorRes color: Int) {
-    TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(ContextCompat.getColor(context, color)))
 }

@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -97,11 +98,9 @@ class SummaryFragment : Fragment() {
         RuleSheet().show(parentFragmentManager, RuleSheet.TAG)
     }
 
-    /** 定价规则一行：没选时“未选”前放一个琥珀圆点，不用黄底。 */
+    /** 定价规则一行：没选时“未选”写琥珀字，不用黄底。 */
     private fun setUnbound(b: FragmentSummaryBinding, unbound: Boolean) {
-        b.factRuleValue.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            if (unbound) R.drawable.ic_dot else 0, 0, 0, 0,
-        )
+        b.factRuleValue.setTextColor(ContextCompat.getColor(requireContext(), if (unbound) R.color.warn_ink else R.color.ink))
     }
 
     /** “10 箱 · 460.5 斤”：斤 缩小变灰，与均重、称重页同一套（NumText）。 */

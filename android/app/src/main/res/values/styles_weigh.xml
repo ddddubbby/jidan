@@ -39,12 +39,10 @@
         <item name="android:paddingHorizontal">14dp</item>
         <item name="android:paddingVertical">10dp</item>
     </style>
-    <!-- 状态点（原型 .chip::before / .dot）：文字前的 8dp 圆点，颜色随文字色 -->
+    <!-- 称重页顶部的状态胶囊：可点（打开设备弹层），状态只靠文字与底色 -->
     <style name="Chip.Status" parent="Chip">
         <item name="android:background">@drawable/bg_chip_tap</item>
         <item name="android:paddingVertical">12dp</item>
-        <item name="android:drawableStart">@drawable/ic_dot</item>
-        <item name="android:drawablePadding">6dp</item>
         <item name="android:textStyle">bold</item>
     </style>
 

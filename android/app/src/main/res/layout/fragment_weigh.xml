@@ -98,7 +98,7 @@
             android:orientation="vertical"
             android:padding="@dimen/page_padding">
 
-            <!-- 进入称重前要先取最新设置：取不到时写原因，按钮直达重试（F1-3）。中性卡片，点是灰（取）或红（取不到） -->
+            <!-- 进入称重前要先取最新设置：取不到时写原因（红字），按钮直达重试（F1-3） -->
             <LinearLayout
                 android:id="@+id/startCard"
                 android:layout_width="match_parent"
@@ -113,9 +113,7 @@
                     android:id="@+id/startMsg"
                     style="@style/Text.Strong"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:drawableStart="@drawable/ic_dot"
-                    android:drawablePadding="10dp" />
+                    android:layout_height="wrap_content" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/startRetry"

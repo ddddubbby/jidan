@@ -58,7 +58,6 @@ import com.jidan.receiving.ui.widgets.bindReprint
 import com.jidan.receiving.ui.widgets.dp
 import com.jidan.receiving.ui.widgets.printerChip
 import com.jidan.receiving.ui.widgets.scaleChip
-import com.jidan.receiving.ui.widgets.tintDot
 import kotlinx.coroutines.launch
 
 /**
@@ -246,7 +245,7 @@ class WeighFragment : Fragment() {
             } else {
                 getString(R.string.weigh_start_loading)
             }
-            b.startMsg.tintDot(if (failed) R.color.err_ink else R.color.faint)
+            b.startMsg.setTextColor(ContextCompat.getColor(ctx, if (failed) R.color.err_ink else R.color.ink_2))
             b.startRetry.isVisible = !state.loading && failed
         }
         b.scalePanel.isVisible = state.ready
@@ -536,7 +535,7 @@ class WeighFragment : Fragment() {
     }
 
     /**
-     * 称重框右上角的状态（原型 live()）：未设皮重 / 读数未稳定 / 空秤 / ✓ 第 N 箱已记录 / ↑ 待拿下 / 几箱？ / 已稳定。
+     * 称重框右上角的状态（原型 live()）：未设皮重 / 读数未稳定 / 空秤 / 第 N 箱已记录 / 待拿下 / 几箱？ / 已稳定。
      */
     private fun phaseLabel(state: WeighUiState): String = when (state.phase) {
         WeighPhase.LOCKED -> getString(R.string.weigh_phase_locked)
