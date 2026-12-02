@@ -54,4 +54,8 @@ interface EggApi {
 
     @PUT("api/rules/{id}")
     suspend fun updateRule(@Path("id") id: Long, @Body body: RulePatch): RuleViewDto
+
+    /** 改某日某规格的基准价（FB-1）。同规格规则这一天单独改过的行情价由后端复位（0.2.2-1.2）。 */
+    @PUT("api/base-prices")
+    suspend fun saveBasePrice(@Body body: BasePriceRequest): BasePriceItem
 }

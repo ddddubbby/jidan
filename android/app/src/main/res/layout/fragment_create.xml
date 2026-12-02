@@ -345,7 +345,7 @@
                             android:visibility="gone" />
                     </LinearLayout>
 
-                    <!-- 选好后：规则打包的内容，以及缺基准价的提醒 -->
+                    <!-- 选好后：规则打包的内容 -->
                     <LinearLayout
                         android:id="@+id/ruleHints"
                         android:layout_width="match_parent"
@@ -353,6 +353,32 @@
                         android:layout_marginTop="4dp"
                         android:orientation="vertical"
                         android:visibility="gone" />
+
+                    <!-- 选好后：今日行情（FB-1）。点这一行改当日这个规格的基准价；没录时写“未录入”，按钮是“录入” -->
+                    <LinearLayout
+                        android:id="@+id/marketRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/marketPrice"
+                            style="@style/Text.Body"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/marketEdit"
+                            style="@style/Widget.Jidan.Button.Outlined.Small"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/ruleChoices"

@@ -4,7 +4,7 @@ import com.jidan.receiving.data.QuoteResult
 import com.jidan.receiving.ui.widgets.TextGlue
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * 数值展示：去多余小数（原型 `num`）。均重、基准价、单价（181 元/箱）、尾差系数都走这里，不加千分位。
@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
  */
 fun formatNum(n: Double?): String {
     if (n == null) return "—"
-    val r = (n * 100).roundToInt() / 100.0
+    val r = (n * 100).roundToLong() / 100.0
     return if (r == r.toLong().toDouble()) {
         r.toLong().toString()
     } else {

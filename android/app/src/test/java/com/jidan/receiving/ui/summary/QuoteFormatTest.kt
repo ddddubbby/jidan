@@ -15,6 +15,14 @@ class QuoteFormatTest {
         assertEquals("—", formatNum(null))
     }
 
+    /** 基准价最大 999999999.99（后端整数 9 位、小数 2 位）：显示与库里一致，不在 21474836.47 封顶。 */
+    @Test
+    fun numShowsLargePricesAsStored() {
+        assertEquals("21474836.48", formatNum(21474836.48))
+        assertEquals("999999999.99", formatNum(999999999.99))
+        assertEquals("999999999", formatNum(999999999.0))
+    }
+
     @Test
     fun moneyGroupsThousandsOnly() {
         // 金额 1810 → 1,810（原型 money）；不到 1000 的与不加千分位时一样，小数、舍入不动

@@ -2,6 +2,9 @@ package com.jidan.receiving.data
 
 import com.jidan.receiving.core.Jin
 import com.jidan.receiving.core.Tare
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 /** [CatalogRepository.catalog] 的结果。 */
 data class Catalog(
@@ -13,19 +16,28 @@ data class Catalog(
     val rules: List<RuleViewDto> = emptyList(),
     /** bootstrap 里没有 rules 字段：服务器还是 0.2.0 之前的后端 */
     val oldBackend: Boolean = false,
-) {
-    /** 规格 → 当日基准价；没录的规格不在表里（APP 标“无基准价”）。 */
-    fun basePrices(): Map<Long, Double?> = specs.associate { it.id to it.basePrice }
-}
-
-fun BootstrapResponse.toCatalog(): Catalog = Catalog(
-    products = products.orEmpty(),
-    specs = specs.orEmpty(),
-    warehouses = warehouses.orEmpty(),
-    tares = tares.orEmpty(),
-    rules = rules.orEmpty().filter { it.enabled && (it.kind == null || it.kind.equals("BUY", ignoreCase = true)) },
-    oldBackend = rules == null,
+    /** 服务器当日（bootstrap 的 date）；基准价按它改，手机日期可能不是北京时间的当天 */
+    val date: LocalDate? = null,
 )
+
+/**
+ * 规则的 [RuleViewDto.basePrice] 以服务器给规则的为准：规格停用了不在 specs 里，只有规则带着它（FB-1）。
+ * 规则没带的（演示版离线后端不给）按同规格的补上；两处都没有就是当日没录。
+ */
+fun BootstrapResponse.toCatalog(): Catalog {
+    val specPrice = specs.orEmpty().associate { it.id to it.basePrice }
+    return Catalog(
+        products = products.orEmpty(),
+        specs = specs.orEmpty(),
+        warehouses = warehouses.orEmpty(),
+        tares = tares.orEmpty(),
+        rules = rules.orEmpty()
+            .filter { it.enabled && (it.kind == null || it.kind.equals("BUY", ignoreCase = true)) }
+            .map { r -> if (r.basePrice != null) r else r.copy(basePrice = specPrice[r.specId]) },
+        oldBackend = rules == null,
+        date = date?.let { d -> try { LocalDate.parse(d) } catch (_: DateTimeParseException) { null } },
+    )
+}
 
 /** 规则引用的包装箱作皮重（取到规则那一刻包装箱的皮重）；改版前的规则没设包装箱时为空。 */
 fun RuleViewDto.boxTare(): Tare? =
@@ -53,9 +65,13 @@ class CatalogRepository(
     suspend fun updateRule(ruleId: Long, coef: Double?, lossJin: Double?): RuleViewDto =
         client.runApi { this.updateRule(ruleId, RulePatch(coef, lossJin)) }
 
+    /** 改 [date] 这一天 [specId] 规格的基准价（FB-1），交回存上的价；失败时抛出 [ApiError]，带服务器的原话。 */
+    suspend fun saveBasePrice(date: LocalDate, specId: Long, price: BigDecimal): BasePriceItem =
+        client.runApi { this.saveBasePrice(BasePriceRequest(date.toString(), specId, price)) }
+
     /**
      * 商品、规格（含标准净含量与当日基准价）、仓库、热键皮重，一次从 bootstrap 取齐。
-     * 磅秤员账号调不了档案、规格、基准价、皮重这些仅管理员的接口（开发规格 5.2）。
+     * 磅秤员账号调不了档案、规格、皮重这些仅管理员的接口（开发规格 5.2）。
      */
     suspend fun catalog(): Catalog = client.runApi { this.bootstrap() }.toCatalog()
 
