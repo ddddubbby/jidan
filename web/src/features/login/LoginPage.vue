@@ -31,7 +31,7 @@ async function submit() {
   try {
     session.set(await login(phone.value, password.value))
     // 没拿到 token 时跳转会被路由守卫原样退回登录页，看起来就是“点了没反应”
-    if (!session.loggedIn) throw new Error('服务器说登录成功，但没返回登录凭证（token），请把这次登录接口的响应内容发给开发方')
+    if (!session.loggedIn) throw new Error('服务器没返回 token，把这次登录接口的响应发给开发方')
     // 只回到本站的页面，不接受 //、http:// 这类跳去别处的写法
     const to = String(route.query.redirect ?? '')
     await router.replace(to.startsWith('/') && !to.startsWith('//') ? to : '/')

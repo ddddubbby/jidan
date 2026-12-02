@@ -42,7 +42,8 @@ const tabs = computed(() => [
     k: 'failed' as const,
     t: manualPush.value ? '待回传' : '回传失败',
     n: (manualPush.value ? counts.value.unsent : counts.value.failed) ?? 0,
-    red: (counts.value.failed ?? 0) > 0,
+    // 页签叫“回传失败”时文字已经说了；叫“待回传”时文字说不出其中有失败的，才要红点
+    red: manualPush.value && (counts.value.failed ?? 0) > 0,
   },
   { k: 'sent' as const, t: '已回传', n: 0, red: false },
   { k: 'all' as const, t: '全部', n: 0, red: false },
@@ -135,7 +136,7 @@ const lastHead = computed(() => (tab.value === 'pending' ? '提示' : tab.value 
 const showError = (o: OrderRow) => tab.value === 'failed' && !manualPush.value && !!o.pushError
 
 const open = (o: OrderRow) => router.push('/orders/' + o.id)
-const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab.value === 'pending' ? '✓ 待审核已清空' : '没有单据'))
+const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab.value === 'pending' ? '待审核已清空' : '没有单据'))
 </script>
 
 <template>
@@ -177,7 +178,6 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
             v-for="o in rows"
             :key="o.id"
             class="go"
-            :class="{ warnrow: o.status === 'PENDING' && o.issues?.length }"
             tabindex="0"
             @click="open(o)"
             @keydown.enter="open(o)"
@@ -205,7 +205,7 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
             <td class="nb narrowhide hf">{{ o.operatorName }}<span v-if="o.source === 'WEB'" class="sub">管理端自建</span></td>
             <td :class="showError(o) ? 'fill' : 'nb'">
               <template v-if="tab === 'pending'">
-                <span v-if="o.manualCount" class="tag warn">手录 {{ o.manualCount }} 箱</span>
+                <span v-if="o.manualCount" class="tag">手录 {{ o.manualCount }} 箱</span>
               </template>
               <span v-else-if="showError(o)" class="errline" :title="o.pushError">{{ firstSentence(o.pushError!) }}</span>
               <span v-else class="pill" :class="statusOf(o)[1]">{{ statusOf(o)[0] }}</span>

@@ -69,8 +69,8 @@ const formula = computed(() => {
   const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND[p.roundMode ?? ''] ?? ''}为 ${p.avgJin} 斤`
   const tail = p.tailJin ?? 0
   const m0 = String(p.basePrice)
-  if (tail === 0) return `${head} · 正好标准，按${m0Text(m0, p.basePriceSource, ' 元/箱')}`
-  return `${head} · ${m0Text(m0, p.basePriceSource)} ${tail > 0 ? '+ 多' : '− 少'} ${Math.abs(tail)} 斤 × ${p.coefficient} 元 = ${p.unitPrice} 元/箱`
+  if (tail === 0) return `${head}，正好标准，按${m0Text(m0, p.basePriceSource, ' 元/箱')}`
+  return `${head}，${m0Text(m0, p.basePriceSource)} ${tail > 0 ? '+ 多' : '− 少'} ${Math.abs(tail)} 斤 × ${p.coefficient} 元 = ${p.unitPrice} 元/箱`
 })
 
 // 返回列表时回到原来的页签、关键词与页码（列表把它们放在地址里）；从别处来的就回列表首页
@@ -174,7 +174,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
     <div class="top">
       <div>
         <h1 class="num">{{ d.code }}</h1>
-        <p>批次 {{ d.batchNo }} · {{ d.source === 'WEB' ? '管理端自建' : `APP 提交 · ${d.operator?.name}` }} · {{ dot(d.bizDate ?? '') }} {{ (d.createdAt ?? '').slice(11, 16) }}</p>
+        <p>批次 {{ d.batchNo }} · {{ dot(d.bizDate ?? '') }} {{ (d.createdAt ?? '').slice(11, 16) }} {{ d.source === 'WEB' ? '管理端自建' : `${d.operator?.name ?? ''}用 APP 提交` }}</p>
       </div>
       <div class="acts"><span class="pill big" :class="pill[1]">{{ pill[0] }}</span></div>
     </div>
@@ -186,9 +186,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
           <p class="formula">{{ formula }}</p>
           <div class="ops">
             <button class="btn sm" @click="ruleOpen = true">定价规则</button>
-            <button class="btn sm" @click="boxesOpen = true">
-              逐箱流水 · {{ d.pricing?.boxCount }} 箱<span v-if="manualCount" class="tag warn">手录 {{ manualCount }}</span>
-            </button>
+            <button class="btn sm" @click="boxesOpen = true">逐箱流水</button>
           </div>
         </div>
       </div>
@@ -204,16 +202,16 @@ const goNext = () => router.push('/orders/' + next.value!.id)
         </template>
         <template v-else>
           <div class="amt" style="color: var(--ink-3)">—</div>
-          <div class="fixline"><span class="tag warn">{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
+          <div class="fixline"><span class="tag">{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
         </template>
         <hr />
         <div class="row"><span class="muted">累计净重</span><span class="v"><Num :value="d.pricing?.totalJin" unit="斤" /></span></div>
         <div class="row">
           <span class="muted">均重</span>
-          <span class="v"><Num :value="d.pricing?.avgJin" unit="斤" /> <span class="muted" style="font-weight: 400">（原始 {{ d.pricing?.rawAvgJin?.toFixed(2) }}）</span></span>
+          <span class="v"><Num :value="d.pricing?.avgJin" unit="斤" /> <small class="muted" style="font-weight: 400">原始 {{ d.pricing?.rawAvgJin?.toFixed(2) }}</small></span>
         </div>
         <div class="row"><span class="muted">定价规则</span><span class="v" style="max-width: 190px">{{ d.pricing?.ruleName ?? '—' }}</span></div>
-        <div v-if="manualCount" class="row"><span class="muted">手录</span><span class="v"><span class="tag warn">{{ manualCount }} 箱</span></span></div>
+        <div v-if="manualCount" class="row"><span class="muted">手录</span><span class="v"><span class="tag">{{ manualCount }} 箱</span></span></div>
 
         <div v-if="status === 'APPROVED' && d.pushError" class="result err">
           <b>回传失败</b><span class="errfull" tabindex="0">{{ d.pushError }}</span>
@@ -253,8 +251,11 @@ const goNext = () => router.push('/orders/' + next.value!.id)
           </template>
 
           <template v-else>
-            <button v-if="next?.id" ref="nextBtn" class="btn dark lg nxt" :title="next.vendorName" @click="goNext">下一张待审核 · <span class="nxtname">{{ next.vendorName }}</span></button>
-            <button v-else ref="nextBtn" class="btn lg" @click="router.push('/orders')">✓ 待审核已清空，回列表</button>
+            <button v-if="next?.id" ref="nextBtn" class="btn dark lg nxt" :title="next.vendorName" @click="goNext">下一张待审核：<span class="nxtname">{{ next.vendorName }}</span></button>
+            <template v-else>
+              <p class="muted" style="margin: 0; font-size: 13px">待审核已清空</p>
+              <button ref="nextBtn" class="btn lg" @click="router.push('/orders')">回列表</button>
+            </template>
           </template>
         </div>
       </aside>
@@ -265,13 +266,13 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 
     <ConfirmDialog v-model:open="approveOpen" :title="manualPush ? '审核这张单？' : '审核并回传好生意？'" :confirm-text="manualPush ? '审核' : '审核并回传'" @confirm="approveGo">
       <div class="amt"><Num :value="money(d.pricing?.amount)" unit="元" /></div>
-      <p class="calc" style="margin: 0">{{ d.vendor?.name }} · {{ d.product?.name }} {{ d.spec?.name }} · {{ d.pricing?.boxCount }} 箱 × {{ d.pricing?.unitPrice }} 元</p>
+      <p class="calc" style="margin: 0">{{ d.vendor?.name }} · {{ d.product?.name }} {{ d.spec?.name }}<br />{{ d.pricing?.boxCount }} 箱 × {{ d.pricing?.unitPrice }} 元/箱</p>
       <p class="muted" style="margin: 14px 0 0; font-size: 13px">
         {{ manualPush ? `审核后单据锁定；回传到「${meta.book}」要另外点“回传”` : `回传到「${meta.book}」，之后单据锁定` }}
       </p>
     </ConfirmDialog>
     <ConfirmDialog v-model:open="voidOpen" title="作废这张单？" confirm-text="作废" tone="dark" @confirm="voidGo">
-      <p class="muted" style="margin: 10px 0 0">作废后不能恢复、不能修改，批次号不再复用；单据留在“全部”页签里。</p>
+      <p class="muted" style="margin: 10px 0 0">作废后不能恢复、不能修改，批次号不再复用。</p>
     </ConfirmDialog>
   </template>
 </template>
@@ -281,7 +282,6 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 .underrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .underrow .formula { margin: 6px 0 0; min-width: 0; overflow-wrap: anywhere; }
 .ops { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; flex: none; }
-.ops .tag { margin-left: 6px; }
 .formula { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .side-panel { position: sticky; top: 24px; padding: 20px; }
 .side-panel .k { font-size: 15px; font-weight: 600; color: var(--ink-2); }
@@ -309,7 +309,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
   .side-panel > .k, .side-panel > .amt, .side-panel > .calc, .side-panel > .was, .side-panel > .fixline { grid-column: 1; }
   .side-panel > .row, .side-panel > .result { grid-column: 2; }
   /* 单列时卡片在最上面，主按钮贴在视口底边，长报错把它顶下去时也够得着 */
-  .side-panel > .act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: sticky; bottom: 0; z-index: 2; margin: 14px -20px -20px; padding: 12px 20px; border-radius: 0 0 16px 16px; background: var(--surface); box-shadow: 0 -8px 12px -8px rgba(0,0,0,.12); }
+  .side-panel > .act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: sticky; bottom: 0; z-index: 2; margin: 14px -20px -20px; padding: 12px 20px; border-radius: 0 0 12px 12px; background: var(--surface); box-shadow: 0 -8px 12px -8px rgba(0,0,0,.12); }
   .side-panel > .act .btn { width: auto; }
   .side-panel > .act .btn.lg { flex: 1 1 220px; }
 }

@@ -145,10 +145,10 @@ async function fail(mode: FailMode) {
   </div>
 
   <div v-if="loaded && !error" class="setgrid">
-    <section v-if="meta" class="card setcard" data-testid="chanjet-card">
+    <section v-if="meta" class="setcard" data-testid="chanjet-card">
       <h3>
         好生意
-        <span v-if="isDemo" class="tag warn demo-tag" data-testid="demo-tag">演示模式</span>
+        <span v-if="isDemo" class="tag demo-tag" data-testid="demo-tag">演示模式</span>
         <span v-else class="tag">真实</span>
       </h3>
       <p class="muted" style="margin: 0">
@@ -180,7 +180,7 @@ async function fail(mode: FailMode) {
       </div>
     </section>
 
-    <section v-for="g in groups" :key="g.key" class="card setcard">
+    <section v-for="g in groups" :key="g.key" class="setcard">
       <h3>{{ g.name }}</h3>
       <div class="optlist">
         <div v-for="o in g.items" :key="o.key" class="optrow" :class="{ changed: differs(o) }" :data-key="o.key">
@@ -188,7 +188,7 @@ async function fail(mode: FailMode) {
             <div class="optname">
               <b>{{ o.name }}</b>
               <code class="optkey">{{ o.key }}</code>
-              <span v-if="differs(o)" class="tag warn">已改</span>
+              <span v-if="differs(o)" class="tag">已改</span>
             </div>
             <p class="muted opthint">{{ o.hint }}</p>
             <p class="muted opthint">默认：{{ labelOf(o, o.defaultValue) }}</p>
@@ -228,7 +228,7 @@ async function fail(mode: FailMode) {
   </div>
 
   <ConfirmDialog v-model:open="restoreAll" title="全部还原为默认值？" confirm-text="全部还原" tone="dark" @confirm="doRestoreAll">
-    <p class="muted" style="margin: 10px 0 0">{{ changedKeys.length }} 项选项会回到 v7 的默认做法，下一次建单生效</p>
+    <p class="muted" style="margin: 10px 0 0">{{ changedKeys.length }} 项选项会回到默认值，下一次建单生效</p>
   </ConfirmDialog>
 </template>
 

@@ -145,7 +145,7 @@ const cols = computed(() => 2 + (isVendors.value || isProducts.value ? 1 : 0))
         <td :colspan="cols" class="empty">
           <template v-if="q.trim()">没有匹配的档案</template>
           <template v-else-if="!everSynced">
-            还没有档案，先同步一次
+            还没有档案
             <div style="margin-top: 12px">
               <RouterLink v-if="waitingTicket" class="btn todo" to="/options#chanjet-ticket">等待开放平台推送 appTicket</RouterLink>
               <button v-else class="btn primary" :disabled="syncing" @click="sync">从好生意同步</button>

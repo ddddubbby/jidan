@@ -63,13 +63,14 @@ async function save() {
         <span>手机号（登录名）</span>
         <input ref="phoneEl" v-model="phone" class="in num" :class="{ bad: step === 'dup' }" inputmode="numeric" autocomplete="off" @input="onPhone" />
       </label>
+      <p v-if="step === 'dup'" class="inline-err" role="alert" style="margin: -8px 0 0">这个手机号已有账号</p>
       <p v-if="error" class="inline-err" role="alert">{{ error }}</p>
     </form>
     <template #foot>
       <button v-if="step === 'busy'" class="btn primary" disabled><span class="spin"></span> 正在新增</button>
       <button v-else-if="step === 'name'" class="btn todo" @click="nameEl?.focus()">填写姓名</button>
       <button v-else-if="step === 'phone'" class="btn todo" @click="phoneEl?.focus()">填写 11 位手机号</button>
-      <button v-else-if="step === 'dup'" class="btn fix" @click="phoneEl?.focus()">这个手机号已有账号</button>
+      <button v-else-if="step === 'dup'" class="btn fix" @click="phoneEl?.focus()">换手机号</button>
       <button v-else class="btn primary" @click="save">新增并生成密码</button>
     </template>
   </Drawer>

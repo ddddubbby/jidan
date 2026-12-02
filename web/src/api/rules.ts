@@ -56,13 +56,12 @@ type M0Source = S['Result']['basePriceSource'] | null
  * 审核后的单只冻结了数、没记来源，写“行情”
  */
 export const m0Name = (source?: M0Source) => (source === 'RULE' ? '规则行情' : source === 'BASE' ? '基准' : '行情')
-/** 算式里的 M0 一项：基准 180、规则行情 190（单独改过）；unit 写在数后、注明之前 */
-export const m0Text = (price: string, source?: M0Source, unit = '') =>
-  `${m0Name(source)} ${price}${unit}${source === 'RULE' ? '（单独改过）' : ''}`
+/** 算式里的 M0 一项：基准 180、规则行情 190；unit 写在数后 */
+export const m0Text = (price: string, source?: M0Source, unit = '') => `${m0Name(source)} ${price}${unit}`
 export const fmtPhone = (p: string) => (/^\d{11}$/.test(p) ? `${p.slice(0, 3)} ${p.slice(3, 7)} ${p.slice(7)}` : p)
 /** 每箱损耗调整的写法：+0.5 斤、−1 斤、0 写 0 斤 */
 export const lossText = (v: number | null | undefined) =>
   !v ? '0 斤' : `${v > 0 ? '+' : '−'}${Math.abs(v)} 斤`
-/** 一行写清规则打包了什么：粉蛋 360枚/箱 · 2号包装箱 4 斤 · 每箱 −1 斤 */
+/** 一句话写清规则打包了什么：粉蛋 360枚/箱，2号包装箱 4 斤，每箱损耗 −1 斤 */
 export const packText = (r: RuleView) =>
-  `${r.productName} ${r.specName}${r.tareName ? ` · ${r.tareName} ${r.tareJin} 斤` : ''}${r.lossJin ? ` · 每箱 ${lossText(r.lossJin)}` : ''}`
+  `${r.productName} ${r.specName}${r.tareName ? `，${r.tareName} ${r.tareJin} 斤` : ''}${r.lossJin ? `，每箱损耗 ${lossText(r.lossJin)}` : ''}`

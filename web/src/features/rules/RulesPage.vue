@@ -88,7 +88,7 @@ function edit(r: RuleView | null) {
       <tbody>
         <tr v-for="r in rules" :key="r.id" class="go" tabindex="0" @click="edit(r)" @keydown.enter="edit(r)">
           <td class="name" :title="r.name"><span class="nm">{{ r.name }}</span></td>
-          <td><span class="pill plain">{{ kindText(r.kind) }}</span></td>
+          <td><span class="pill">{{ kindText(r.kind) }}</span></td>
           <td class="nb">{{ r.productName }} {{ r.specName }}</td>
           <td class="nb"><template v-if="r.tareName">{{ r.tareName }} <span class="muted num">{{ r.tareJin }} 斤</span></template><span v-else class="muted">—</span></td>
           <td class="r nb">{{ lossText(r.lossJin) }}</td>

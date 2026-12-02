@@ -21,7 +21,7 @@ const open = defineModel<boolean>('open', { default: false })
 <style>
 .ie { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
 button.ie { cursor: pointer; text-decoration: underline dashed #b3bab5; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-button.ie:hover::after { content: " 改"; font-size: 13px; font-weight: 600; color: var(--ink-3); display: inline-block; margin-left: 4px; }
+button.ie:hover { text-decoration-color: var(--ink-3); }
 .pop { width: max-content; max-width: min(440px, calc(100vw - 32px)); margin: 0; padding: 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 28px rgba(0,0,0,.12); text-align: left; font-weight: 400; }
 .pop .in { width: 300px; max-width: 100%; }
 .pop .list { margin-top: 6px; max-height: 260px; overflow-y: auto; }

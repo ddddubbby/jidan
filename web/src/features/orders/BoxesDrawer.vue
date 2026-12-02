@@ -147,7 +147,7 @@ async function addBoxes() {
 </script>
 
 <template>
-  <Drawer v-model:open="open" :title="`逐箱流水 · ${order.pricing?.boxCount ?? 0} 箱`" :sub="order.batchNo" :foot-class="editable ? 'stats' : undefined">
+  <Drawer v-model:open="open" title="逐箱流水" :sub="`${order.batchNo} · ${order.pricing?.boxCount ?? 0} 箱`" :foot-class="editable ? 'stats' : undefined">
     <p v-if="loadErr" class="inline-err" role="alert">加载失败：{{ loadErr }} <button class="btn sm" @click="loadRec">重试</button></p>
     <template v-else-if="rec">
       <!-- 只看手录放在表格上方：表头要留给称重时间、包装箱、皮重 -->
@@ -184,7 +184,7 @@ async function addBoxes() {
               />
               <button v-else-if="editable" class="netbtn" :disabled="busy" :aria-label="`改第 ${b.seq} 箱净重`" @click="startEdit(b)"><Num :value="jin(b.netJin)" unit="斤" /></button>
               <b v-else class="num"><Num :value="jin(b.netJin)" unit="斤" /></b>
-              <span v-if="b.manual" class="tag warn">手录</span>
+              <span v-if="b.manual" class="tag">手录</span>
               <span v-if="b.manual && b.rawJin != null && editing !== b.seq" class="orig">秤读数 {{ jin(b.rawJin) }}斤</span>
             </td>
             <!-- 没用包装箱（Web 录的净重、APP 没设皮重）两格都是 — -->
@@ -195,7 +195,7 @@ async function addBoxes() {
                 v-if="editable && editing !== b.seq"
                 class="btn sm ghost del"
                 :disabled="busy || boxes.length <= 1"
-                :title="boxes.length <= 1 ? '至少留一箱；整张单不要了请作废' : undefined"
+                :title="boxes.length <= 1 ? '至少留一箱；整张单不要就作废' : undefined"
                 :aria-label="`删除第 ${b.seq} 箱`"
                 @click="remove(b.seq!)"
               >删除</button>
@@ -249,7 +249,6 @@ async function addBoxes() {
 .groups { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
 .groups span { padding: 2px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--sunken); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mfilter { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
-.mfilter::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
 .mfilter:hover { background: var(--sunken); }
 .mfilter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
 </style>

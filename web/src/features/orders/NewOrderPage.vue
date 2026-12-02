@@ -75,6 +75,7 @@ const done = computed<Record<StepKey, boolean>>(() => ({
 }))
 const active = computed(() => STEPS.find(([k]) => !done.value[k])?.[0] ?? null)
 const stepState = (k: StepKey) => (done.value[k] ? 'done' : k === active.value ? 'active' : 'todo')
+const stepMark = (k: StepKey) => (done.value[k] ? '✓' : STEPS.findIndex(([x]) => x === k) + 1) // slop-ok: ✓ 是步骤完成状态（完成与当前步都是绿圈，靠它区分），不是装饰
 
 
 // ---- 总数：箱数、总重用整数分算，不引入浮点误差；均重按后端取整规则 ----
@@ -96,8 +97,8 @@ const formula = computed(() => {
   const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND_NAME[r.roundMode ?? 'HALF']}为 ${num(r.avgJin ?? 0)} 斤`
   const x = r.tailJin ?? 0
   const m0 = num(r.basePrice ?? 0)
-  if (x === 0) return `${head} · 正好标准，按${m0Text(m0, r.basePriceSource, ' 元/箱')}`
-  return `${head} · ${m0Text(m0, r.basePriceSource)} ${x > 0 ? '+ 多' : '− 少'} ${num(Math.abs(x))} 斤 × ${num(r.coefficient ?? 0)} 元 = ${num(r.unitPrice)} 元/箱`
+  if (x === 0) return `${head}，正好标准，按${m0Text(m0, r.basePriceSource, ' 元/箱')}`
+  return `${head}，${m0Text(m0, r.basePriceSource)} ${x > 0 ? '+ 多' : '− 少'} ${num(Math.abs(x))} 斤 × ${num(r.coefficient ?? 0)} 元 = ${num(r.unitPrice)} 元/箱`
 })
 
 // ---- 主按钮：还缺哪一步 / 缺什么就写什么，点了直达 ----
@@ -291,7 +292,7 @@ onBeforeUnmount(() => {
     <div class="nw-steps">
       <!-- 1 农户 -->
       <section id="st-farmer" class="card nw-step" :class="stepState('farmer')">
-        <div class="lbl"><i>{{ done.farmer ? '✓' : 1 }}</i>农户</div>
+        <div class="lbl"><i>{{ stepMark('farmer') }}</i>农户</div>
         <div>
           <div v-if="vendor" class="setrow">
             <b class="nw-big">{{ vendor.name }}</b>
@@ -320,32 +321,35 @@ onBeforeUnmount(() => {
 
       <!-- 2 定价规则：按名称选，商品、规格、包装箱、每箱损耗都在规则里 -->
       <section id="st-rule" class="card nw-step" :class="stepState('rule')">
-        <div class="lbl"><i>{{ done.rule ? '✓' : 2 }}</i>定价规则</div>
+        <div class="lbl"><i>{{ stepMark('rule') }}</i>定价规则</div>
         <div>
           <div v-if="rule" class="setrow">
             <b class="nw-big">{{ rule.name }}</b>
             <button class="btn sm ghost" @click="ruleId = null">换一条</button>
           </div>
           <div v-if="rule" class="muted nw-pack">
-            {{ packText(rule) }} · 每斤尾差 {{ rule.coef }} 元
+            {{ packText(rule) }}，每斤尾差 {{ rule.coef }} 元
           </div>
           <template v-else-if="vendor">
             <input v-if="rules.length > 6" v-model="ruleQ" class="in" placeholder="规则名称、商品或规格" autocomplete="off" aria-label="筛选定价规则" />
             <div v-if="shownRules.length" class="pick">
               <button v-for="r in shownRules" :key="r.id" @click="pickRule(r.id)">
                 <span><b>{{ r.name }}</b><span class="muted nw-pack">{{ packText(r) }}</span></span>
-                <small v-if="priceOf(r.specId) == null" class="tag warn">无基准价</small>
+                <small v-if="priceOf(r.specId) == null" class="tag">无基准价</small>
               </button>
             </div>
             <div v-else-if="rules.length" class="pick"><button disabled>没有匹配的规则</button></div>
-            <RouterLink v-else class="btn todo" to="/rules">还没有启用的收购规则，去新建</RouterLink>
+            <template v-else>
+              <p class="muted" style="margin: 0 0 8px">没有启用的收购规则</p>
+              <RouterLink class="btn todo" to="/rules">去新建收购规则</RouterLink>
+            </template>
           </template>
         </div>
       </section>
 
       <!-- 4 仓库与日期 -->
       <section id="st-warehouse" class="card nw-step" :class="stepState('warehouse')">
-        <div class="lbl"><i>{{ done.warehouse ? '✓' : 3 }}</i>仓库与日期</div>
+        <div class="lbl"><i>{{ stepMark('warehouse') }}</i>仓库与日期</div>
         <div class="setrow">
           <div class="seg">
             <button v-for="w in warehouses" :key="w.id" :aria-pressed="warehouseId === w.id" :disabled="ruleId == null" @click="pickWarehouse(w.id)">{{ w.name }}</button>
@@ -356,11 +360,11 @@ onBeforeUnmount(() => {
 
       <!-- 5 逐箱净重 -->
       <section id="st-boxes" class="card nw-step" :class="stepState('boxes')">
-        <div class="lbl"><i>{{ done.boxes ? '✓' : 4 }}</i>逐箱净重</div>
+        <div class="lbl"><i>{{ stepMark('boxes') }}</i>逐箱净重</div>
         <div>
           <template v-if="warehouseId != null">
             <div v-if="boxes.length" class="nw-sum">
-              <b class="num">{{ boxes.length }} 箱 · {{ jin(totalJin) }}斤<template v-if="result && result.boxCount"> · 均重 {{ num(result.avgJin ?? 0) }}斤</template></b>
+              <b class="num">{{ boxes.length }} 箱，共 {{ jin(totalJin) }}斤<template v-if="result && result.boxCount">，均重 {{ num(result.avgJin ?? 0) }}斤</template></b>
             </div>
             <div class="twrap"><BoxEntryTable ref="boxTable" v-model="boxes" /></div>
           </template>
@@ -378,7 +382,7 @@ onBeforeUnmount(() => {
       <template v-else-if="result && noBase">
         <div class="nw-amt" style="color: var(--ink-3)">—</div>
         <div class="nw-fixline">
-          <span class="tag warn">无 {{ dot(date) }} 基准价</span>
+          <span class="tag">无 {{ dot(date) }} 基准价</span>
           <button class="btn sm fix" @click="fixPrice">录入</button>
         </div>
       </template>
@@ -411,6 +415,7 @@ onBeforeUnmount(() => {
 .pick { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; max-height: 260px; overflow-y: auto; background: var(--surface); }
 .pick button { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; }
 .pick button:last-child { border-bottom: 0; }
+.pick button .tag { align-self: center; }
 .pick button .num { flex: none; white-space: nowrap; }
 .pick button:hover:not(:disabled) { background: var(--sunken); }
 .nw-pack { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; }

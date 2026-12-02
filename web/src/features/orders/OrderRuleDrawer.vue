@@ -138,7 +138,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
           <div><span class="muted">每斤尾差</span><span>{{ num(p?.coefficient) }} 元</span></div>
           <div><span class="muted">每箱损耗</span><span>{{ lossText(p?.lossJin) }}</span></div>
           <div><span class="muted">标准净含量</span><span>{{ num(p?.standardNetJin) }} 斤/箱</span></div>
-          <div><span class="muted">{{ dot(order.bizDate ?? '') }} {{ m0Name(p?.basePriceSource) }}价</span><span>{{ num(p?.basePrice) }} 元/箱{{ p?.basePriceSource === 'RULE' ? '（单独改过）' : '' }}</span></div>
+          <div><span class="muted">{{ dot(order.bizDate ?? '') }} {{ m0Name(p?.basePriceSource) }}价</span><span>{{ num(p?.basePrice) }} 元/箱</span></div>
           <div><span class="muted">均重</span><span>{{ num(p?.avgJin) }} 斤</span></div>
           <div><span class="muted">收购价格</span><span>{{ num(p?.unitPrice) }} 元/箱</span></div>
         </div>
@@ -149,7 +149,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 
     <div v-else class="rl-grid">
       <template v-if="current">
-        <p class="muted rl-note0">{{ packText(current) }}{{ current.enabled ? '' : ' · 已停用' }}</p>
+        <p class="muted rl-note0">{{ packText(current) }}<span v-if="!current.enabled" class="tag" style="margin-left: 6px">已停用</span></p>
         <div class="rl-two">
           <div class="field">
             <span>每斤尾差（元）</span>
@@ -192,9 +192,9 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
             <template v-else><template v-if="trial !== p?.unitPrice"><s>{{ num(p?.unitPrice) }}</s> → </template><b>{{ num(trial) }}</b> 元/箱</template>
           </span>
           <span v-else-if="p?.unitPrice != null"><b>{{ num(p.unitPrice) }}</b> 元/箱</span>
-          <span v-else class="muted">缺基准价</span>
+          <span v-else class="muted">无基准价</span>
         </div>
-        <p class="muted rl-note">标准 {{ num(p?.standardNetJin) }} 斤/箱 · {{ dot(order.bizDate ?? '') }} {{ p?.basePrice != null ? m0Text(num(p.basePrice), p.basePriceSource, ' 元/箱') : '基准 未录' }}</p>
+        <p class="muted rl-note">标准 {{ num(p?.standardNetJin) }} 斤/箱 · {{ dot(order.bizDate ?? '') }} {{ p?.basePrice != null ? m0Text(num(p.basePrice), p.basePriceSource, ' 元/箱') : '基准价未录' }}</p>
       </template>
 
       <div>
@@ -202,7 +202,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
         <input v-if="rules.length > 6" v-model="q" class="in" placeholder="规则、商品、规格或包装箱" autocomplete="off" aria-label="筛选规则" style="margin-top: 6px" />
         <div v-if="others.length" class="rl-pick">
           <button v-for="r in others" :key="r.id" :disabled="busy" @click="choose(r)">
-            <span><b>{{ r.name }}</b><span class="muted rl-sub">{{ packText(r) }} · 每斤尾差 {{ num(r.coef) }} 元</span></span>
+            <span><b>{{ r.name }}</b><span class="muted rl-sub">{{ packText(r) }}，每斤尾差 {{ num(r.coef) }} 元</span></span>
             <span class="num nb"><b v-if="prices[r.id] != null">{{ num(prices[r.id]) }} 元/箱</b></span>
           </button>
         </div>
@@ -232,7 +232,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 .rl-pick button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; }
 .rl-pick button:last-child { border-bottom: 0; }
 .rl-pick button:hover:not(:disabled) { background: var(--sunken); }
-.preview { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border-radius: 10px; background: var(--sunken); font-variant-numeric: tabular-nums; }
+.preview { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border-radius: 8px; background: var(--sunken); font-variant-numeric: tabular-nums; }
 .preview b { font-size: 19px; }
 .preview s { color: var(--ink-3); }
 .lbl2 { font-size: 13px; font-weight: 600; color: var(--ink-2); }

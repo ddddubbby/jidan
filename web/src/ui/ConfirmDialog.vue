@@ -31,7 +31,7 @@ function onChange(next: boolean, details: { returnValue?: string }) {
 
 <style>
 .dscrim { z-index: auto; }
-.dialog { position: fixed; left: 50%; top: 50%; width: min(460px, calc(100vw - 32px)); max-width: none; margin: 0; padding: 24px; border: 0; border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(0,0,0,.22); transform: translate(-50%, -50%); opacity: 1; transition: transform 180ms var(--ease-out), opacity 180ms ease; }
+.dialog { position: fixed; left: 50%; top: 50%; width: min(460px, calc(100vw - 32px)); max-width: none; margin: 0; padding: 24px; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(0,0,0,.22); transform: translate(-50%, -50%); opacity: 1; transition: transform 180ms var(--ease-out), opacity 180ms ease; }
 .dialog[data-starting-style], .dialog[data-ending-style] { transform: translate(-50%, -50%) scale(0.97); opacity: 0; }
 .dialog[data-ending-style] { transition-duration: 150ms; }
 .dialog::backdrop { background: none; }

@@ -71,7 +71,7 @@ const nameOk = computed(() => form.value.name.trim() !== '')
 const ownText = computed(() => form.value.ownPrice.trim())
 const ownOk = computed(() => ownText.value === '' || (/^\d{1,6}(\.\d{1,2})?$/.test(ownText.value) && Number(ownText.value) > 0))
 const basePrice = computed(() => (form.value.specId == null ? null : basePrices.value[form.value.specId] ?? null))
-const followText = computed(() => (basePrice.value == null ? '跟随基准价（今日未录）' : `跟随基准价 ${basePrice.value}`))
+const followText = computed(() => (basePrice.value == null ? '跟随基准价，今日未录' : `跟随基准价 ${basePrice.value}`))
 // 所选规格今日已存的单独价：保存时规则改到这个规格，就按它计价
 const storedOwn = (specId: number | null) => (props.rule && specId != null ? props.rule.ownPriceBySpec[specId] ?? null : null)
 function pickSpec(id: number) {
@@ -134,7 +134,7 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
       <label class="field"><span>规则名称</span>
         <input ref="nameInput" v-model="form.name" class="in" :class="{ bad: conflict }" autocomplete="off" maxlength="100" />
       </label>
-      <div v-if="conflict" class="conflict" role="alert" style="margin-top: -8px">已有同名规则「{{ conflict.ruleName }}」，建单时按名称选，换个名称</div>
+      <div v-if="conflict" class="conflict" role="alert" style="margin-top: -8px">已有同名规则「{{ conflict.ruleName }}」</div>
 
       <div class="setrow">
         <button class="switch" role="switch" :aria-checked="form.enabled" aria-label="启用这条规则" @click="form.enabled = !form.enabled"></button>
@@ -152,21 +152,21 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
         <div id="rule-products" class="seg">
           <button v-for="p in products" :key="p.id" :aria-pressed="form.productId === p.id" @click="form.productId = p.id">{{ p.name }}</button>
         </div>
-        <RouterLink v-if="!products.length" class="btn todo" to="/archive" @click="open = false">好生意档案是空的，去同步</RouterLink>
+        <RouterLink v-if="!products.length" class="btn todo" to="/archive" @click="open = false">去同步好生意档案</RouterLink>
       </div>
 
       <div class="field"><span>规格</span>
         <div id="rule-specs" class="seg">
           <button v-for="s in enabledSpecs" :key="s.id" :aria-pressed="form.specId === s.id" @click="pickSpec(s.id)">{{ s.name }}</button>
         </div>
-        <RouterLink v-if="!enabledSpecs.length" class="btn todo" to="/basics" @click="open = false">还没有规格，去添加</RouterLink>
+        <RouterLink v-if="!enabledSpecs.length" class="btn todo" to="/basics" @click="open = false">去新增规格</RouterLink>
       </div>
 
       <div class="field"><span>包装箱（皮重）</span>
         <div id="rule-tares" class="seg">
           <button v-for="t in enabledTares" :key="t.id" :aria-pressed="form.tareBoxId === t.id" @click="form.tareBoxId = t.id">{{ t.name }} <span class="num">{{ t.tareJin }} 斤</span></button>
         </div>
-        <RouterLink v-if="!enabledTares.length" class="btn todo" to="/basics" @click="open = false">还没有包装箱，去添加</RouterLink>
+        <RouterLink v-if="!enabledTares.length" class="btn todo" to="/basics" @click="open = false">去新增包装箱</RouterLink>
       </div>
 
       <div class="field"><span>每箱损耗（斤）</span>
@@ -202,5 +202,5 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
 /* 规则抽屉（原型“规则抽屉”一段） */
 .formgrid { display: grid; gap: 16px; }
 .setrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.conflict { padding: 10px 12px; border-radius: 10px; background: var(--err-bg); color: var(--err-ink); font-size: 13px; font-weight: 600; }
+.conflict { padding: 10px 12px; border-radius: 8px; background: var(--err-bg); color: var(--err-ink); font-size: 13px; font-weight: 600; }
 </style>

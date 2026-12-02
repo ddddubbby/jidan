@@ -169,10 +169,10 @@ defineExpose({ focus: () => addEl.value?.focus() })
 .boxes .seqc { width: 96px; white-space: nowrap; }
 .netbtn { padding: 4px 8px; margin-left: -8px; border: 0; border-radius: 8px; background: none; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: underline dashed #b3bab5; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .netbtn:hover { background: var(--sunken); }
-.boxes .edin { height: 34px; width: 110px; border-radius: 9px; }
+.boxes .edin { height: 34px; width: 110px; }
 .boxes .del { opacity: 0; color: var(--ink-2); }
 .boxes tr:hover .del, .boxes tr:focus-within .del { opacity: 1; }
 .addrow td { background: #fafbf9; }
 .boxes .addrow input.in { height: 36px; width: 200px; }
-.pastebox { display: block; width: 100%; min-height: 96px; margin-top: 8px; padding: 10px 12px; border: 1.5px dashed var(--edge); border-radius: 12px; background: var(--surface); resize: vertical; font-variant-numeric: tabular-nums; }
+.pastebox { display: block; width: 100%; min-height: 96px; margin-top: 8px; padding: 10px 12px; border: 1.5px dashed var(--edge); border-radius: 8px; background: var(--surface); resize: vertical; font-variant-numeric: tabular-nums; }
 </style>
