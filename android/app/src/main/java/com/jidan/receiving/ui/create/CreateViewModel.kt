@@ -205,7 +205,7 @@ class CreateViewModel(
 
     /**
      * 只换目录数据：已选的规则、仓库还在新目录里就不动；不在了，规则当没选，仓库退回上一单的。
-     * 规则没了今日行情这一行也没了，改价弹层跟着关。
+     * 规则没了今日行情这一行也没了，改价弹层跟着关；弹层开着跨过了零点，换成新的一天（输入留着）。
      */
     private fun withCatalog(s: CreateUiState, cat: Catalog): CreateUiState {
         val wh = cat.warehouses.firstOrNull { w -> w.id == s.warehouseId }
@@ -220,7 +220,9 @@ class CreateViewModel(
             warehouseId = wh?.id,
             warehouseName = wh?.name,
         )
-        return if (next.market == null) next.copy(priceEdit = null) else next
+        val m = next.market ?: return next.copy(priceEdit = null)
+        val e = next.priceEdit
+        return if (e?.market != null && e.market.date != m.date) next.copy(priceEdit = e.copy(market = m)) else next
     }
 
     /**
@@ -265,8 +267,8 @@ class CreateViewModel(
     }
 
     /**
-     * 保存今日行情。发出前再取一次服务器当日：弹层跨过零点开着时，这次不发，先把弹层换成新的一天
-     * （日期、现价换新，输入留着，按钮按新价重判），再点一次才存。发出的日期总是弹层上写的那天，
+     * 保存今日行情。发出前再取一次服务器当日：弹层跨过零点开着时，弹层随新目录换成新的一天
+     * （日期、现价换新，输入留着，按钮按新价重判），这次不发，再点一次才存。发出的日期总是弹层上写的那天，
      * 不会存到昨天、把昨天的待审核单按新价重算。规则没了弹层已随之关，也不发。
      * 存上了就关弹层，建单页按服务器回的价显示，之后不再取目录。失败时弹层留着，显示服务器的原话。
      */
@@ -279,9 +281,9 @@ class CreateViewModel(
         viewModelScope.launch {
             try {
                 fetchCatalog()
-                val now = _ui.value.market ?: return@launch
+                val now = _ui.value.priceEdit?.market ?: return@launch
                 if (now.date != m.date) {
-                    _ui.update { it.copy(priceEdit = it.priceEdit?.copy(market = now, saving = false)) }
+                    _ui.update { it.copy(priceEdit = it.priceEdit?.copy(saving = false)) }
                     return@launch
                 }
                 val saved = deps.catalog.saveBasePrice(m.date, m.specId, price)
