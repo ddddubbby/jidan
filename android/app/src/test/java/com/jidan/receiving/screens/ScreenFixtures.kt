@@ -129,7 +129,7 @@ object ScreenFixtures {
         val tail = (avg - std).toDouble()
         val unit = base + tail * coef
         return """{"boxCount":$n,"totalJin":${fmt(total / 100.0)},"rawAvgJin":${fmt(rawAvg)},"avgJin":$avg,
-            "standardNetJin":$std,"basePrice":${fmt(base)},"ruleId":$ruleId,"ruleName":"$ruleName",
+            "standardNetJin":$std,"basePrice":${fmt(base)},"basePriceSource":"BASE","ruleId":$ruleId,"ruleName":"$ruleName",
             "coefficient":${fmt(coef)},"tailJin":${fmt(tail)},"priceDiff":${fmt(tail)},
             "unitPrice":${fmt(unit)},"amount":${fmt(unit * n)},"roundMode":"HALF","issues":[]}"""
     }

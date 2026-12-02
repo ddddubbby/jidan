@@ -2,6 +2,8 @@ package com.jidan.receiving.ui.summary
 
 import com.jidan.receiving.data.QuoteResult
 import com.jidan.receiving.ui.widgets.TextGlue
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -66,16 +68,24 @@ fun formulaLine(q: QuoteResult): String {
     return "均重 $raw$loss ${round}为 ${avg}斤 · ${priceLine(q)}"
 }
 
+/**
+ * M0 一项，与 Web 的 `m0Text` 同一写法：跟随基准价是“基准 180”，规则今日单独改过是“规则行情 170（单独改过）”。
+ * 系数显示到四位小数、去尾零（0.1005 元），单价、均重仍按 [formatNum]。
+ */
 fun priceLine(q: QuoteResult): String {
-    val base = formatNum(q.basePrice)
+    val price = formatNum(q.basePrice)
+    val base = if (q.basePriceSource == "RULE") "规则行情 $price（单独改过）" else "基准 $price"
     val unit = TextGlue.withUnit(formatNum(q.unitPrice), "元/箱")
     val avg = formatNum(q.avgJin)
     val diff = q.priceDiff ?: 0.0
     if (abs(diff) < 0.000_000_1) {
-        return "基准 $base，均重正好 ${avg}斤 = $unit"
+        return "$base，均重正好 ${avg}斤 = $unit"
     }
-    val coef = TextGlue.withUnit(formatNum(q.coefficient), "元")
+    val coefText = q.coefficient?.let {
+        BigDecimal.valueOf(it).setScale(4, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+    } ?: "—"
+    val coef = TextGlue.withUnit(coefText, "元")
     val tail = formatNum(abs(q.tailJin ?: 0.0))
     val sign = if (diff > 0) "+ 多" else "− 少"
-    return "基准 $base $sign ${tail}斤 × $coef = $unit"
+    return "$base $sign ${tail}斤 × $coef = $unit"
 }
