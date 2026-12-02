@@ -177,7 +177,6 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
             v-for="o in rows"
             :key="o.id"
             class="go"
-            :class="{ warnrow: o.status === 'PENDING' && o.issues?.length }"
             tabindex="0"
             @click="open(o)"
             @keydown.enter="open(o)"

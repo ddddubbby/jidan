@@ -173,7 +173,7 @@ function backTo() {
       </thead>
       <tbody>
         <template v-for="r in rows" :key="r.specId">
-        <tr :class="{ warnrow: r.price == null, errfirst: !!r.err }">
+        <tr :class="{ errfirst: !!r.err }">
           <td class="spname"><b>{{ r.name }}</b></td>
           <td class="r"><Num :value="r.stdNetJin" unit="斤" /></td>
           <td class="r"><Num :value="r.prev" /></td>

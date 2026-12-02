@@ -92,8 +92,6 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; background:
 .t .errline { display: block; font-size: 13px; color: var(--err-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t td.fill { max-width: 0; width: 34%; }
 .t .clip { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 有待处理项的行：左边缘一道琥珀竖条，不上底色 */
-.t tr.warnrow td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
 .t tbody tr:last-child td:first-child { border-bottom-left-radius: 15px; }
 .empty { padding: 40px; text-align: center; color: var(--ink-2); }
 .twrap { overflow-x: auto; border-radius: 16px; }
