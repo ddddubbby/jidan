@@ -489,7 +489,7 @@ class CreateViewModelTest {
         bootstrapDown = true // 断网
         vm.editPrice()
         until("没取到") { vm.ui.value.priceEdit?.loading == false }
-        assertNull(vm.ui.value.priceEdit?.check) // 按钮是“重试，取今日行情”
+        assertNull(vm.ui.value.priceEdit?.check) // 按钮是“重新获取基准价”
 
         rules = rules - LI_SI_RULE // 管理员在 Web 停用了这条规则
         bootstrapDown = false // 网络恢复
@@ -583,7 +583,7 @@ class CreateViewModelTest {
         vm.savePrice()
 
         bootstrapDown = false
-        openSheet(vm) // 点“重试，取今日行情”
+        openSheet(vm) // 点“重新获取基准价”
         assertEquals("", vm.ui.value.priceEdit?.error)
         assertEquals("186", vm.ui.value.priceEdit?.input)
         assertEquals(PriceInput.Ok(BigDecimal("186.00")), vm.ui.value.priceEdit?.check)

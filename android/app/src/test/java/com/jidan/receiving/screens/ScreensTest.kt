@@ -110,7 +110,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
         }
         // FB-1：规则下面是今日行情，点“改价”改服务器当日这个规格的基准价；回放的后端还没放开给磅秤员，拒绝的原话照登
         h.step("06a-create-price-sheet") {
-            h.waitFor("今日行情") { h.hasText("今日行情 180") }
+            h.waitFor("今日基准价") { h.hasText("今日基准价 180") }
             h.click("改价")
             h.waitFor("改价弹层") { h.hasDialogText("基准价（元/箱）") && h.hasDialogText("价格没变") }
         }
@@ -129,11 +129,11 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
         h.step("06c-create-price-retry") {
             bootstrapDown = true
             h.click("改价")
-            h.waitFor("没取到今日行情") { h.hasDialogText("重试，取今日行情") }
+            h.waitFor("没取到基准价") { h.hasDialogText("重新获取基准价") }
         }
         h.run("重取今日行情") {
             bootstrapDown = false
-            h.clickExact("重试，取今日行情")
+            h.clickExact("重新获取基准价")
             h.waitFor("取到了") { h.hasDialogText("价格没变") }
             h.click("关闭")
             h.waitFor("弹层关了") { h.dialogs().isEmpty() }
@@ -247,7 +247,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("完成页") { h.hasText("再收一单") }
         }
 
-        // 0.2.2-2.1：选了没设包装箱的旧规则，称重页挡住，标题写明缺包装箱，“换规则”点了直接列出可换的规则
+        // 0.2.2-2.1：选了没设包装箱的旧规则，称重页挡住，标题写明缺包装箱，“更换规则”点了直接列出可换的规则
         h.run("再收一单，选旧规则") {
             scale.removeLoad()
             h.advance(600)
@@ -272,7 +272,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             check(h.hasText("已称 0 箱")) { "缺包装箱时记了箱" }
         }
         h.step("20-rule-sheet-change") {
-            h.clickExact("换规则")
+            h.clickExact("更换规则")
             h.waitFor("直接列出可换的规则") { h.hasDialogText("粉蛋360通用收购方案") }
         }
         h.step("21-weigh-rule-changed") {

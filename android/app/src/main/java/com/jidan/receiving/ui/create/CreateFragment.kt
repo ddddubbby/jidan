@@ -402,7 +402,7 @@ class CreateFragment : Fragment() {
     }
 
     /**
-     * 今日行情（FB-1）：规则选好、收起后才有。基准价没录写“今日行情 未录入”（黄字），按钮是“录入”；
+     * 今日基准价（FB-1）：规则选好、收起后才有。基准价没录写“今日基准价未录入”（黄字），按钮是“录入”；
      * 规则今日单独改过行情价时第二行写出来，存了新基准价它就复位。
      */
     private fun renderMarket(b: FragmentCreateBinding, m: Market?) {
@@ -430,7 +430,7 @@ class CreateFragment : Fragment() {
 
     /**
      * 改价弹层跟着 [PriceEdit] 走：有就开着并刷新，没有就关。保存中不能关，免得失败的原话没处看。
-     * 打开时先取服务器当日与最新价：取到之前按钮写“正在取今日行情”，没取到写“重试”，日期也等取到再写。
+     * 打开时先取服务器当日与最新价：取到之前按钮写“正在取基准价”，没取到写“重新获取基准价”，日期也等取到再写。
      */
     private fun renderPriceSheet(state: CreateUiState) {
         val edit = state.priceEdit
@@ -443,7 +443,6 @@ class CreateFragment : Fragment() {
         val specName = m?.specName ?: state.market?.specName.orEmpty()
         v.priceLabel.text = m?.let { getString(R.string.price_sheet_label, specName, it.date.format(DAY)) }
             ?: getString(R.string.price_sheet_label_spec, specName)
-        v.priceNote.text = getString(R.string.price_sheet_note, specName)
         syncingPrice = true
         if (v.priceInput.text?.toString() != edit.input) {
             v.priceInput.setText(edit.input)
@@ -454,7 +453,7 @@ class CreateFragment : Fragment() {
         v.priceError.isVisible = edit.error.isNotBlank()
         v.priceError.text = edit.error
         val check = edit.check
-        // 还缺什么：白底绿边、写明缺的，点了光标回到输入框（没取到今日行情就是重取）；能存：绿底“保存”
+        // 还缺什么：白底绿边、写明缺的，点了光标回到输入框（没取到基准价就是重取）；能存：绿底“保存”
         v.priceSave.isActivated = check !is PriceInput.Ok
         v.priceSave.isEnabled = !edit.saving && !edit.loading
         v.priceSave.text = when {

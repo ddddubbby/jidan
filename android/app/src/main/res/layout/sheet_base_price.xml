@@ -37,14 +37,6 @@
             android:selectAllOnFocus="true" />
 
         <TextView
-            android:id="@+id/priceNote"
-            style="@style/Text.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:breakStrategy="balanced" />
-
-        <TextView
             android:id="@+id/priceError"
             style="@style/Note.Err"
             android:layout_width="match_parent"

@@ -373,7 +373,7 @@ class WeighFragment : Fragment() {
         renderScaleCard(state)
     }
 
-    /** 皮重卡片（[TareCard]）：规则没有包装箱时标题加“换规则”，两种情形下都有“称空箱”和秤上读数；皮重行的“换”展开时写“收起”。 */
+    /** 皮重卡片（[TareCard]）：规则没有包装箱时标题加“更换规则”，两种情形下都有“称空箱”和秤上读数；皮重行的“换”展开时写“收起”。 */
     private fun renderTareCard(b: FragmentWeighBinding, state: WeighUiState) {
         val card = state.tareCard
         b.tareCard.isVisible = card != TareCard.NONE
