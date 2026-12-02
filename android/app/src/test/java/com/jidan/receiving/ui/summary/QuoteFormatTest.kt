@@ -88,7 +88,7 @@ class QuoteFormatTest {
             roundMode = "HALF",
         )
         val plain = formulaLine(q).replace("\u2060", "").replace('\u00A0', ' ')
-        assertTrue(plain, plain.contains("均重 92.10（每箱 −1 斤） 四舍五入为 91斤"))
+        assertTrue(plain, plain.contains("均重 92.10 − 每箱损耗 1 = 91.10 四舍五入为 91斤"))
     }
 
     private fun plain(q: QuoteResult) = formulaLine(q).replace("\u2060", "").replace('\u00A0', ' ')
@@ -102,9 +102,9 @@ class QuoteFormatTest {
 
     @Test
     fun ruleOwnPriceIsNamedLikeWeb() {
-        // 与 Web 的 m0Text 同一写法：规则行情 170（单独改过）
+        // 与 Web 的 m0Text 同一写法：规则行情 170
         val q = Gson().fromJson(ruleQuoteJson, QuoteResult::class.java)
-        assertTrue(plain(q), plain(q).contains("规则行情 170（单独改过） + 多 1斤 × 1 元 = 171 元/箱"))
+        assertTrue(plain(q), plain(q).contains("规则行情 170 + 多 1斤 × 1 元 = 171 元/箱"))
         assertFalse(plain(q), plain(q).contains("基准"))
     }
 
@@ -112,7 +112,7 @@ class QuoteFormatTest {
     fun ruleOwnPriceExactAverageIsNamedLikeWeb() {
         val q = Gson().fromJson(ruleQuoteJson, QuoteResult::class.java)
             .copy(rawAvgJin = 45.0, avgJin = 45.0, tailJin = 0.0, priceDiff = 0.0, unitPrice = 170.0)
-        assertTrue(plain(q), plain(q).contains("规则行情 170（单独改过），均重正好 45斤 = 170 元/箱"))
+        assertTrue(plain(q), plain(q).contains("规则行情 170，均重正好 45斤 = 170 元/箱"))
     }
 
     @Test

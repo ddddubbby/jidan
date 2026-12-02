@@ -47,16 +47,16 @@ class WeighCardTest {
 
     @Test
     fun recordedLabelNamesTheLastGroup() {
-        assertEquals("✓ 第 1 箱已记录", recordedLabel(listOf(box(1, 1)), "已记录"))
+        assertEquals("第 1 箱已记录", recordedLabel(listOf(box(1, 1)), "已记录"))
         val three = listOf(box(1, 1), box(2, 2), box(3, 2), box(4, 2))
-        assertEquals("✓ 第 2–4 箱已记录", recordedLabel(three, "已记录 3 箱"))
-        assertEquals("✓ 已记录", recordedLabel(emptyList(), ""))
+        assertEquals("第 2–4 箱已记录", recordedLabel(three, "已记录 3 箱"))
+        assertEquals("已记录", recordedLabel(emptyList(), ""))
     }
 
     @Test
     fun recordedLabelAfterReweighUsesTheReweighedBox() {
         val boxes = listOf(box(1, 1), box(2, 2), box(3, 3))
-        assertEquals("✓ 第 2 箱已重称", recordedLabel(boxes, "第 2 箱已重称"))
+        assertEquals("第 2 箱已重称", recordedLabel(boxes, "第 2 箱已重称"))
         assertEquals(2, reweighedSeq("第 2 箱已重称"))
         assertNull(reweighedSeq("已记录"))
     }

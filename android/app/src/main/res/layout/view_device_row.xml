@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对照原型 devSection 里的 .dev：● 型号 ··尾号 / 实时读数或状态 / 右边是这台设备此刻唯一的一个连接操作（打印机另有“打一张测试标签”） -->
+<!-- 对照原型 devSection 里的 .dev：型号 ··尾号 / 实时读数或状态 / 右边是这台设备此刻唯一的一个连接操作（打印机另有“打一张测试标签”） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -19,13 +19,6 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
-
-            <View
-                android:id="@+id/devDot"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_brand_mark" />
 
             <TextView
                 android:id="@+id/devName"

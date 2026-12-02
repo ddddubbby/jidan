@@ -124,11 +124,11 @@ class ApiClient(
                     val err = parseError(raw)
                     val code = err?.code ?: "INTERNAL"
                     val msg = err?.message?.takeIf { it.isNotBlank() }
-                        ?: if (e.code() == 401) "登录已失效" else "系统出错了，请稍后重试"
+                        ?: if (e.code() == 401) "登录已失效" else "系统出错，稍后重试"
                     return ApiError(e.code(), code, msg)
                 }
-                is IOException -> return ApiError(0, "NETWORK", "连不上服务器，请检查网络后重试")
-                else -> return ApiError(0, "INTERNAL", e.message?.takeIf { it.isNotBlank() } ?: "系统出错了，请稍后重试")
+                is IOException -> return ApiError(0, "NETWORK", "连不上服务器，检查网络后重试")
+                else -> return ApiError(0, "INTERNAL", e.message?.takeIf { it.isNotBlank() } ?: "系统出错，稍后重试")
             }
         }
     }

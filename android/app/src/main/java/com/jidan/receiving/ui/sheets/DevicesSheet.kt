@@ -218,7 +218,7 @@ class DevicesSheet : JidanSheet() {
                 } catch (_: Exception) {
                     false
                 }
-                if (ok) message("", error = false) else message("没连上，可以再点一次，或重新搜索", error = true)
+                if (ok) message("", error = false) else message("没连上", error = true)
                 if (ok) {
                     if (isScale) c.linkKeeper.onScaleConnected(d.id) else c.linkKeeper.onPrinterConnected(d.id)
                     binding?.scaleScan?.isVisible = false

@@ -37,8 +37,8 @@ class CreateFormTest {
 
     @Test
     fun packTextAndLoss() {
-        assertEquals("粉蛋 360枚/箱 · 2号包装箱 4 斤", packText(rule(1, "a")))
-        assertEquals("粉蛋 360枚/箱 · 2号包装箱 4 斤 · 每箱 −1 斤", packText(rule(1, "a", -1.0)))
+        assertEquals("粉蛋 360枚/箱，2号包装箱 4 斤", packText(rule(1, "a")))
+        assertEquals("粉蛋 360枚/箱，2号包装箱 4 斤，每箱损耗 −1 斤", packText(rule(1, "a", -1.0)))
         assertEquals("+0.5 斤", lossText(0.5))
         assertNull(lossText(0.0))
     }

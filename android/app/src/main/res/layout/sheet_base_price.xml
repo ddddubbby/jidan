@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 建单页“今日行情”弹层（FB-1）：改服务器当日、所选规则那个规格的基准价。保存按钮写明还缺什么 -->
+<!-- 建单页“今日基准价”弹层（FB-1）：改服务器当日、所选规则那个规格的基准价。保存按钮写明还缺什么 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -35,14 +35,6 @@
             android:imeOptions="actionDone"
             android:inputType="numberDecimal"
             android:selectAllOnFocus="true" />
-
-        <TextView
-            android:id="@+id/priceNote"
-            style="@style/Text.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:breakStrategy="balanced" />
 
         <TextView
             android:id="@+id/priceError"

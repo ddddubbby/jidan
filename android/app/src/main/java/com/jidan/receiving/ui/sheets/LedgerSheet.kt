@@ -86,8 +86,9 @@ class LedgerSheet : JidanSheet() {
         if (sameTare) {
             val first = state.boxes[0]
             b.tareSame.text = buildString {
-                append("每箱皮重 ").append(TextGlue.withUnit(first.tare.format(), "斤"))
-                if (first.tareName.isNotBlank()) append("（").append(first.tareName).append("）")
+                append("每箱皮重 ")
+                if (first.tareName.isNotBlank()) append(first.tareName).append(' ')
+                append(TextGlue.withUnit(first.tare.format(), "斤"))
             }
         }
 

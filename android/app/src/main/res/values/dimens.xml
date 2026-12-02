@@ -41,18 +41,11 @@
     <dimen name="input_large_height">56dp</dimen>
     <dimen name="row_height">60dp</dimen>
 
-    <!-- 圆角 -->
-    <dimen name="radius_tag">8dp</dimen>
-    <dimen name="radius_note">10dp</dimen>
-    <dimen name="radius_control">12dp</dimen>
-    <dimen name="radius_button">14dp</dimen>
-    <dimen name="radius_card">14dp</dimen>
-    <dimen name="radius_button_large">16dp</dimen>
-    <dimen name="radius_panel">16dp</dimen>
-    <dimen name="radius_sheet">20dp</dimen>
+    <!-- 圆角只有两档（界面去AI味准则 V5）：小——输入框、标签、提示条、小按钮（44dp 及以下）；
+         大——卡片、面板、称重框、弹层、56dp 及以上的按钮。两头全圆的条与胶囊用 pill。 -->
+    <dimen name="radius_small">8dp</dimen>
+    <dimen name="radius_large">16dp</dimen>
     <dimen name="radius_pill">999dp</dimen>
-    <dimen name="radius_scale">18dp</dimen>
-    <dimen name="radius_mtag">6dp</dimen>
 
     <!-- 描边 -->
     <dimen name="stroke_hairline">1dp</dimen>

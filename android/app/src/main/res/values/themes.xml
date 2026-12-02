@@ -31,6 +31,6 @@
 
     <style name="Shape.Control" parent="ShapeAppearance.MaterialComponents.MediumComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">@dimen/radius_control</item>
+        <item name="cornerSize">@dimen/radius_small</item>
     </style>
 </resources>

@@ -410,7 +410,7 @@ class RuleSheetSaveTest {
         until("存完") { !vm.ruleSheet.value.busy && writes.size == 2 }
 
         val st = vm.ruleSheet.value
-        assertEquals("规则已保存，今日行情没存上：磅秤员账号不能使用这个功能", st.error)
+        assertEquals("规则已保存，今日行情价没存上：磅秤员账号不能使用这个功能", st.error)
         // 包装箱与系数已按服务器回的显示；今日行情的输入留着，再点保存只发价
         assertEquals("1号箱", st.boxName)
         assertEquals(0, BigDecimal("0.6").compareTo(st.rule?.coef?.let(BigDecimal::valueOf)))

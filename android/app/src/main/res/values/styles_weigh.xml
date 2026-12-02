@@ -23,13 +23,13 @@
     </style>
     <!-- 最近几箱 / 流水里的 12 号小标（原型 .mtag：“手录”） -->
     <style name="Text.Mtag">
-        <item name="android:background">@drawable/bg_mtag</item>
+        <item name="android:background">@drawable/bg_tag</item>
         <item name="android:textColor">@color/ink_2</item>
         <item name="android:textSize">@dimen/text_12</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:paddingHorizontal">6dp</item>
     </style>
-    <!-- 一行提示（原型 .event）：15、600、12 圆角，底色与字色由状态定 -->
+    <!-- 一行提示（原型 .event）：15、600、8 圆角，底色与字色由状态定 -->
     <style name="Text.Event">
         <item name="android:background">@drawable/bg_event</item>
         <item name="android:backgroundTint">@color/sunken</item>
@@ -39,12 +39,10 @@
         <item name="android:paddingHorizontal">14dp</item>
         <item name="android:paddingVertical">10dp</item>
     </style>
-    <!-- 状态点（原型 .chip::before / .dot）：文字前的 8dp 圆点，颜色随文字色 -->
+    <!-- 称重页顶部的状态胶囊：可点（打开设备弹层），状态只靠文字与底色 -->
     <style name="Chip.Status" parent="Chip">
         <item name="android:background">@drawable/bg_chip_tap</item>
         <item name="android:paddingVertical">12dp</item>
-        <item name="android:drawableStart">@drawable/ic_dot</item>
-        <item name="android:drawablePadding">6dp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
@@ -74,6 +72,7 @@
         <item name="android:paddingLeft">14dp</item>
         <item name="android:paddingRight">14dp</item>
         <item name="android:textSize">@dimen/text_15</item>
+        <item name="cornerRadius">@dimen/radius_small</item>
     </style>
     <!-- 流水表里“再打”“补打”（原型 .log .btn）：40 高 -->
     <style name="Widget.Jidan.Button.Text.Compact">
@@ -85,5 +84,6 @@
         <item name="android:paddingLeft">12dp</item>
         <item name="android:paddingRight">12dp</item>
         <item name="android:textSize">@dimen/text_15</item>
+        <item name="cornerRadius">@dimen/radius_small</item>
     </style>
 </resources>

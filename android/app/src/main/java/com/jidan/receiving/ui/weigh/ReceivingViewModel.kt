@@ -881,7 +881,7 @@ class ReceivingViewModel(
                             it.copy(rule = it.rule?.copy(basePrice = day.basePrice, ownPrice = day.ownPrice), draft = it.draft.copy(price = null))
                         }
                     } catch (e: Throwable) {
-                        error = if (save.patch != null) "规则已保存，今日行情没存上：${e.userMessage()}" else e.userMessage()
+                        error = if (save.patch != null) "规则已保存，今日行情价没存上：${e.userMessage()}" else e.userMessage()
                     }
                 }
             }
@@ -965,7 +965,7 @@ class ReceivingViewModel(
             specName = s.spec.name,
             boundRuleId = boundId,
             boundRuleName = s.rule?.name,
-            // 规则没有包装箱（称重页“这条规则没有包装箱 · 换规则”点进来）：直接列出可换的规则
+            // 规则没有包装箱（称重页缺包装箱时点“更换规则”进来）：直接列出可换的规则
             changing = s.tare == null,
         )
         try {

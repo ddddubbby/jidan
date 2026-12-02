@@ -33,13 +33,13 @@ fun lossText(loss: Double?): String? {
     return (if (loss > 0) "+" else "−") + n + " 斤"
 }
 
-/** 规则一行写清它打包了什么：粉蛋 360枚/箱 · 2号包装箱 4 斤 · 每箱 −1 斤。 */
+/** 规则一行写清它打包了什么：粉蛋 360枚/箱 · 2号包装箱 4 斤，每箱损耗 −1 斤。 */
 fun packText(r: RuleViewDto): String = buildString {
     append(listOfNotNull(r.productName, r.specName).joinToString(" "))
     if (r.tareName != null) {
-        append(" · ").append(r.tareName)
+        append("，").append(r.tareName)
         r.tareJin?.let { t -> append(" ").append(if (t % 1.0 == 0.0) t.toLong().toString() else t.toString()).append(" 斤") }
     }
-    lossText(r.lossJin)?.let { append(" · 每箱 ").append(it) }
+    lossText(r.lossJin)?.let { append("，每箱损耗 ").append(it) }
 }
 

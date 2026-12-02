@@ -98,7 +98,7 @@
             android:orientation="vertical"
             android:padding="@dimen/page_padding">
 
-            <!-- 进入称重前要先取最新设置：取不到时写原因，按钮直达重试（F1-3）。中性卡片，点是灰（取）或红（取不到） -->
+            <!-- 进入称重前要先取最新设置：取不到时写原因（红字），按钮直达重试（F1-3） -->
             <LinearLayout
                 android:id="@+id/startCard"
                 android:layout_width="match_parent"
@@ -113,9 +113,7 @@
                     android:id="@+id/startMsg"
                     style="@style/Text.Strong"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:drawableStart="@drawable/ic_dot"
-                    android:drawablePadding="10dp" />
+                    android:layout_height="wrap_content" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/startRetry"
@@ -127,7 +125,8 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- 皮重卡片（0.2.2-2.1，不列热键）：规则没有包装箱时高亮“换规则”，下面“称空箱”；皮重行点了“换”时只有“称空箱” -->
+            <!-- 皮重卡片（0.2.2-2.1，不列热键）：规则没有包装箱时标题写明、按钮“更换规则”，下面“称空箱”；皮重行点了“换”时只有“称空箱”。
+                 “称空箱”按钮只写动作，秤上读数写在按钮下面 -->
             <LinearLayout
                 android:id="@+id/tareCard"
                 android:layout_width="match_parent"
@@ -141,14 +140,25 @@
                 android:paddingBottom="14dp"
                 android:visibility="gone">
 
-                <!-- 规则没有包装箱：按钮写明缺什么，点了直接列出可换的规则（定价规则弹层） -->
+                <!-- 规则没有包装箱：标题写明缺什么，按钮点了直接列出可换的规则（定价规则弹层） -->
+                <TextView
+                    android:id="@+id/noBoxTitle"
+                    style="@style/Text.Strong"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/weigh_no_box"
+                    android:textColor="@color/ink"
+                    android:visibility="gone" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/changeRule"
                     style="@style/Widget.Jidan.Button"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
                     android:layout_marginBottom="8dp"
                     android:minHeight="64dp"
+                    android:text="@string/weigh_change_rule"
                     android:textSize="@dimen/text_19"
                     android:visibility="gone" />
 
@@ -157,7 +167,16 @@
                     style="@style/Widget.Jidan.Button.Outlined.Tare"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:enabled="false" />
+                    android:enabled="false"
+                    android:text="@string/weigh_empty_box" />
+
+                <TextView
+                    android:id="@+id/tareReading"
+                    style="@style/Text.Num.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center" />
             </LinearLayout>
 
             <!-- 秤没连上或断开：称重框位置换成连接卡片，只给当前该做的连接操作和“手工加一箱”（原型 screenWeigh）；断开时整卡变红 -->

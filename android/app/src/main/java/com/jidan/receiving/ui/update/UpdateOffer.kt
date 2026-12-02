@@ -15,7 +15,7 @@ fun offerFor(localVersionCode: Int, remote: AppVersion?): UpdateOffer? {
     val url = remote.downloadUrl
     if (url.isNullOrBlank()) return null
     if (remote.versionCode <= localVersionCode) return null
-    return UpdateOffer(url, "有新版本 ${remote.versionName ?: remote.versionCode}，点此下载")
+    return UpdateOffer(url, "下载新版本 ${remote.versionName ?: remote.versionCode}")
 }
 
 /** 查一次 `GET /api/app/version`；接口不存在、连不上、解析失败都当没有更新。 */

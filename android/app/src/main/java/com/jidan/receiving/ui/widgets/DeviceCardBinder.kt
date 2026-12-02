@@ -21,7 +21,7 @@ import com.jidan.receiving.ui.devices.rowLabel
  */
 object DeviceCardBinder {
     /**
-     * 设备弹层里的一台设备（原型 devSection 的 .dev）：● 型号 ··尾号；秤连上后显示实时读数，打印机有问题时挂黄色小标；
+     * 设备弹层里的一台设备（原型 devSection 的 .dev）：型号 ··尾号；秤连上后显示实时读数，打印机有问题时挂黄色小标；
      * 右边只有一个连接操作（v7 APP-01）：缺什么就是什么，连上了就是“换一台”。
      * 记住的那台没连着时是“连接上次的…”，上面另有“换一台”，那台坏了、不在了也能选别的（FB-6）。
      */
@@ -39,7 +39,7 @@ object DeviceCardBinder {
         val connected = status == LinkStatus.CONNECTED
         val link = binding.root.context.appContainer().linkKeeper.scaleLink
         bindRow(
-            binding, modelKey, pairedId, status,
+            binding, modelKey, pairedId,
             statusText = scaleStatusText(status, batteryLow = false),
             tone = rowTone(status),
             action = linkAction(gate, status, pairedId, searchedEmpty, link.stalled.value), isScale = true,
@@ -68,7 +68,7 @@ object DeviceCardBinder {
         val connected = status == LinkStatus.CONNECTED
         val link = binding.root.context.appContainer().linkKeeper.printerLink
         bindRow(
-            binding, modelKey, pairedId, status,
+            binding, modelKey, pairedId,
             statusText = printerStatusText(status, issue),
             tone = if (connected && issue != PrinterIssue.OK) StatusTone.WARN else rowTone(status),
             action = linkAction(gate, status, pairedId, searchedEmpty, link.stalled.value), isScale = false,
@@ -99,7 +99,6 @@ object DeviceCardBinder {
         binding: ViewDeviceRowBinding,
         modelKey: String,
         pairedId: String?,
-        status: LinkStatus,
         statusText: String,
         tone: StatusTone,
         action: LinkActionKind,
@@ -108,9 +107,6 @@ object DeviceCardBinder {
     ) {
         val ctx = binding.root.context
         binding.devName.text = if (pairedId.isNullOrBlank()) ctx.getString(R.string.devices_unpaired) else deviceModelText(modelKey, pairedId)
-        binding.devDot.background.mutate().setTint(
-            ContextCompat.getColor(ctx, if (status == LinkStatus.CONNECTED) R.color.accent else if (tone == StatusTone.ERR) R.color.err_ink else R.color.faint),
-        )
         binding.devStatus.text = statusText
         binding.devStatus.setTextColor(ContextCompat.getColor(ctx, tone.ink))
         binding.devAction.isEnabled = action != LinkActionKind.CONNECTING
@@ -128,7 +124,7 @@ object DeviceCardBinder {
     private fun dispatch(link: LinkKeeper.Link, onAction: (LinkActionKind) -> Unit): (LinkActionKind) -> Unit =
         { if (it == LinkActionKind.CONNECT_LAST) link.connectNow() else onAction(it) }
 
-    /** 建单页底部设备卡里的一行（原型 devLine）：● 名称 型号 ··尾号 状态；缺什么时右侧多一个操作按钮。 */
+    /** 建单页底部设备卡里的一行（原型 devLine）：名称 型号 ··尾号 状态；缺什么时右侧多一个操作按钮。 */
     fun bindScaleLine(
         binding: ViewDeviceLineBinding,
         gate: BluetoothGate,
@@ -203,12 +199,6 @@ object DeviceCardBinder {
             StatusTone.BUSY -> R.color.ink_2
         }
         binding.lineStatus.setTextColor(ContextCompat.getColor(ctx, ink))
-        val dot = when (tone) {
-            StatusTone.OK -> R.color.accent
-            StatusTone.BUSY -> R.color.faint
-            else -> ink
-        }
-        binding.lineDot.background.mutate().setTint(ContextCompat.getColor(ctx, dot))
         binding.lineAction.isVisible = action != LinkActionKind.NONE
         if (action != LinkActionKind.NONE) {
             binding.lineAction.isEnabled = action != LinkActionKind.CONNECTING

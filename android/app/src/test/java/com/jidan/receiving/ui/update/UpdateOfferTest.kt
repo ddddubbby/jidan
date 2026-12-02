@@ -21,8 +21,8 @@ class UpdateOfferTest {
         assertNull(offerFor(3, AppVersion(2, "1.0.1", url)))
         assertNull(offerFor(1, AppVersion(2, "1.0.1", null)))
         assertNull(offerFor(1, AppVersion(2, "1.0.1", "")))
-        assertEquals(UpdateOffer(url, "有新版本 1.0.1，点此下载"), offerFor(1, AppVersion(2, "1.0.1", url)))
-        assertEquals("有新版本 2，点此下载", offerFor(1, AppVersion(2, null, url))?.label)
+        assertEquals(UpdateOffer(url, "下载新版本 1.0.1"), offerFor(1, AppVersion(2, "1.0.1", url)))
+        assertEquals("下载新版本 2", offerFor(1, AppVersion(2, null, url))?.label)
     }
 
     private fun createState(local: Int, fetch: suspend () -> AppVersion): CreateUiState =
@@ -32,7 +32,7 @@ class UpdateOfferTest {
     fun createStateHasUrlAndLabelWhenRemoteNewer() {
         val s = createState(1) { AppVersion(2, "1.0.1", url) }
         assertEquals(url, s.update?.url)
-        assertEquals("有新版本 1.0.1，点此下载", s.update?.label)
+        assertEquals("下载新版本 1.0.1", s.update?.label)
     }
 
     @Test
