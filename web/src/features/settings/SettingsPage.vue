@@ -101,23 +101,23 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
   </div>
 
   <div v-if="loaded && !error" class="setgrid">
-    <section v-if="def('round.mode')" class="card setcard">
+    <section v-if="def('round.mode')" class="setcard">
       <h3>均重取整</h3>
       <ChoiceOpts v-model="draft['round.mode']" :def="def('round.mode')!" :desc="roundDesc" />
     </section>
 
-    <section v-if="def('print.timing')" class="card setcard">
+    <section v-if="def('print.timing')" class="setcard">
       <h3>标签打印方式</h3>
       <ChoiceOpts v-model="draft['print.timing']" :def="def('print.timing')!" :desc="timingDesc" />
     </section>
 
-    <section v-if="def('label.content')" class="card setcard">
+    <section v-if="def('label.content')" class="setcard">
       <h3>标签内容</h3>
       <ChoiceOpts v-model="draft['label.content']" :def="def('label.content')!" :desc="contentDesc" />
       <p class="muted" style="margin: 8px 0 0; font-size: 13px">两种都不印均重</p>
     </section>
 
-    <section v-if="def('device.scale-model') && def('device.printer-model')" class="card setcard">
+    <section v-if="def('device.scale-model') && def('device.printer-model')" class="setcard">
       <h3>设备型号</h3>
       <div class="setrow" style="align-items: flex-start; gap: 24px">
         <div style="flex: 1; min-width: 240px">
@@ -132,7 +132,7 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
       <p class="muted" style="margin: 8px 0 0; font-size: 13px">APP 按所选型号连接对应的设备</p>
     </section>
 
-    <section v-if="def('weigh.empty-below-jin')" class="card setcard">
+    <section v-if="def('weigh.empty-below-jin')" class="setcard">
       <h3>空秤阈值</h3>
       <div class="setrow">
         <input id="set-weigh.empty-below-jin" v-model="draft['weigh.empty-below-jin']" class="in numin" inputmode="decimal" style="width: 72px; height: 38px" aria-label="空秤阈值（斤）" />
@@ -141,7 +141,7 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
       <p class="muted" style="margin: 8px 0 0; font-size: 13px">{{ def('weigh.empty-below-jin')!.hint }}</p>
     </section>
 
-    <section v-if="def('invoice.type')" class="card setcard">
+    <section v-if="def('invoice.type')" class="setcard">
       <h3>回传好生意</h3>
       <div class="setrow">
         <div class="seg" role="group" aria-label="开票类型">
@@ -153,7 +153,7 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
       </div>
     </section>
 
-    <section v-if="def('label.width-mm')" class="card setcard">
+    <section v-if="def('label.width-mm')" class="setcard">
       <h3>标签纸</h3>
       <div class="setrow">
         <span class="muted">宽</span>

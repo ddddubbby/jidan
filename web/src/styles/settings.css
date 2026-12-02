@@ -1,6 +1,8 @@
 /* 设置类页面共用（原型“设置”一节）：系统设置页与高级选项页 */
-.setgrid { display: grid; gap: 16px; max-width: 880px; }
-.setcard { padding: 18px 22px; }
+/* 各节不装卡片，节与节之间一条分隔线 */
+.setgrid { display: grid; max-width: 880px; }
+.setcard { padding: 20px 0; border-top: 1px solid var(--line); }
+.setcard:first-child { padding-top: 4px; border-top: 0; }
 .setcard h3 { font-size: 17px; margin-bottom: 10px; }
 .setrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

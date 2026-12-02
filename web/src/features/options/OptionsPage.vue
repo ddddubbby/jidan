@@ -145,7 +145,7 @@ async function fail(mode: FailMode) {
   </div>
 
   <div v-if="loaded && !error" class="setgrid">
-    <section v-if="meta" class="card setcard" data-testid="chanjet-card">
+    <section v-if="meta" class="setcard" data-testid="chanjet-card">
       <h3>
         好生意
         <span v-if="isDemo" class="tag demo-tag" data-testid="demo-tag">演示模式</span>
@@ -180,7 +180,7 @@ async function fail(mode: FailMode) {
       </div>
     </section>
 
-    <section v-for="g in groups" :key="g.key" class="card setcard">
+    <section v-for="g in groups" :key="g.key" class="setcard">
       <h3>{{ g.name }}</h3>
       <div class="optlist">
         <div v-for="o in g.items" :key="o.key" class="optrow" :class="{ changed: differs(o) }" :data-key="o.key">
