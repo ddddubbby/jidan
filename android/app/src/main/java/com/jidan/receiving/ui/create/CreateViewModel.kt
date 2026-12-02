@@ -166,6 +166,9 @@ class CreateViewModel(
     /** 存好基准价的次数。在它之前发出的目录请求晚到时不换进界面，免得把刚存的新价盖回去。 */
     private var saves = 0
 
+    /** 打开改价弹层（含重取）的次数。取今日行情的结果只落到发出它的那一次，关掉再开时上一次晚到的不算。 */
+    private var opens = 0
+
     init {
         loadRecent()
         refreshVersion()
@@ -200,11 +203,14 @@ class CreateViewModel(
         return cat
     }
 
-    /** 只换目录数据：已选的规则、仓库还在新目录里就不动；不在了，规则当没选，仓库退回上一单的。 */
+    /**
+     * 只换目录数据：已选的规则、仓库还在新目录里就不动；不在了，规则当没选，仓库退回上一单的。
+     * 规则没了今日行情这一行也没了，改价弹层跟着关。
+     */
     private fun withCatalog(s: CreateUiState, cat: Catalog): CreateUiState {
         val wh = cat.warehouses.firstOrNull { w -> w.id == s.warehouseId }
             ?: cat.warehouses.firstOrNull { w -> w.id == deps.lastWarehouseId }
-        return s.copy(
+        val next = s.copy(
             rules = cat.rules,
             oldBackend = cat.oldBackend,
             ruleId = s.ruleId?.takeIf { id -> cat.rules.any { r -> r.id == id } },
@@ -214,6 +220,7 @@ class CreateViewModel(
             warehouseId = wh?.id,
             warehouseName = wh?.name,
         )
+        return if (next.market == null) next.copy(priceEdit = null) else next
     }
 
     /**
@@ -225,18 +232,21 @@ class CreateViewModel(
         if (s.market == null) return
         val open = s.priceEdit
         if (open != null && (open.loading || open.market != null)) return
+        val n = ++opens
         _ui.update { it.copy(priceEdit = PriceEdit(input = open?.input.orEmpty())) }
         viewModelScope.launch {
             try {
                 fetchCatalog()
+                if (n != opens) return@launch
                 _ui.update { st ->
+                    // 规则在新目录里没了的话，弹层已随今日行情关掉（withCatalog）
                     val edit = st.priceEdit ?: return@update st
-                    // 规则在新目录里没了：今日行情这一行也没了，弹层跟着关
-                    val m = st.market ?: return@update st.copy(priceEdit = null)
+                    val m = st.market ?: return@update st
                     val input = edit.input.ifEmpty { m.basePrice?.let(::plainPrice).orEmpty() }
-                    st.copy(priceEdit = edit.copy(market = m, input = input, loading = false))
+                    st.copy(priceEdit = edit.copy(market = m, input = input, loading = false, error = ""))
                 }
             } catch (e: Throwable) {
+                if (n != opens) return@launch
                 _ui.update { it.copy(priceEdit = it.priceEdit?.copy(loading = false, error = e.userMessage())) }
             }
         }
@@ -255,7 +265,9 @@ class CreateViewModel(
     }
 
     /**
-     * 保存今日行情。日期取发出前这一刻的服务器当日：弹层跨过零点开着时，存到昨天会把昨天的待审核单按新价重算。
+     * 保存今日行情。发出前再取一次服务器当日：弹层跨过零点开着时，这次不发，先把弹层换成新的一天
+     * （日期、现价换新，输入留着，按钮按新价重判），再点一次才存。发出的日期总是弹层上写的那天，
+     * 不会存到昨天、把昨天的待审核单按新价重算。规则没了弹层已随之关，也不发。
      * 存上了就关弹层，建单页按服务器回的价显示，之后不再取目录。失败时弹层留着，显示服务器的原话。
      */
     fun savePrice() {
@@ -266,8 +278,13 @@ class CreateViewModel(
         _ui.update { it.copy(priceEdit = edit.copy(saving = true, error = "")) }
         viewModelScope.launch {
             try {
-                val day = checkNotNull(fetchCatalog().date) { "服务器没有下发当日" }
-                val saved = deps.catalog.saveBasePrice(day, m.specId, price)
+                fetchCatalog()
+                val now = _ui.value.market ?: return@launch
+                if (now.date != m.date) {
+                    _ui.update { it.copy(priceEdit = it.priceEdit?.copy(market = now, saving = false)) }
+                    return@launch
+                }
+                val saved = deps.catalog.saveBasePrice(m.date, m.specId, price)
                 saves++
                 _ui.update { withSavedPrice(it, saved) }
             } catch (e: Throwable) {
