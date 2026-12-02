@@ -25,6 +25,7 @@ import com.jidan.receiving.data.RuleViewDto
 import com.jidan.receiving.data.SubmitBoxRequest
 import com.jidan.receiving.data.SubmitRequest
 import com.jidan.receiving.data.SubmittedDto
+import com.jidan.receiving.data.beijingTime
 import com.jidan.receiving.data.boxTare
 import com.jidan.receiving.data.quoteRequestOf
 import com.jidan.receiving.data.toCatalog
@@ -278,7 +279,7 @@ fun manualEntryOn(options: AppOptions): Boolean =
  */
 class ReceivingViewModel(
     private val container: ReceivingDeps,
-    /** 当前时间（毫秒）；测试里换成虚拟时钟。 */
+    /** 当前时间（Unix 毫秒），每箱的称重时间也取它；测试里换成虚拟时钟。 */
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(WeighUiState())
@@ -436,7 +437,7 @@ class ReceivingViewModel(
         if (locked || !manualEntryOn(container.options.value)) return
         val before = session?.boxes?.map { it.seq }.orEmpty().toSet()
         val s = session ?: return
-        session = s.addManual(Jin.of(netJin))
+        session = s.addManual(Jin.of(netJin), weighedAt = clock())
         flash("已手工加一箱", ok = true)
         persist()
         publish()
@@ -479,7 +480,7 @@ class ReceivingViewModel(
         if (count <= s.boxes.size) return
         val need = count - s.boxes.size
         repeat(need) { i ->
-            s = s.addManual(Jin.of(AdaptFixtures.netJinForIndex(s.boxes.size + i)))
+            s = s.addManual(Jin.of(AdaptFixtures.netJinForIndex(s.boxes.size + i)), weighedAt = clock())
         }
         session = s
         persist()
@@ -546,6 +547,7 @@ class ReceivingViewModel(
                                 manual = b.manual,
                                 rawJin = b.raw?.toDouble(),
                                 printed = b.printed,
+                                weighedAt = b.weighedAt?.let(::beijingTime),
                             )
                         },
                     ),
@@ -921,7 +923,7 @@ class ReceivingViewModel(
         if (outcome == null || locked) return
         val beforeSeqs = session?.boxes?.map { it.seq }.orEmpty().toSet()
         val s = session ?: return
-        session = s.apply(outcome)
+        session = s.apply(outcome, weighedAt = clock())
         persist()
         val text = when (outcome) {
             is WeighOutcome.Recorded -> {

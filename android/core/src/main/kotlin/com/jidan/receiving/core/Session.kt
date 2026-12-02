@@ -44,32 +44,35 @@ data class Session(
     /** 设（或换）皮重。已记的箱各自带着当时的皮重，不受影响。 */
     fun withTare(t: Tare?): Session = copy(tare = t)
 
-    /** 把状态机记下的一次称重加进流水：新增 k 条，或替换指定的一箱（重称）。 */
-    fun apply(outcome: WeighOutcome): Session = when (outcome) {
+    /**
+     * 把状态机记下的一次称重加进流水：新增 k 条，或替换指定的一箱（重称）。
+     * [weighedAt] 是记下的这一刻（Unix 毫秒，FB-13b）：一次放 k 箱时 k 条相同，重称的那箱换成重称这一刻。
+     */
+    fun apply(outcome: WeighOutcome, weighedAt: Long? = null): Session = when (outcome) {
         is WeighOutcome.Recorded -> {
             val g = groupSeq + 1
             copy(
-                boxes = SplitBoxes.append(boxes, outcome.weighing.toBoxes(g, tare?.name ?: "")),
+                boxes = SplitBoxes.append(boxes, outcome.weighing.toBoxes(g, tare?.name ?: "", weighedAt)),
                 groupSeq = g,
             )
         }
         is WeighOutcome.Replaced -> {
             val old = box(outcome.seq)
-            val fresh = outcome.weighing.replacing(old, tare?.name ?: "")
+            val fresh = outcome.weighing.replacing(old, tare?.name ?: "", weighedAt)
             copy(boxes = boxes.map { if (it.seq == old.seq) fresh else it })
         }
     }
 
     /**
      * 秤不可用时手工加一箱：箱数恒为 1，带手录记号，原读数为空（`APP-11`）。
-     * 皮重取当前选的那只箱，没选就是 0。
+     * 皮重取当前选的那只箱，没选就是 0。称重时间 [weighedAt] 是录入这一刻。
      */
-    fun addManual(net: Jin): Session {
+    fun addManual(net: Jin, weighedAt: Long? = null): Session {
         requirePositive(net)
         val g = groupSeq + 1
         val added = SplitBoxes.split(
             net = net, k = 1, tare = tare?.unit ?: Jin.ZERO, tareName = tare?.name ?: "",
-            group = g, manual = true,
+            group = g, manual = true, weighedAt = weighedAt,
         )
         return copy(boxes = SplitBoxes.append(boxes, added), groupSeq = g)
     }
@@ -77,6 +80,7 @@ data class Session(
     /**
      * 对第 [seq] 箱手工录入净重：带手录记号，原读数记成改之前秤给的净重，打印标记清掉（原标签作废）。
      * 已经手录过的箱再改，原读数不变，仍是秤最初的读数；手工加的箱原读数本来就空，改多少次都是空（附录 C 第 16 条）。
+     * 称重时间不变：改的是那一次称重的净重。
      */
     fun editManual(seq: Int, net: Jin): Session {
         requirePositive(net)
@@ -159,7 +163,7 @@ data class Session(
         private fun Box.toMap() = mapOf(
             "seq" to seq, "group" to group, "net" to net.cents, "tare" to tare.cents, "tareName" to tareName,
             "gross" to gross?.cents, "unit" to unit?.cents, "manual" to manual, "raw" to raw?.cents,
-            "printed" to printed,
+            "printed" to printed, "weighedAt" to weighedAt,
         )
 
         private fun Map<String, Any?>.toPick() = Pick(long("id"), str("name"))
@@ -168,6 +172,8 @@ data class Session(
             seq = int("seq"), group = int("group"), net = Jin(int("net")), tare = Jin(int("tare")),
             tareName = str("tareName"), gross = intOrNull("gross")?.let(::Jin), unit = intOrNull("unit")?.let(::Jin),
             manual = bool("manual"), raw = intOrNull("raw")?.let(::Jin), printed = bool("printed"),
+            // 改版前的草稿没有称重时间：缺字段读成 null，照常提交
+            weighedAt = get("weighedAt")?.let { long("weighedAt") },
         )
 
         @Suppress("UNCHECKED_CAST")

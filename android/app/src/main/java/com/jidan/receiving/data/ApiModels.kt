@@ -1,5 +1,9 @@
 package com.jidan.receiving.data
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
 /** 与 openapi / 开发规格 5.2、附录 E P1-2 对齐的请求响应。 */
 
 data class LoginRequest(
@@ -164,7 +168,10 @@ data class QuoteResult(
     val noBasePrice: Boolean get() = issues.any { it.equals("NO_BASE_PRICE", ignoreCase = true) }
 }
 
-/** `POST /api/orders` 一箱。 */
+/**
+ * `POST /api/orders` 一箱。[weighedAt] 是称重时间，由 [beijingTime] 写成；
+ * 改版前的草稿里的箱没有时间，为 null，Gson 不写这个键，后端存空（FB-13a）。
+ */
 data class SubmitBoxRequest(
     val seq: Int,
     val netJin: Double,
@@ -176,7 +183,18 @@ data class SubmitBoxRequest(
     val manual: Boolean = false,
     val rawJin: Double? = null,
     val printed: Boolean = false,
+    val weighedAt: String? = null,
 )
+
+private val BEIJING: ZoneId = ZoneId.of("Asia/Shanghai")
+private val WIRE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
+
+/**
+ * 时刻（Unix 毫秒）写成后端 `LocalDateTime` 要的样子：北京时间、不带时区、到秒，如 `2026-12-02T08:01:05`。
+ * 手机时区不是北京也按北京时间写。后端把末尾的 `Z` 去掉当北京时间（差 8 小时），带 `+08:00` 整张单被拒；
+ * 毫秒会被 MySQL 进位，所以舍到秒。
+ */
+fun beijingTime(epochMs: Long): String = WIRE_TIME.format(Instant.ofEpochMilli(epochMs).atZone(BEIJING))
 
 data class SubmitRequest(
     val batchNo: String,

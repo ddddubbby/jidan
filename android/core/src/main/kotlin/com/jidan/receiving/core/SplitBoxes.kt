@@ -5,6 +5,7 @@ package com.jidan.receiving.core
  * 手录、原读数、打印标记也先放在这里；`Session`（P3-4）直接用它，不另造一份。
  *
  * [gross] 是该次称重秤上的总重（含 k 箱皮重），[unit] 是每箱皮重；手工加的箱没有这两项。
+ * [weighedAt] 是称重那一刻（Unix 毫秒，FB-13b），一次放 k 箱时 k 条相同；改版前的草稿没有，为 null。
  */
 data class Box(
     val seq: Int,
@@ -17,6 +18,7 @@ data class Box(
     val manual: Boolean = false,
     val raw: Jin? = null,
     val printed: Boolean = false,
+    val weighedAt: Long? = null,
 )
 
 /** 一次称重均摊成 k 条流水，以及改箱数、整组删除、序号顺延（v7 `APP-05`，原型 `makeBoxes`、`renumber`）。 */
@@ -24,7 +26,7 @@ object SplitBoxes {
 
     /**
      * 把 [net]（k 箱净重合计）与 [tare]（k 箱皮重合计）均摊成 [k] 条流水，序号先填 0，加进列表时由 [append] 编号。
-     * 每箱按 0.01斤 四舍五入，零头记入最后一箱。
+     * 每箱按 0.01斤 四舍五入，零头记入最后一箱。k 箱是同一次称重，[weighedAt] 相同。
      */
     fun split(
         net: Jin,
@@ -35,6 +37,7 @@ object SplitBoxes {
         gross: Jin? = null,
         unit: Jin? = null,
         manual: Boolean = false,
+        weighedAt: Long? = null,
     ): List<Box> {
         val perNet = halfUp(net.cents, k)
         val perTare = halfUp(tare.cents, k)
@@ -44,7 +47,7 @@ object SplitBoxes {
                 seq = 0, group = group,
                 net = Jin(if (last) net.cents - perNet * (k - 1) else perNet),
                 tare = Jin(if (last) tare.cents - perTare * (k - 1) else perTare),
-                tareName = tareName, gross = gross, unit = unit, manual = manual,
+                tareName = tareName, gross = gross, unit = unit, manual = manual, weighedAt = weighedAt,
             )
         }
     }
@@ -69,6 +72,7 @@ object SplitBoxes {
     /**
      * 识别错了：第 [seq] 箱所在的那次称重改按 [k] 箱重新均摊，其余箱的位置不变，序号顺延。
      * 用该次称重的总重与每箱皮重重新算，所以组里之前手录的值会被秤的读数取代，新箱的打印标记清零。
+     * 还是那一次称重，称重时间不变。
      * 只用于秤称出来的组（有 [Box.gross] 与 [Box.unit]）；手工加的箱恒为 1 箱，不会走到这里。
      */
     fun regroup(boxes: List<Box>, seq: Int, k: Int): List<Box> {
@@ -80,7 +84,7 @@ object SplitBoxes {
         val tare = Jin(first.unit!!.cents * k)
         val fresh = split(
             net = gross - tare, k = k, tare = tare, tareName = first.tareName,
-            group = group, gross = gross, unit = first.unit,
+            group = group, gross = gross, unit = first.unit, weighedAt = first.weighedAt,
         )
         val at = boxes.indexOf(first)
         return renumber(boxes.subList(0, at) + fresh + boxes.subList(at + old.size, boxes.size))

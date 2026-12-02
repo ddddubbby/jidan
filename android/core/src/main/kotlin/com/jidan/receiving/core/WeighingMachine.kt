@@ -41,15 +41,21 @@ data class Weighing(
     val tareTotal: Jin,
     val net: Jin,
 ) {
-    /** 新增一次称重的 k 条流水，序号由 [SplitBoxes.append] 编。[group] 由调用方给（手工加的箱也共用同一个计数）。 */
-    fun toBoxes(group: Int, tareName: String): List<Box> =
-        SplitBoxes.split(net, k, tareTotal, tareName, group, gross = platform, unit = tareUnit)
+    /**
+     * 新增一次称重的 k 条流水，序号由 [SplitBoxes.append] 编。[group] 由调用方给（手工加的箱也共用同一个计数）。
+     * [weighedAt] 是这次称重的时刻（Unix 毫秒），由调用方给。
+     */
+    fun toBoxes(group: Int, tareName: String, weighedAt: Long? = null): List<Box> =
+        SplitBoxes.split(net, k, tareTotal, tareName, group, gross = platform, unit = tareUnit, weighedAt = weighedAt)
 
-    /** 重称：新读数替换 [old] 这一箱，序号与所在组不变，手录记号与打印标记清掉（原型 `record`）。 */
-    fun replacing(old: Box, tareName: String): Box =
+    /**
+     * 重称：新读数替换 [old] 这一箱，序号与所在组不变，手录记号与打印标记清掉（原型 `record`），
+     * 称重时间换成重称这一刻 [weighedAt]。
+     */
+    fun replacing(old: Box, tareName: String, weighedAt: Long? = null): Box =
         old.copy(
             net = net, tare = tareUnit, tareName = tareName, gross = platform, unit = tareUnit,
-            manual = false, raw = null, printed = false,
+            manual = false, raw = null, printed = false, weighedAt = weighedAt,
         )
 }
 
