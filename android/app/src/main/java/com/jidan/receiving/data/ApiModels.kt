@@ -214,6 +214,8 @@ data class QuoteResult(
     val avgJin: Double? = null,
     val standardNetJin: Double? = null,
     val basePrice: Double? = null,
+    /** [basePrice] 从哪来：`BASE` 当日基准价，`RULE` 规则今日单独改过的行情价（0.2.2-1.2）；没有基准价时为 null */
+    val basePriceSource: String? = null,
     val ruleId: Long? = null,
     val ruleName: String? = null,
     val coefficient: Double? = null,

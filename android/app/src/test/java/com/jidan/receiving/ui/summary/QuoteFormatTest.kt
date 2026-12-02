@@ -1,7 +1,9 @@
 package com.jidan.receiving.ui.summary
 
+import com.google.gson.Gson
 import com.jidan.receiving.data.QuoteResult
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -87,6 +89,54 @@ class QuoteFormatTest {
         )
         val plain = formulaLine(q).replace("\u2060", "").replace('\u00A0', ' ')
         assertTrue(plain, plain.contains("均重 92.10（每箱 −1 斤） 四舍五入为 91斤"))
+    }
+
+    private fun plain(q: QuoteResult) = formulaLine(q).replace("\u2060", "").replace('\u00A0', ' ')
+
+    /** 后端 `POST /api/pricing/quote` 的 Result 形状（api/openapi.json）：M0 来自规则单独改过的行情价 */
+    private val ruleQuoteJson = """
+        {"boxCount":10,"totalJin":460.5,"rawAvgJin":46.05,"lossJin":0,"avgJin":46,"standardNetJin":45,
+         "basePrice":170,"basePriceSource":"RULE","ruleId":1,"ruleName":"粉蛋收购","coefficient":1,
+         "tailJin":1,"priceDiff":1,"unitPrice":171,"amount":1710,"roundMode":"HALF","issues":[]}
+    """.trimIndent()
+
+    @Test
+    fun ruleOwnPriceIsNamedLikeWeb() {
+        // 与 Web 的 m0Text 同一写法：规则行情 170（单独改过）
+        val q = Gson().fromJson(ruleQuoteJson, QuoteResult::class.java)
+        assertTrue(plain(q), plain(q).contains("规则行情 170（单独改过） + 多 1斤 × 1 元 = 171 元/箱"))
+        assertFalse(plain(q), plain(q).contains("基准"))
+    }
+
+    @Test
+    fun ruleOwnPriceExactAverageIsNamedLikeWeb() {
+        val q = Gson().fromJson(ruleQuoteJson, QuoteResult::class.java)
+            .copy(rawAvgJin = 45.0, avgJin = 45.0, tailJin = 0.0, priceDiff = 0.0, unitPrice = 170.0)
+        assertTrue(plain(q), plain(q).contains("规则行情 170（单独改过），均重正好 45斤 = 170 元/箱"))
+    }
+
+    @Test
+    fun basePriceOrUnknownSourceStaysBase() {
+        val rule = Gson().fromJson(ruleQuoteJson, QuoteResult::class.java)
+        for (q in listOf(rule.copy(basePriceSource = "BASE"), rule.copy(basePriceSource = null))) {
+            assertTrue(plain(q), plain(q).contains("基准 170 + 多 1斤 × 1 元 = 171 元/箱"))
+            assertTrue(plain(q.copy(tailJin = 0.0, priceDiff = 0.0, unitPrice = 170.0))
+                .contains("基准 170，均重正好 46斤 = 170 元/箱"))
+        }
+    }
+
+    @Test
+    fun coefficientShowsUpToFourDecimals() {
+        val q = QuoteResult(
+            boxCount = 10, rawAvgJin = 46.05, avgJin = 46.0, basePrice = 180.0, coefficient = 0.1005,
+            tailJin = 1.0, priceDiff = 0.1, unitPrice = 180.1, roundMode = "HALF",
+        )
+        assertTrue(plain(q), plain(q).contains("× 0.1005 元 = 180.1 元/箱"))
+        assertTrue(plain(q.copy(coefficient = 0.6)).contains("× 0.6 元"))
+        assertTrue(plain(q.copy(coefficient = 0.5)).contains("× 0.5 元"))
+        assertTrue(plain(q.copy(coefficient = 1.0)).contains("× 1 元"))
+        // 单价、均重仍是两位小数
+        assertEquals("0.1", formatNum(0.1005))
     }
 
     @Test
