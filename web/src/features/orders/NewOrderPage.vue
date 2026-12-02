@@ -415,6 +415,7 @@ onBeforeUnmount(() => {
 .pick { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; max-height: 260px; overflow-y: auto; background: var(--surface); }
 .pick button { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; }
 .pick button:last-child { border-bottom: 0; }
+.pick button .tag { align-self: center; }
 .pick button .num { flex: none; white-space: nowrap; }
 .pick button:hover:not(:disabled) { background: var(--sunken); }
 .nw-pack { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; }
