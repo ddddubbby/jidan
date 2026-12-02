@@ -76,8 +76,9 @@ data class FarmerDto(
 
 /**
  * 定价规则（后端 `RuleService.RuleView`）。规则不绑农户，打包了商品、规格、包装箱（皮重）与每箱损耗调整。
- * [tareBoxId] 为空是改版前建的规则还没设包装箱。[ownPrice] 是这条规则今日单独改过的行情价（0.2.2-1.2），
- * 没改过为 null，跟随同规格的基准价。
+ * [tareBoxId] 为空是改版前建的规则还没设包装箱。[basePrice] 是服务器当日这条规则那个规格的基准价，没录为 null；
+ * 规格停用了、规则还启用时，bootstrap 的 specs 里没有这个规格，只有这里有（FB-1）。
+ * [ownPrice] 是这条规则今日单独改过的行情价（0.2.2-1.2），没改过为 null，跟随 [basePrice]。
  */
 data class RuleViewDto(
     val id: Long,
@@ -95,6 +96,7 @@ data class RuleViewDto(
     val lossJin: Double? = null,
     val coef: Double? = null,
     val enabled: Boolean = true,
+    val basePrice: Double? = null,
     val ownPrice: Double? = null,
 )
 
@@ -127,13 +129,19 @@ data class TareDto(
 )
 
 /**
- * `PUT /api/base-prices`：改 [date] 这一天 [specId] 规格的基准价（元/箱）。[date] 是 bootstrap 下发的服务器当日，
- * 不用手机日期。[price] 用 BigDecimal，输入框里的字原样成数，不经浮点。
+ * `PUT /api/base-prices`：改 [date] 这一天 [specId] 规格的基准价（元/箱）。[date] 是发出前刚取到的服务器当日，
+ * 不用手机日期。[price] 用 BigDecimal，不经浮点，写成两位小数（后端按字面数小数位）。
  */
 data class BasePriceRequest(
     val date: String,
     val specId: Long,
     val price: BigDecimal,
+)
+
+/** `PUT /api/base-prices` 的回复（后端 `BasePriceService.Item`）：存上的价。这个规格的规则这一天都按它，单独改过的已复位。 */
+data class BasePriceItem(
+    val specId: Long,
+    val price: Double,
 )
 
 /** `POST /api/batches`。磅秤员调用时后端一律取当日，APP 不传日期。 */

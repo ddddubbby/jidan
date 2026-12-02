@@ -223,7 +223,7 @@ class CreateFragment : Fragment() {
         renderFarmerStep(b, state, active)
         renderRuleStep(b, state, active)
         renderWarehouseStep(b, state, active)
-        renderPriceSheet(state.priceEdit)
+        renderPriceSheet(state)
 
         // 还差几步：白底绿边（仍可点，点了直达缺的那步）；齐了：绿底
         b.action.isEnabled = true
@@ -389,7 +389,7 @@ class CreateFragment : Fragment() {
             fillChoices(
                 b.ruleChoices,
                 state.rules.map { r ->
-                    val noPrice = state.prices[r.specId] == null
+                    val noPrice = r.basePrice == null
                     Choice(
                         label = r.name,
                         badge = if (noPrice) getString(R.string.create_no_base_price) else null,
@@ -428,16 +428,22 @@ class CreateFragment : Fragment() {
         b.marketEdit.text = getString(if (m.basePrice == null) R.string.create_market_enter else R.string.create_market_edit)
     }
 
-    /** 改价弹层跟着 [PriceEdit] 走：有就开着并刷新，没有就关。保存中不能关，免得失败的原话没处看。 */
-    private fun renderPriceSheet(edit: PriceEdit?) {
+    /**
+     * 改价弹层跟着 [PriceEdit] 走：有就开着并刷新，没有就关。保存中不能关，免得失败的原话没处看。
+     * 打开时先取服务器当日与最新价：取到之前按钮写“正在取今日行情”，没取到写“重试”，日期也等取到再写。
+     */
+    private fun renderPriceSheet(state: CreateUiState) {
+        val edit = state.priceEdit
         if (edit == null) {
             closePriceSheet()
             return
         }
         val v = priceViews ?: openPriceSheet()
         val m = edit.market
-        v.priceLabel.text = getString(R.string.price_sheet_label, m.specName, m.date.format(DAY))
-        v.priceNote.text = getString(R.string.price_sheet_note, m.specName)
+        val specName = m?.specName ?: state.market?.specName.orEmpty()
+        v.priceLabel.text = m?.let { getString(R.string.price_sheet_label, specName, it.date.format(DAY)) }
+            ?: getString(R.string.price_sheet_label_spec, specName)
+        v.priceNote.text = getString(R.string.price_sheet_note, specName)
         syncingPrice = true
         if (v.priceInput.text?.toString() != edit.input) {
             v.priceInput.setText(edit.input)
@@ -448,11 +454,13 @@ class CreateFragment : Fragment() {
         v.priceError.isVisible = edit.error.isNotBlank()
         v.priceError.text = edit.error
         val check = edit.check
-        // 还缺什么：白底绿边、写明缺的，点了光标回到输入框；能存：绿底“保存”
+        // 还缺什么：白底绿边、写明缺的，点了光标回到输入框（没取到今日行情就是重取）；能存：绿底“保存”
         v.priceSave.isActivated = check !is PriceInput.Ok
-        v.priceSave.isEnabled = !edit.saving
+        v.priceSave.isEnabled = !edit.saving && !edit.loading
         v.priceSave.text = when {
             edit.saving -> getString(R.string.price_sheet_saving)
+            edit.loading -> getString(R.string.price_sheet_loading)
+            check == null -> getString(R.string.price_sheet_retry)
             check is PriceInput.Blocked -> getString(blockedText(check))
             else -> getString(R.string.price_sheet_save)
         }
@@ -493,13 +501,13 @@ class CreateFragment : Fragment() {
         return v
     }
 
-    /** 能存就存；还缺什么就把光标放回输入框。 */
+    /** 能存就存；没取到今日行情就重取；还缺什么就把光标放回输入框。 */
     private fun onSavePrice() {
         val edit = vm.ui.value.priceEdit ?: return
-        if (edit.check is PriceInput.Ok) {
-            vm.savePrice()
-        } else {
-            priceViews?.let { showKeyboard(it.priceInput) }
+        when (edit.check) {
+            is PriceInput.Ok -> vm.savePrice()
+            null -> vm.editPrice()
+            else -> priceViews?.let { showKeyboard(it.priceInput) }
         }
     }
 

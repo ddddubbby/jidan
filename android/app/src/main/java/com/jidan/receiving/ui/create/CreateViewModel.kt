@@ -8,6 +8,7 @@ import com.jidan.receiving.BuildConfig
 import com.jidan.receiving.core.Jin
 import com.jidan.receiving.core.Pick
 import com.jidan.receiving.data.AppVersion
+import com.jidan.receiving.data.BasePriceItem
 import com.jidan.receiving.data.Catalog
 import com.jidan.receiving.data.CatalogRepository
 import com.jidan.receiving.data.FarmerDto
@@ -46,8 +47,7 @@ data class CreateUiState(
     val rules: List<RuleViewDto> = emptyList(),
     /** 服务器不下发规则（旧后端），规则一步提示更新后端 */
     val oldBackend: Boolean = false,
-    val prices: Map<Long, Double?> = emptyMap(),
-    /** 服务器当日（bootstrap 下发）；改今日行情按它，不按手机日期 */
+    /** 服务器当日（最近一次取到的 bootstrap）；今日行情显示它这天的价 */
     val date: LocalDate? = null,
     /** 正在改今日行情（FB-1）；null 是没在改 */
     val priceEdit: PriceEdit? = null,
@@ -73,7 +73,7 @@ data class CreateUiState(
             val r = rule ?: return null
             val day = date ?: return null
             val specName = r.specName ?: specs.firstOrNull { it.id == r.specId }?.name.orEmpty()
-            return Market(r.specId, specName, day, prices[r.specId], r.ownPrice)
+            return Market(r.specId, specName, day, r.basePrice, r.ownPrice)
         }
     val missing: List<CreateStep> get() = missingSteps(picks)
     val active: CreateStep? get() = activeStep(picks, open)
@@ -92,14 +92,20 @@ data class Market(
     val rulePrice: Double?,
 )
 
-/** 改今日行情的弹层：[market] 是打开时的行情，[input] 是输入框里的字，[error] 是上次保存失败时服务器的原话。 */
+/**
+ * 改今日行情的弹层。[market] 是打开弹层时向服务器取到的当日与最新价，[loading] 时还没取到；
+ * 没取到时 [market] 为 null、[error] 是原因，再点一次就重取。[input] 是输入框里的字，
+ * 取到之前就能输。[error] 也放保存失败时服务器的原话。
+ */
 data class PriceEdit(
-    val market: Market,
-    val input: String,
+    val market: Market? = null,
+    val input: String = "",
+    val loading: Boolean = true,
     val saving: Boolean = false,
     val error: String = "",
 ) {
-    val check: PriceInput get() = priceInput(input, market.basePrice)
+    /** 输入的价能不能存；还没取到今日行情时为 null。 */
+    val check: PriceInput? get() = market?.let { priceInput(input, it.basePrice) }
 }
 
 /** 输入框里的价能不能存；不能时保存按钮写明缺什么。 */
@@ -112,6 +118,7 @@ sealed interface PriceInput {
 /**
  * 与后端 `BasePriceForm` 同样的校验：大于 0、最多两位小数、整数最多 9 位。和打开时的基准价一样就不存：
  * 后端每存一次都把同规格单独改过的规则行情价复位，没改价不该动它们（Web 也不提交没改的格子）。
+ * 能存的价写成两位小数交回，原样发出：后端按字面数小数位，185.000 发出去会被拒，185.00 才收。
  */
 fun priceInput(raw: String, current: Double?): PriceInput {
     val price = raw.trim().toBigDecimalOrNull() ?: return PriceInput.Blocked.EMPTY
@@ -121,7 +128,7 @@ fun priceInput(raw: String, current: Double?): PriceInput {
         plain.scale() > 2 -> PriceInput.Blocked.TOO_MANY_DECIMALS
         plain.precision() - plain.scale() > 9 -> PriceInput.Blocked.TOO_LARGE
         current != null && price.compareTo(BigDecimal.valueOf(current)) == 0 -> PriceInput.Blocked.UNCHANGED
-        else -> PriceInput.Ok(price)
+        else -> PriceInput.Ok(price.setScale(2))
     }
 }
 
@@ -156,6 +163,9 @@ class CreateViewModel(
 
     private var searchJob: Job? = null
 
+    /** 存好基准价的次数。在它之前发出的目录请求晚到时不换进界面，免得把刚存的新价盖回去。 */
+    private var saves = 0
+
     init {
         loadRecent()
         refreshVersion()
@@ -174,12 +184,20 @@ class CreateViewModel(
         viewModelScope.launch {
             _ui.update { it.copy(loading = true, error = "") }
             try {
-                val cat = deps.catalog.catalog()
-                _ui.update { withCatalog(it, cat) }
+                fetchCatalog()
+                _ui.update { it.copy(loading = false) }
             } catch (e: Throwable) {
                 _ui.update { it.copy(loading = false, error = e.userMessage()) }
             }
         }
+    }
+
+    /** 取一次目录换进界面，交回取到的。发出之后又存过基准价的，这份是存之前的，不换进界面。 */
+    private suspend fun fetchCatalog(): Catalog {
+        val before = saves
+        val cat = deps.catalog.catalog()
+        if (saves == before) _ui.update { withCatalog(it, cat) }
+        return cat
     }
 
     /** 只换目录数据：已选的规则、仓库还在新目录里就不动；不在了，规则当没选，仓库退回上一单的。 */
@@ -187,27 +205,48 @@ class CreateViewModel(
         val wh = cat.warehouses.firstOrNull { w -> w.id == s.warehouseId }
             ?: cat.warehouses.firstOrNull { w -> w.id == deps.lastWarehouseId }
         return s.copy(
-            loading = false,
             rules = cat.rules,
             oldBackend = cat.oldBackend,
             ruleId = s.ruleId?.takeIf { id -> cat.rules.any { r -> r.id == id } },
             specs = cat.specs,
             warehouses = cat.warehouses,
-            prices = cat.basePrices(),
             date = cat.date,
             warehouseId = wh?.id,
             warehouseName = wh?.name,
         )
     }
 
-    /** 点“今日行情”：改所选规则那个规格当日的基准价，没录过就是录入。没选规则时什么也不做。 */
+    /**
+     * 点“今日行情”：改所选规则那个规格当日的基准价，没录过就是录入。先向服务器取当日与最新价再填弹层：
+     * 建单页可能跨过零点一直开着，手里的价也可能已被管理员改过。没取到时再点一次就重取。没选规则时什么也不做。
+     */
     fun editPrice() {
-        val m = _ui.value.market ?: return
-        _ui.update { it.copy(priceEdit = PriceEdit(m, m.basePrice?.let(::plainPrice).orEmpty())) }
+        val s = _ui.value
+        if (s.market == null) return
+        val open = s.priceEdit
+        if (open != null && (open.loading || open.market != null)) return
+        _ui.update { it.copy(priceEdit = PriceEdit(input = open?.input.orEmpty())) }
+        viewModelScope.launch {
+            try {
+                fetchCatalog()
+                _ui.update { st ->
+                    val edit = st.priceEdit ?: return@update st
+                    // 规则在新目录里没了：今日行情这一行也没了，弹层跟着关
+                    val m = st.market ?: return@update st.copy(priceEdit = null)
+                    val input = edit.input.ifEmpty { m.basePrice?.let(::plainPrice).orEmpty() }
+                    st.copy(priceEdit = edit.copy(market = m, input = input, loading = false))
+                }
+            } catch (e: Throwable) {
+                _ui.update { it.copy(priceEdit = it.priceEdit?.copy(loading = false, error = e.userMessage())) }
+            }
+        }
     }
 
+    /** 改了输入，上次保存失败的话就不挂着了；没取到今日行情的原因留着，按钮还是重取。 */
     fun onPriceInput(raw: String) {
-        _ui.update { it.copy(priceEdit = it.priceEdit?.copy(input = raw, error = "")) }
+        _ui.update { s ->
+            s.copy(priceEdit = s.priceEdit?.let { e -> e.copy(input = raw, error = if (e.market == null) e.error else "") })
+        }
     }
 
     /** 关掉改价弹层；正在保存时不关，保存失败时服务器的原话要有地方显示。 */
@@ -216,24 +255,32 @@ class CreateViewModel(
     }
 
     /**
-     * 保存今日行情，日期是打开弹层时服务器下发的当日。存好后重新取目录再关弹层：同规格规则复位后的行情价
-     * 以服务器为准（复位在后端，0.2.2-1.2）。失败时弹层留着，显示服务器的原话；取目录失败也一样，再点一次保存同一个价无妨。
+     * 保存今日行情。日期取发出前这一刻的服务器当日：弹层跨过零点开着时，存到昨天会把昨天的待审核单按新价重算。
+     * 存上了就关弹层，建单页按服务器回的价显示，之后不再取目录。失败时弹层留着，显示服务器的原话。
      */
     fun savePrice() {
         val edit = _ui.value.priceEdit ?: return
+        val m = edit.market ?: return
         if (edit.saving) return
         val price = (edit.check as? PriceInput.Ok)?.price ?: return
         _ui.update { it.copy(priceEdit = edit.copy(saving = true, error = "")) }
         viewModelScope.launch {
             try {
-                deps.catalog.saveBasePrice(edit.market.date, edit.market.specId, price)
-                val cat = deps.catalog.catalog()
-                _ui.update { withCatalog(it, cat).copy(priceEdit = null) }
+                val day = checkNotNull(fetchCatalog().date) { "服务器没有下发当日" }
+                val saved = deps.catalog.saveBasePrice(day, m.specId, price)
+                saves++
+                _ui.update { withSavedPrice(it, saved) }
             } catch (e: Throwable) {
                 _ui.update { it.copy(priceEdit = it.priceEdit?.copy(saving = false, error = e.userMessage())) }
             }
         }
     }
+
+    /** 存上了：这个规格的规则今日都按服务器回的价，单独改过的后端已复位（0.2.2-1.2）。弹层关。 */
+    private fun withSavedPrice(s: CreateUiState, saved: BasePriceItem): CreateUiState = s.copy(
+        rules = s.rules.map { r -> if (r.specId == saved.specId) r.copy(basePrice = saved.price, ownPrice = null) else r },
+        priceEdit = null,
+    )
 
     fun loadRecent() {
         viewModelScope.launch {

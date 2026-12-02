@@ -447,6 +447,43 @@ class CreateViewModelTest {
         assertEquals(emptyList(), contract.violations.toList())
     }
 
+    /** 弹层打开时先取今日行情：取到之前存不了；没取到写明原因，再点一次重取，输入的字留着。 */
+    @Test
+    fun sheetWaitsForTodaysMarketAndRetriesWhenItCannotGetIt() = runTest {
+        val vm = CreateViewModel(Deps())
+        comeToForeground(vm)
+        vm.pickLiSiInWarehouse2()
+
+        val gate = CountDownLatch(1).also { holdNextBootstrap.set(it) }
+        vm.editPrice()
+        until("取今日行情的请求到了服务器") { heldBootstrapArrived }
+        vm.onPriceInput("185")
+        vm.savePrice()
+        assertEquals(true, vm.ui.value.priceEdit?.loading)
+        assertNull(vm.ui.value.priceEdit?.check) // 还没有现价可比：不存
+        gate.countDown()
+        until("弹层取到今日行情") { vm.ui.value.priceEdit?.loading == false }
+        assertEquals("185", vm.ui.value.priceEdit?.input) // 取到之前输入的字不被现价盖掉
+        vm.closePriceEdit()
+
+        bootstrapDown = true // 服务器出了错
+        vm.editPrice()
+        until("没取到") { vm.ui.value.priceEdit?.loading == false }
+        assertNull(vm.ui.value.priceEdit?.market)
+        assertEquals("系统出错了，请稍后重试", vm.ui.value.priceEdit?.error)
+        vm.onPriceInput("186")
+        assertEquals("系统出错了，请稍后重试", vm.ui.value.priceEdit?.error) // 原因留着，按钮仍是重取
+        vm.savePrice()
+
+        bootstrapDown = false
+        openSheet(vm) // 点“重试，取今日行情”
+        assertEquals("", vm.ui.value.priceEdit?.error)
+        assertEquals("186", vm.ui.value.priceEdit?.input)
+        assertEquals(PriceInput.Ok(BigDecimal("186.00")), vm.ui.value.priceEdit?.check)
+        assertEquals(emptyList(), basePricePuts.toList())
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
     /** 问题 5：基准价存上了，之后取目录失败。存上了就是存上了：弹层关，建单页显示新价，不报错。 */
     @Test
     fun savedPriceStaysSavedWhenTheCatalogCannotBeFetchedAfterwards() = runTest {

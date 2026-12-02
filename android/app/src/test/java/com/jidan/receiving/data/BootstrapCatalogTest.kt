@@ -48,12 +48,24 @@ class BootstrapCatalogTest {
         assertNull(s480.basePrice)
     }
 
+    /**
+     * FB-1：规则的今日基准价以服务器给规则的为准。规格 13 停用了，不在 specs 里，只有规则带着 150；
+     * 规则没带的（演示版离线后端不给）按同规格的补上；规格当日没录就是 null。
+     */
     @Test
-    fun basePricesKeepMissingAsNull() {
-        val prices = parse(sample).toCatalog().basePrices()
-        assertEquals(180.0, prices[11L])
-        assertTrue(prices.containsKey(12L))
-        assertNull(prices[12L])
+    fun ruleBasePriceComesFromTheRuleOrElseItsSpec() {
+        val c = parse(
+            sample.replaceFirst(
+                "\"settings\"",
+                """"rules": [
+                  {"id": 1, "name": "停用规格的方案", "productId": 1, "specId": 13, "enabled": true, "basePrice": 150.0},
+                  {"id": 2, "name": "没带基准价的方案", "productId": 1, "specId": 11, "enabled": true},
+                  {"id": 3, "name": "当日没录的方案", "productId": 1, "specId": 12, "enabled": true, "basePrice": null}
+                ],
+                "settings"""",
+            ),
+        ).toCatalog()
+        assertEquals(listOf(150.0, 180.0, null), c.rules.map { it.basePrice })
     }
 
     @Test

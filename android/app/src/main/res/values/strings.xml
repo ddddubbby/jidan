@@ -35,9 +35,12 @@
     <string name="create_market_enter">录入</string>
     <string name="price_sheet_title">今日行情</string>
     <string name="price_sheet_label">%1$s · %2$s 基准价（元/箱）</string>
+    <string name="price_sheet_label_spec">%1$s 基准价（元/箱）</string>
     <string name="price_sheet_note">保存后，%1$s 的定价规则今日都按这个价</string>
     <string name="price_sheet_save">保存</string>
     <string name="price_sheet_saving">正在保存…</string>
+    <string name="price_sheet_loading">正在取今日行情…</string>
+    <string name="price_sheet_retry">重试，取今日行情</string>
     <string name="price_sheet_need">填写基准价</string>
     <string name="price_sheet_positive">基准价要大于 0</string>
     <string name="price_sheet_decimals">最多两位小数</string>

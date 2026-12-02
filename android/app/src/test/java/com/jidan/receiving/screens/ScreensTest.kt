@@ -17,6 +17,7 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assume
 import org.junit.Before
@@ -41,6 +42,9 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
     private lateinit var server: MockWebServer
     private lateinit var controller: ActivityController<MainActivity>
     private var h: ScreenHarness? = null
+
+    /** 为 true 时 bootstrap 连不上（改价弹层打开时取今日行情失败的样子）。 */
+    @Volatile private var bootstrapDown = false
 
     private val config = "$widthDp-${String.format(Locale.ROOT, "%.1f", fontScale)}"
 
@@ -118,6 +122,19 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("拒绝的原话") { h.hasDialogText(REFUSED) }
         }
         h.run("关掉改价弹层") {
+            h.click("关闭")
+            h.waitFor("弹层关了") { h.dialogs().isEmpty() }
+        }
+        // 弹层打开时先向服务器取今日行情：连不上就写明原因，按钮是重取
+        h.step("06c-create-price-retry") {
+            bootstrapDown = true
+            h.click("改价")
+            h.waitFor("没取到今日行情") { h.hasDialogText("重试，取今日行情") }
+        }
+        h.run("重取今日行情") {
+            bootstrapDown = false
+            h.clickExact("重试，取今日行情")
+            h.waitFor("取到了") { h.hasDialogText("价格没变") }
             h.click("关闭")
             h.waitFor("弹层关了") { h.dialogs().isEmpty() }
         }
@@ -267,6 +284,9 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             }
             if (key == "PUT /api/base-prices") {
                 return MockResponse().setResponseCode(403).setBody("""{"code":"WRONG_CLIENT","message":"$REFUSED"}""")
+            }
+            if (key == "GET /api/app/bootstrap" && bootstrapDown) {
+                return MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START)
             }
             val res = ScreenFixtures.dispatcher.dispatch(request)
             return when (key) {
