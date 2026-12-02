@@ -75,6 +75,7 @@ const done = computed<Record<StepKey, boolean>>(() => ({
 }))
 const active = computed(() => STEPS.find(([k]) => !done.value[k])?.[0] ?? null)
 const stepState = (k: StepKey) => (done.value[k] ? 'done' : k === active.value ? 'active' : 'todo')
+const stepMark = (k: StepKey) => (done.value[k] ? '✓' : STEPS.findIndex(([x]) => x === k) + 1) // slop-ok: ✓ 是步骤完成状态（完成与当前步都是绿圈，靠它区分），不是装饰
 
 
 // ---- 总数：箱数、总重用整数分算，不引入浮点误差；均重按后端取整规则 ----
@@ -291,7 +292,7 @@ onBeforeUnmount(() => {
     <div class="nw-steps">
       <!-- 1 农户 -->
       <section id="st-farmer" class="card nw-step" :class="stepState('farmer')">
-        <div class="lbl"><i>{{ done.farmer ? '✓' : 1 }}</i>农户</div>
+        <div class="lbl"><i>{{ stepMark('farmer') }}</i>农户</div>
         <div>
           <div v-if="vendor" class="setrow">
             <b class="nw-big">{{ vendor.name }}</b>
@@ -320,7 +321,7 @@ onBeforeUnmount(() => {
 
       <!-- 2 定价规则：按名称选，商品、规格、包装箱、每箱损耗都在规则里 -->
       <section id="st-rule" class="card nw-step" :class="stepState('rule')">
-        <div class="lbl"><i>{{ done.rule ? '✓' : 2 }}</i>定价规则</div>
+        <div class="lbl"><i>{{ stepMark('rule') }}</i>定价规则</div>
         <div>
           <div v-if="rule" class="setrow">
             <b class="nw-big">{{ rule.name }}</b>
@@ -345,7 +346,7 @@ onBeforeUnmount(() => {
 
       <!-- 4 仓库与日期 -->
       <section id="st-warehouse" class="card nw-step" :class="stepState('warehouse')">
-        <div class="lbl"><i>{{ done.warehouse ? '✓' : 3 }}</i>仓库与日期</div>
+        <div class="lbl"><i>{{ stepMark('warehouse') }}</i>仓库与日期</div>
         <div class="setrow">
           <div class="seg">
             <button v-for="w in warehouses" :key="w.id" :aria-pressed="warehouseId === w.id" :disabled="ruleId == null" @click="pickWarehouse(w.id)">{{ w.name }}</button>
@@ -356,7 +357,7 @@ onBeforeUnmount(() => {
 
       <!-- 5 逐箱净重 -->
       <section id="st-boxes" class="card nw-step" :class="stepState('boxes')">
-        <div class="lbl"><i>{{ done.boxes ? '✓' : 4 }}</i>逐箱净重</div>
+        <div class="lbl"><i>{{ stepMark('boxes') }}</i>逐箱净重</div>
         <div>
           <template v-if="warehouseId != null">
             <div v-if="boxes.length" class="nw-sum">

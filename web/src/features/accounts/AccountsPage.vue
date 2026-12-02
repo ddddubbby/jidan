@@ -137,7 +137,7 @@ const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
     <p class="muted" style="margin: 6px 0 0">{{ shown?.name }} · <span class="num">{{ fmtPhone(shown?.phone ?? '') }}</span></p>
     <div class="pwshow">
       <b data-testid="initial-password">{{ shown?.password }}</b>
-      <button class="btn sm" @click="copy">{{ copyState === 'ok' ? '✓ 已复制' : copyState === 'fail' ? '复制失败，请手动抄下' : '复制' }}</button>
+      <button class="btn sm" @click="copy">{{ copyState === 'ok' ? '已复制' : copyState === 'fail' ? '复制失败，请手动抄下' : '复制' }}</button>
     </div>
     <p class="muted" style="margin: 10px 0 0; font-size: 13px">只显示这一次</p>
   </ConfirmDialog>

@@ -136,7 +136,7 @@ const lastHead = computed(() => (tab.value === 'pending' ? '提示' : tab.value 
 const showError = (o: OrderRow) => tab.value === 'failed' && !manualPush.value && !!o.pushError
 
 const open = (o: OrderRow) => router.push('/orders/' + o.id)
-const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab.value === 'pending' ? '✓ 待审核已清空' : '没有单据'))
+const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab.value === 'pending' ? '待审核已清空' : '没有单据'))
 </script>
 
 <template>

@@ -254,7 +254,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 
           <template v-else>
             <button v-if="next?.id" ref="nextBtn" class="btn dark lg nxt" :title="next.vendorName" @click="goNext">下一张待审核 · <span class="nxtname">{{ next.vendorName }}</span></button>
-            <button v-else ref="nextBtn" class="btn lg" @click="router.push('/orders')">✓ 待审核已清空，回列表</button>
+            <button v-else ref="nextBtn" class="btn lg" @click="router.push('/orders')">待审核已清空，回列表</button>
           </template>
         </div>
       </aside>
