@@ -61,9 +61,20 @@ class CatalogRepository(
         client.runApi { this.rules(kind = "BUY", productId = productId, specId = specId, enabled = true) }
             .filter { it.enabled }
 
-    /** 改规则的每斤尾差、每箱损耗；为空的不改。 */
-    suspend fun updateRule(ruleId: Long, coef: Double?, lossJin: Double?): RuleViewDto =
-        client.runApi { this.updateRule(ruleId, RulePatch(coef, lossJin)) }
+    /** 改规则的包装箱、每斤尾差、每箱损耗（为空的不改），交回服务器上改好的规则。 */
+    suspend fun updateRule(ruleId: Long, patch: RulePatch): RuleViewDto =
+        client.runApi { this.updateRule(ruleId, patch) }
+
+    /**
+     * 改规则今日的行情价（FB-4），[price] 为 null 改回跟随基准价。不带日期，服务器按它的当日；
+     * 交回服务器存下的。失败时抛出 [ApiError]，带服务器的原话。
+     */
+    suspend fun setRulePrice(ruleId: Long, price: BigDecimal?): RuleDayPriceDto =
+        client.runApi { this.setRulePrice(ruleId, RulePriceRequest(price)) }
+
+    /** 启用的包装箱，规则弹层从这里选（FB-4）。 */
+    suspend fun boxes(): List<TareBoxDto> =
+        client.runApi { this.tares() }.filter { it.enabled }
 
     /** 改 [date] 这一天 [specId] 规格的基准价（FB-1），交回存上的价；失败时抛出 [ApiError]，带服务器的原话。 */
     suspend fun saveBasePrice(date: LocalDate, specId: Long, price: BigDecimal): BasePriceItem =

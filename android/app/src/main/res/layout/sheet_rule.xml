@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对照 lab/app-sim.html sheetRule：定价规则 / 规则名称、适用、标准净含量、今日基准价（发丝线隔开的表）、
+<!-- 对照 lab/app-sim.html sheetRule：定价规则 / 规则名称、适用、标准净含量（发丝线隔开的表）、
      每斤尾差 − 1 元 +、每箱损耗 − 0 斤 +、凹陷的“本单收购价”一行、更换规则（安静的按钮）。
+     FB-4 加了两处可改的：包装箱（点“换”列出启用的包装箱）、今日行情（输入框，空着跟随基准价）；
+     原型的“今日基准价”一行并进今日行情下面的小字。
      这张单还没有规则或点了“更换规则”时下面出同商品规格的候选列表。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -33,12 +35,23 @@
                 android:textColor="@color/ink_2"
                 android:visibility="gone" />
 
+            <!-- 打开时没取到规则：原因与“重试” -->
             <TextView
                 android:id="@+id/error"
                 style="@style/Note.Err"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/retry"
+                style="@style/Widget.Jidan.Button.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="6dp"
+                android:text="@string/rule_sheet_retry"
                 android:visibility="gone" />
 
             <TextView
@@ -125,26 +138,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="62" />
                     </LinearLayout>
-
-                    <LinearLayout
-                        style="@style/RuleTableRow"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-
-                        <TextView
-                            style="@style/Text.RuleKey"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="38"
-                            android:text="@string/rule_sheet_base" />
-
-                        <TextView
-                            android:id="@+id/basePrice"
-                            style="@style/Text.RuleValue"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="62" />
-                    </LinearLayout>
                 </LinearLayout>
 
                 <View
@@ -153,110 +146,249 @@
                     android:background="@color/line"
                     android:importantForAccessibility="no" />
 
-                <!-- 每斤尾差：− 1 元 +（原型 .stepper，按钮 48，数字 22 粗） -->
-                <LinearLayout
+                <!-- 规则已停用或换了规格：不能改，下面直接列出可换的 -->
+                <TextView
+                    android:id="@+id/gone"
+                    style="@style/Note.Warn"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="10dp">
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="6dp"
+                    android:text="@string/rule_sheet_gone"
+                    android:visibility="gone" />
 
-                    <TextView
-                        style="@style/Text.Row"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="12dp"
-                        android:layout_weight="1"
-                        android:text="@string/rule_sheet_coef"
-                        android:textColor="@color/ink_2" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/coefMinus"
-                        style="@style/Widget.Jidan.Button.Outlined.Small"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:contentDescription="@string/rule_sheet_coef_down"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:minWidth="0dp"
-                        android:padding="0dp"
-                        android:text="−"
-                        android:textSize="24sp"
-                        app:cornerRadius="@dimen/radius_control" />
-
-                    <TextView
-                        android:id="@+id/coefValue"
-                        style="@style/Text.Num.Stepper"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="10dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/coefPlus"
-                        style="@style/Widget.Jidan.Button.Outlined.Small"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:contentDescription="@string/rule_sheet_coef_up"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:minWidth="0dp"
-                        android:padding="0dp"
-                        android:text="+"
-                        android:textSize="24sp"
-                        app:cornerRadius="@dimen/radius_control" />
-                </LinearLayout>
-
-                <!-- 每箱损耗：− 0 斤 +，正数加、负数减，打包在规则里（附录 E R-1 行） -->
+                <!-- 可改的四项：包装箱、每斤尾差、每箱损耗、今日行情。改了先预览，“保存到规则”才落库（FB-4） -->
                 <LinearLayout
+                    android:id="@+id/editBlock"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingBottom="10dp">
+                    android:orientation="vertical">
+
+                    <!-- 包装箱：名称与皮重，右边“换”；点了在下面列出启用的包装箱，这条规则现在用的那个绿底 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingTop="10dp">
+
+                        <TextView
+                            style="@style/Text.Row"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:text="@string/rule_sheet_box"
+                            android:textColor="@color/ink_2" />
+
+                        <TextView
+                            android:id="@+id/boxValue"
+                            style="@style/Text.Num.Strong"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:breakStrategy="balanced"
+                            android:gravity="end" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/boxChange"
+                            style="@style/Widget.Jidan.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:fontFamily="sans-serif-medium" />
+                    </LinearLayout>
 
                     <TextView
-                        style="@style/Text.Row"
-                        android:layout_width="0dp"
+                        android:id="@+id/boxNote"
+                        style="@style/Text.Caption"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="12dp"
-                        android:layout_weight="1"
-                        android:text="@string/rule_sheet_loss"
-                        android:textColor="@color/ink_2" />
+                        android:layout_marginTop="4dp"
+                        android:visibility="gone" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/lossMinus"
-                        style="@style/Widget.Jidan.Button.Outlined.Small"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:contentDescription="@string/rule_sheet_loss_down"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:minWidth="0dp"
-                        android:padding="0dp"
-                        android:text="−"
-                        android:textSize="24sp"
-                        app:cornerRadius="@dimen/radius_control" />
-
-                    <TextView
-                        android:id="@+id/lossValue"
-                        style="@style/Text.Num.Stepper"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/boxList"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="10dp" />
+                        android:layout_marginTop="6dp"
+                        android:divider="@drawable/bg_hairline"
+                        android:orientation="vertical"
+                        android:showDividers="middle"
+                        android:visibility="gone" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/lossPlus"
-                        style="@style/Widget.Jidan.Button.Outlined.Small"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:contentDescription="@string/rule_sheet_loss_up"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:minWidth="0dp"
-                        android:padding="0dp"
-                        android:text="+"
-                        android:textSize="24sp"
-                        app:cornerRadius="@dimen/radius_control" />
+                    <!-- 每斤尾差：− 1 元 +（原型 .stepper，按钮 48，数字 22 粗） -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingVertical="10dp">
+
+                        <TextView
+                            style="@style/Text.Row"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:layout_weight="1"
+                            android:text="@string/rule_sheet_coef"
+                            android:textColor="@color/ink_2" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/coefMinus"
+                            style="@style/Widget.Jidan.Button.Outlined.Small"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/rule_sheet_coef_down"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="−"
+                            android:textSize="24sp"
+                            app:cornerRadius="@dimen/radius_control" />
+
+                        <TextView
+                            android:id="@+id/coefValue"
+                            style="@style/Text.Num.Stepper"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="10dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/coefPlus"
+                            style="@style/Widget.Jidan.Button.Outlined.Small"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/rule_sheet_coef_up"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="+"
+                            android:textSize="24sp"
+                            app:cornerRadius="@dimen/radius_control" />
+                    </LinearLayout>
+
+                    <!-- 每箱损耗：− 0 斤 +，正数加、负数减，打包在规则里（附录 E R-1 行） -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingBottom="10dp">
+
+                        <TextView
+                            style="@style/Text.Row"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:layout_weight="1"
+                            android:text="@string/rule_sheet_loss"
+                            android:textColor="@color/ink_2" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/lossMinus"
+                            style="@style/Widget.Jidan.Button.Outlined.Small"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/rule_sheet_loss_down"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="−"
+                            android:textSize="24sp"
+                            app:cornerRadius="@dimen/radius_control" />
+
+                        <TextView
+                            android:id="@+id/lossValue"
+                            style="@style/Text.Num.Stepper"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="10dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/lossPlus"
+                            style="@style/Widget.Jidan.Button.Outlined.Small"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/rule_sheet_loss_up"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="+"
+                            android:textSize="24sp"
+                            app:cornerRadius="@dimen/radius_control" />
+                    </LinearLayout>
+
+                    <!-- 今日行情：这条规则今日的行情价（0.2.2-1.2），空着就跟随同规格的基准价；下面一行写今日基准价。
+                         这张单不按今日行情计价（草稿跨了零点）时这两行都不出现 -->
+                    <LinearLayout
+                        android:id="@+id/priceRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/Text.Row"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:layout_weight="1"
+                            android:labelFor="@id/priceInput"
+                            android:text="@string/rule_sheet_price"
+                            android:textColor="@color/ink_2" />
+
+                        <EditText
+                            android:id="@+id/priceInput"
+                            style="@style/Input"
+                            android:layout_width="144dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/inter_medium"
+                            android:fontFeatureSettings="tnum"
+                            android:gravity="end|center_vertical"
+                            android:hint="@string/rule_sheet_price_hint"
+                            android:imeOptions="actionDone"
+                            android:inputType="numberDecimal"
+                            android:selectAllOnFocus="true" />
+
+                        <TextView
+                            style="@style/Text.Num.Sub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/rule_sheet_price_unit" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/priceNoteRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="40dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/priceNote"
+                            style="@style/Text.Caption"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:breakStrategy="balanced" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/priceFollow"
+                            style="@style/Widget.Jidan.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="@string/rule_sheet_price_follow"
+                            android:visibility="gone" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- 本单收购价（原型 .preview）：凹陷的浅灰块，改了尾差先在这里预览，保存才落规则 -->
@@ -287,6 +419,15 @@
                         android:gravity="end" />
                 </LinearLayout>
 
+                <!-- 保存失败时服务器的原话；规则存上、今日行情没存上时写明 -->
+                <TextView
+                    android:id="@+id/saveError"
+                    style="@style/Note.Err"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:id="@+id/dirtyActions"
                     android:layout_width="match_parent"
@@ -304,6 +445,7 @@
                         android:layout_weight="1"
                         android:text="@string/rule_sheet_revert" />
 
+                    <!-- 能存：绿底“保存到规则”；今日行情填得存不了：白底绿边写明缺什么，点了回到输入框 -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/save"
                         style="@style/Widget.Jidan.Button.Small"
@@ -311,7 +453,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:layout_weight="1"
-                        android:text="@string/rule_sheet_save" />
+                        android:text="@string/rule_sheet_save"
+                        android:textColor="@color/btn_text_action"
+                        app:backgroundTint="@color/btn_bg_action"
+                        app:strokeColor="@color/btn_stroke_action"
+                        app:strokeWidth="@dimen/stroke_control" />
                 </LinearLayout>
 
                 <!-- 更换规则：安静的文字按钮（原型 .ghost-link）；规则不绑农户，没有解绑 -->

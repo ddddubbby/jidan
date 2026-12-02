@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,13 +32,14 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 
 /**
- * 规则行情价接口只给管理员（开发规格 5.2）：磅秤员调它得到 403。基准价接口 FB-1 起磅秤员也能调（见 ScaleBasePriceTest），
- * 规则行情价不跟着放开，手机上改规则的行情价是 FB-4 的事。
- * 规则的其余接口仍是管理员与磅秤员都能调（磅秤员在 APP 里改系数与每箱损耗）。走真实的登录拦截器。
+ * 规则行情价接口 FB-4 起磅秤员也能调（APP 规则弹层改今日行情价），基准价接口 FB-1 起放开（见 ScaleBasePriceTest）。
+ * 规则的其余接口一直是管理员与磅秤员都能调。走真实的登录拦截器；按真代码改价、算钱见 ScaleRuleEditTest。
  */
 class RulePriceAccessTest {
 
     static final String RULE_PRICE = "{\"date\":\"2026-12-01\",\"price\":2}";
+    /** APP 发的样子：不带日期，按服务器当日。 */
+    static final String RULE_PRICE_TODAY = "{\"price\":170.00}";
     static final String BASE_PRICE = "{\"date\":\"2026-12-01\",\"specId\":2,\"price\":182}";
 
     AuthService auth = mock(AuthService.class);
@@ -73,16 +75,16 @@ class RulePriceAccessTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse();
     }
 
+    /** FB-4：磅秤员改规则行情价放行；不带日期就是服务器当日，改价人记磅秤员。 */
     @Test
-    void scaleIsRefusedARulesPrice() throws Exception {
-        MockHttpServletResponse rulePrice = put("/api/rules/1/price", "scale", RULE_PRICE);
+    void scaleSetsARulesPriceForTheServersToday() throws Exception {
+        MockHttpServletResponse rulePrice = put("/api/rules/1/price", "scale", RULE_PRICE_TODAY);
 
-        assertThat(rulePrice.getStatus()).isEqualTo(403);
-        assertThat(rulePrice.getContentAsString()).contains("WRONG_CLIENT");
-        verify(rules, never()).setPrice(anyLong(), any(), any(), any());
+        assertThat(rulePrice.getStatus()).isEqualTo(200);
+        verify(rules).setPrice(1L, LocalDate.now(), new BigDecimal("170.00"), 2L);
     }
 
-    /** FB-1：同一个磅秤员，改基准价放行，改规则行情价仍被拒。 */
+    /** FB-1：磅秤员改基准价放行。 */
     @Test
     void scaleNowSavesABasePrice() throws Exception {
         assertThat(put("/api/base-prices", "scale", BASE_PRICE).getStatus()).isEqualTo(200);

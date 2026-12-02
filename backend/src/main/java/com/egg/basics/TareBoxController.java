@@ -1,5 +1,7 @@
 package com.egg.basics;
 
+import com.egg.common.Access;
+import com.egg.common.Access.Who;
 import com.egg.common.CurrentUser;
 import java.math.BigDecimal;
 import java.util.List;
@@ -46,6 +48,8 @@ public class TareBoxController {
         this.service = service;
     }
 
+    /** 磅秤员也能读：APP 规则弹层从这里选包装箱（FB-4）。新建、修改仍只给管理员。 */
+    @Access(Who.ADMIN_OR_SCALE)
     @GetMapping("/api/tares")
     public List<TareBox> list() {
         return service.list();
