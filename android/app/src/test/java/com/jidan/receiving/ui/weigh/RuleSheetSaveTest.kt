@@ -30,6 +30,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +74,11 @@ class RuleSheetSaveTest {
     @Volatile private var coef = "0.5"
     @Volatile private var boxId: Long? = BOX2
     @Volatile private var ownPrice: String? = null
+    @Volatile private var enabled = true
+    @Volatile private var specId = 31L
+
+    /** 服务器当日（bootstrap 的 date）；这张单的批次号是 2026-11-16 的。 */
+    @Volatile private var serverDay = "2026-11-16"
     private val writes = CopyOnWriteArrayList<String>()
     private val quotes = CopyOnWriteArrayList<String>()
 
@@ -89,6 +95,10 @@ class RuleSheetSaveTest {
     @Volatile private var holdRules: CountDownLatch? = null
     @Volatile private var holdTares: CountDownLatch? = null
 
+    /** 有值时下一次 `PUT /rules/61`（或计价预览）照常存上、算好，等它放行才回。 */
+    @Volatile private var holdRuleSave: CountDownLatch? = null
+    @Volatile private var holdQuote: CountDownLatch? = null
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
@@ -103,6 +113,8 @@ class RuleSheetSaveTest {
     fun tearDown() {
         holdRules?.countDown()
         holdTares?.countDown()
+        holdRuleSave?.countDown()
+        holdQuote?.countDown()
         server.shutdown()
         draftDir.deleteRecursively()
         Dispatchers.resetMain()
@@ -124,12 +136,12 @@ class RuleSheetSaveTest {
         val box = boxId?.let { """"tareBoxId":$it,"tareName":"${boxName(it)}","tareJin":${boxJin(it)},""" }.orEmpty()
         val own = ownPrice?.let { ""","ownPrice":$it""" }.orEmpty()
         return """{"id":$RULE_ID,"name":"粉蛋李四收购定价方案","kind":"BUY","productId":21,"productName":"粉蛋",
-            "specId":31,"specName":"360枚/箱","stdNetJin":45,$box"lossJin":0,"coef":$coef,"enabled":true,
+            "specId":$specId,"specName":"360枚/箱","stdNetJin":45,$box"lossJin":0,"coef":$coef,"enabled":$enabled,
             "basePrice":180$own}"""
     }
 
     private fun bootstrap() = """{
-        "date":"2026-11-16",
+        "date":"$serverDay",
         "products":[{"id":21,"name":"粉蛋"}],
         "specs":[{"id":31,"name":"360枚/箱","eggCount":360,"stdNetJin":45,"basePrice":180}],
         "warehouses":[{"id":41,"name":"1号仓库"}],
@@ -171,7 +183,7 @@ class RuleSheetSaveTest {
                 "POST /api/orders/quote" -> {
                     if (quoteDown) return fail(500, "SERVER_ERROR", "系统出错了")
                     quotes += body
-                    quote(body)
+                    quote(body).also { holdQuote?.let { g -> holdQuote = null; g.await(10, TimeUnit.SECONDS) } }
                 }
                 "GET /api/rules" -> rule().let { "[$it]" }.also { holdRules?.let { g -> holdRules = null; g.await(10, TimeUnit.SECONDS) } }
                 "GET /api/tares" -> {
@@ -181,9 +193,13 @@ class RuleSheetSaveTest {
                 "PUT /api/rules/{id}" -> {
                     ruleRefusal?.let { return fail(400, "INVALID", it) }
                     val patch = JsonParser.parseString(body).asJsonObject
-                    patch.get("coef")?.let { coef = it.asBigDecimal.toPlainString() }
+                    // 后端按字面数小数位（@Digits fraction = 4）：5.0E-4 读成五位小数，拒收
+                    patch.get("coef")?.asBigDecimal?.let { c ->
+                        if (c.scale() > 4) return fail(400, "INVALID", "换算系数最多四位小数")
+                        coef = c.toPlainString()
+                    }
                     patch.get("tareBoxId")?.let { boxId = it.asLong }
-                    rule()
+                    rule().also { holdRuleSave?.let { g -> holdRuleSave = null; g.await(10, TimeUnit.SECONDS) } }
                 }
                 "PUT /api/rules/{id}/price" -> {
                     priceRefusal?.let { return fail(403, "WRONG_CLIENT", it) }
@@ -555,6 +571,157 @@ class RuleSheetSaveTest {
         weighOneBox(deps, vm, 3)
         assertEquals(Jin.of(3.0), vm.ui.value.boxes.single().tare)
         assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /**
+     * 弹层上显示的每斤尾差照样存得上：电脑上设的 0.1005 减一步是 0.0005，发出去也是 0.0005。
+     * 后端按字面数小数位，写成 5.0E-4 算五位小数，拒收“换算系数最多四位小数”。试算请求同样写普通十进制。
+     */
+    @Test
+    fun coefGoesOutAsThePlainDecimalShownAndSaves() = flow { deps, newVm ->
+        val vm = newVm()
+        toSummary(deps, vm)
+        for ((onServer, up, shown) in listOf(
+            Triple("0.1005", false, "0.0005"),
+            Triple("0.1001", false, "0.0001"),
+            Triple("9999.8999", true, "9999.9999"),
+            Triple("0.5", true, "0.6"),
+        )) {
+            coef = onServer
+            openSheet(vm)
+            vm.stepCoef(up)
+            assertEquals(shown, vm.ruleSheet.value.coef?.stripTrailingZeros()?.toPlainString())
+            until("试算 $shown") { (vm.ruleSheet.value.preview as? PricePreview.Trial)?.quote != null }
+            val trial = quotes.last { it.contains("trialCoef") }
+            val before = writes.size
+            vm.saveRule()
+            until("存 $shown") { !vm.ruleSheet.value.busy && writes.size == before + 1 }
+
+            assertEquals("""{"coef":$shown}""", body(writes.last()))
+            assertEquals("", vm.ruleSheet.value.error)
+            assertEquals(shown, coef)
+            assertEquals(shown, vm.ruleSheet.value.coef?.stripTrailingZeros()?.toPlainString())
+            assertTrue(""""trialCoef":$shown""" in trial, trial)
+        }
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /** 保存中改不了包装箱：列表收起，保存中点的那一行不算；存上的是点保存时的样子，这一单的皮重不动。 */
+    @Test
+    fun whileSavingTheBoxListClosesAndAPickDoesNothing() = flow { deps, newVm ->
+        val vm = newVm()
+        toSummary(deps, vm)
+        openSheet(vm)
+        vm.stepCoef(up = true)
+        vm.toggleBoxes()
+        until("列出包装箱") { vm.ruleSheet.value.boxes is BoxList.Open }
+        val box1 = (vm.ruleSheet.value.boxes as BoxList.Open).boxes.first { it.id == BOX1 }
+        val held = CountDownLatch(1)
+        holdRuleSave = held
+        vm.saveRule()
+        until("保存中") { holdRuleSave == null }
+
+        assertTrue(vm.ruleSheet.value.busy)
+        assertEquals(BoxList.Closed, vm.ruleSheet.value.boxes)
+        vm.pickBox(box1)
+        assertEquals("2号箱", vm.ruleSheet.value.boxName)
+
+        held.countDown()
+        until("存完") { !vm.ruleSheet.value.busy }
+        assertEquals(listOf("""PUT /api/rules/$RULE_ID {"coef":0.6}"""), writes.toList())
+        assertEquals("2号箱", vm.ruleSheet.value.boxName)
+        assertFalse(vm.ruleSheet.value.dirty)
+        assertEquals(Tare(Jin.of(4.0), "2号箱"), vm.ui.value.tare)
+    }
+
+    /**
+     * 编辑途中规则在电脑上被停用、或换了规格：`PUT /rules/61` 回来的规则这张单已不能用。弹层同打开时一样只能换一条，
+     * 今日行情不再发；这张单的皮重不换成那条规则的新包装箱。
+     */
+    @Test
+    fun ruleDisabledOrMovedWhileEditingLeavesOnlyChangingIt() = flow { deps, newVm ->
+        val vm = newVm()
+        toSummary(deps, vm)
+        val elsewhere = listOf("停用" to { enabled = false }, "换规格" to { specId = 32L })
+        for ((what, change) in elsewhere) {
+            enabled = true
+            specId = 31L
+            boxId = BOX2
+            coef = "0.5"
+            openSheet(vm)
+            pickBox1(vm)
+            vm.stepCoef(up = true)
+            vm.onRulePriceInput("170")
+            change()
+            val before = writes.size
+            vm.saveRule()
+            until("$what：存完") { !vm.ruleSheet.value.busy && writes.size > before }
+            linger()
+
+            val st = vm.ruleSheet.value
+            assertNull(st.rule, what)
+            assertTrue(st.ruleGone, what)
+            assertTrue(st.changing, what)
+            assertEquals("", st.error, what)
+            assertEquals(Tare(Jin.of(4.0), "2号箱"), vm.ui.value.tare, what)
+            assertEquals(Jin.of(-4.0), deps.scale.readings.value?.raw, what)
+            assertEquals(listOf("PUT /api/rules/$RULE_ID"), writes.drop(before).map { it.substringBeforeLast(' ') }, what)
+        }
+    }
+
+    /**
+     * 昨天开的单今天从草稿接着做：本单按批次日期（昨天）计价，今日行情改的是今天的价，动不了这张单、却会改了今天别的单。
+     * 弹层不给改今日行情；包装箱、尾差照常改。服务器当日看 bootstrap 的 date，不看手机日期（测试里的时钟在 1970 年）。
+     */
+    @Test
+    fun anOrderFromYesterdayCannotChangeTodaysPrice() = flow { deps, newVm ->
+        val yesterday = newVm()
+        startOrder(deps, yesterday)
+        weighOneBox(deps, yesterday, 4)
+        weighOneBox(deps, yesterday, 4)
+        serverDay = "2026-11-17"
+        val vm = newVm()
+        vm.startFromDraft()
+        until("恢复称重") { vm.ui.value.ready }
+        vm.onConfirmWeighing()
+        until("汇总页计价") { vm.summary.value.quote?.unitPrice != null }
+        openSheet(vm)
+
+        vm.onRulePriceInput("200")
+        assertFalse(vm.ruleSheet.value.dirty)
+        pickBox1(vm)
+        vm.stepCoef(up = true)
+        vm.saveRule()
+        until("存完") { !vm.ruleSheet.value.busy && writes.isNotEmpty() }
+        linger()
+
+        assertEquals(listOf("PUT /api/rules/$RULE_ID"), writes.map { it.substringBeforeLast(' ') })
+        assertEquals("", vm.ruleSheet.value.error)
+        assertEquals("1号箱", vm.ruleSheet.value.boxName)
+        assertEquals("2026-11-16", JsonParser.parseString(quotes.last()).asJsonObject.get("date").asString)
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
+    /** 保存后重取本单报价回来之前，弹层不把保存前的价当作本单收购价；回来后是新价。 */
+    @Test
+    fun afterSavingTheOldPriceIsNotShownUntilTheNewQuoteArrives() = flow { deps, newVm ->
+        val vm = newVm()
+        toSummary(deps, vm)
+        openSheet(vm)
+        assertEquals(181.0, vm.ruleSheet.value.unitPrice)
+        vm.onRulePriceInput("170")
+        val held = CountDownLatch(1)
+        holdQuote = held
+        vm.saveRule()
+        until("保存完、重取报价在等") { holdQuote == null && !vm.ruleSheet.value.busy }
+
+        assertFalse(vm.ruleSheet.value.dirty)
+        assertNotEquals(181.0, vm.ruleSheet.value.unitPrice)
+
+        held.countDown()
+        // 170 + 0.5 × 2 = 171 元/箱
+        until("新价") { vm.ruleSheet.value.unitPrice == 171.0 }
+        assertEquals(171.0, vm.summary.value.quote?.unitPrice)
     }
 
     private companion object {
