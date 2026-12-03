@@ -22,6 +22,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * 开票类型：系统设置 {@code invoice.type} 存的是 {@code NO_INVOICE / GENERAL / SPECIAL}，组装时换成文档的枚举值
  * {@code NO_INVOICE / NORMORL_INVOICE / SPECIAL_INVOICE}（{@code NORMORL} 是文档原文的拼法，照抄）。
  * <p>
+ * 进货单：系统设置 {@code push.doc-type = goods-receipt} 时改用 {@link #buildGoodsReceipt}，对照开放平台文档“进货单新增”
+ * （/docs/file/apiFile/zplus/zjcggl/jhd?id=31855）：表头必填 {@code bizDate}、{@code code}、{@code redBlueFlagEnum}、
+ * {@code noteTypeEnum}、{@code custVendorCode} 与 {@code goodsItems}；明细必填 {@code productCode}、{@code warehouseCode}、
+ * {@code isFreeGift}、{@code transQty}、{@code transUomName}、{@code price}、{@code amount}。表头仓库、税率、备注选填，照采购入库单一样带上。
+ * {@code isFreeGift} 文档表格写 string，示例写数字 0，这里照示例发 0（不是赠品）。
+ * <p>
  * 未经实物验证：没有对着真实账套发过。联调时对不上只改这个文件（开发规格 11.5）。
  */
 public final class StockInPayload {
@@ -53,6 +59,7 @@ public final class StockInPayload {
         };
     }
 
+    /** 采购入库单（原有做法）。 */
     public static String build(ObjectMapper json, Input in) {
         Map<String, Object> head = new LinkedHashMap<>();
         head.put("bizDate", in.bizDate().toString());
@@ -75,6 +82,37 @@ public final class StockInPayload {
         List<Object> detail = new ArrayList<>();
         detail.add(line);
         head.put("detailList", detail);
+        try {
+            return json.writeValueAsString(head);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("回传报文序列化失败", e);
+        }
+    }
+
+    /** 进货单（文档“进货单新增”）：明细叫 goodsItems，多一个必填的 isFreeGift，amount 也是必填。 */
+    public static String buildGoodsReceipt(ObjectMapper json, Input in) {
+        Map<String, Object> head = new LinkedHashMap<>();
+        head.put("bizDate", in.bizDate().toString());
+        head.put("code", in.code());
+        head.put("redBlueFlagEnum", "BLUE");
+        head.put("noteTypeEnum", noteTypeEnum(in.noteType()));
+        head.put("custVendorCode", in.vendorCode());
+        head.put("warehouseCode", in.warehouseCode());
+        if (in.comments() != null) {
+            head.put("comments", in.comments());
+        }
+        Map<String, Object> line = new LinkedHashMap<>();
+        line.put("productCode", in.productCode());
+        line.put("warehouseCode", in.warehouseCode());
+        line.put("isFreeGift", 0);
+        line.put("transQty", in.boxCount());
+        line.put("transUomName", in.unitName());
+        line.put("price", in.price());
+        line.put("taxPct", in.taxPct());
+        line.put("amount", in.amount());
+        List<Object> items = new ArrayList<>();
+        items.add(line);
+        head.put("goodsItems", items);
         try {
             return json.writeValueAsString(head);
         } catch (JsonProcessingException e) {

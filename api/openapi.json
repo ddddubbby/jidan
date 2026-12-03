@@ -1782,6 +1782,9 @@
           "pushError" : {
             "type" : "string"
           },
+          "pushDoc" : {
+            "type" : "string"
+          },
           "submittedPrice" : {
             "type" : "number"
           },

@@ -104,6 +104,10 @@ public final class Options {
                 c("per-box", "逐箱打印"), c("after-confirm", "完成后一次打印"));
         enumOf("invoice.type", Group.SETTING, "开票类型", "回传好生意时填入 noteTypeEnum，取审核那一刻的值", "NO_INVOICE",
                 c("NO_INVOICE", "不开票"), c("GENERAL", "普通发票"), c("SPECIAL", "专用发票"));
+        // 新需求：回传为采购入库单还是进货单，二选一（两种都会在好生意里增加库存，同时回传会重复入库）
+        enumOf("push.doc-type", Group.SETTING, "回传单据类型",
+                "审核时按这里组装报文；已审核未回传的单仍按审核时的类型回传，要换类型先退回待审核", "stockin",
+                c("stockin", "采购入库单"), c("goods-receipt", "进货单"));
         number("invoice.tax-rate", Group.SETTING, Type.DECIMAL, "税率（%）", "回传好生意时填入 taxPct，取审核那一刻的值",
                 "0", "100", "0");
         number("label.width-mm", Group.SETTING, Type.DECIMAL, "标签纸宽（mm）", "拿到实际标签纸后调整", "10", "200", "60");

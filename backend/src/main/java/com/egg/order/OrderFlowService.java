@@ -48,6 +48,10 @@ public class OrderFlowService {
             BigDecimal amount) {
     }
 
+    /** 回传单据类型（系统设置 push.doc-type 的取值，也是 push_doc 列的值）。 */
+    static final String STOCK_IN = "stockin";
+    static final String GOODS_RECEIPT = "goods-receipt";
+
     private final PurchaseOrderMapper orders;
     private final WeighRecordMapper records;
     private final PricingService pricing;
@@ -102,6 +106,7 @@ public class OrderFlowService {
             o.ruleLossJin = r.lossJin();
             o.price = r.unitPrice();
             o.amount = r.amount();
+            o.pushDoc = GOODS_RECEIPT.equals(options.get("push.doc-type")) ? GOODS_RECEIPT : STOCK_IN;
             o.pushPayload = payload(o, nets);
             o.pushError = null;
             o.status = OrderStatus.APPROVED;
@@ -116,7 +121,7 @@ public class OrderFlowService {
         });
     }
 
-    /** 报文只在这里组装一次；开票类型、税率、备注选项、档案编码都以审核这一刻为准。 */
+    /** 报文只在这里组装一次；单据类型、开票类型、税率、备注选项、档案编码都以审核这一刻为准。 */
     private String payload(PurchaseOrder o, List<BigDecimal> nets) {
         String comments = switch (options.get("push.remark")) {
             case "off" -> null;
@@ -125,10 +130,11 @@ public class OrderFlowService {
         };
         var product = archive.product(o.productId);
         String warehouseCode = archive.warehouse(o.warehouseId).hsCode;
-        return StockInPayload.build(json, new StockInPayload.Input(o.bizDate, o.code, options.get("invoice.type"),
+        var in = new StockInPayload.Input(o.bizDate, o.code, options.get("invoice.type"),
                 archive.vendor(o.vendorId).hsCode, warehouseCode, comments, product.hsCode, o.boxCount,
                 product.unitName == null ? "箱" : product.unitName, o.price,
-                new BigDecimal(options.get("invoice.tax-rate")), o.amount));
+                new BigDecimal(options.get("invoice.tax-rate")), o.amount);
+        return GOODS_RECEIPT.equals(o.pushDoc) ? StockInPayload.buildGoodsReceipt(json, in) : StockInPayload.build(json, in);
     }
 
     private static String missing(Result r) {
@@ -159,9 +165,11 @@ public class OrderFlowService {
     }
 
     private void pushNow(PurchaseOrder o) {
-        log.info("回传好生意 单据 {} 报文：{}", o.code, o.pushPayload);
+        boolean receipt = GOODS_RECEIPT.equals(o.pushDoc);
+        log.info("回传好生意{} 单据 {} 报文：{}", receipt ? "进货单" : "采购入库单", o.code, o.pushPayload);
         try {
-            o.hsId = chanjet.addPurchaseStockIn(o.pushPayload);
+            // 改版前审核的单没有 pushDoc，报文本来就是采购入库单
+            o.hsId = receipt ? chanjet.addGoodsReceipt(o.pushPayload) : chanjet.addPurchaseStockIn(o.pushPayload);
             o.pushError = null;
             o.status = OrderStatus.PUSHED;
             log.info("回传好生意 单据 {} 成功，好生意单据 ID：{}", o.code, o.hsId);
@@ -193,6 +201,7 @@ public class OrderFlowService {
             o.hsId = null;
             o.pushError = null;
             o.pushPayload = null;
+            o.pushDoc = null;
             o.roundMode = null;
             o.boxCount = null;
             o.totalNetJin = null;
@@ -277,6 +286,7 @@ public class OrderFlowService {
                 .set("hs_id", o.hsId)
                 .set("push_error", o.pushError)
                 .set("push_payload", o.pushPayload)
+                .set("push_doc", o.pushDoc)
                 .set("round_mode", o.roundMode)
                 .set("box_count", o.boxCount)
                 .set("total_net_jin", o.totalNetJin)

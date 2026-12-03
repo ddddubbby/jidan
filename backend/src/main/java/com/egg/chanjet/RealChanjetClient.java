@@ -38,6 +38,9 @@ import org.slf4j.LoggerFactory;
  * <li>新增采购入库单：{@code POST /accounting/openapi/cc/purchasestockin/add/{bookid}}，
  * 文档 /docs/file/apiFile/zplus/zjkcgl/30644?id=32738。报文由 {@link StockInPayload} 组装；
  * 成功判定照 v7 7.1：{@code success} 为真且 {@code code == "openapi.e0000"}，{@code data.id} 为单据 ID。</li>
+ * <li>新增进货单（系统设置 {@code push.doc-type = goods-receipt} 时）：{@code POST /accounting/openapi/cc/goodsreceipt/add/{bookid}}，
+ * 文档 /docs/file/apiFile/zplus/zjcggl/jhd?id=31855。报文由 {@link StockInPayload#buildGoodsReceipt} 组装；
+ * 文档的响应与采购入库单同形（{@code success}、{@code code}、{@code data.id}），成功与失败判定照搬上一条。</li>
  * <li>商品：{@code POST /accounting/openapi/cc/product/list/{bookid}}（“查询商品列表”）。请求 {@code pageNo}、{@code pageSize}
  * （文档写明最大 20）；响应 {@code data.rows[]}、{@code data.totalPage}；编码 {@code code}、名称 {@code name}、
  * 单位 {@code baseUomId.uomName}（主计量单位）。</li>
@@ -98,6 +101,7 @@ public class RealChanjetClient implements ChanjetClient {
 
     /** 好生意接口的地址，依据见类注释。档案与入库单后面接账套 ID。 */
     static final String PATH_ADD_STOCK_IN = "/accounting/openapi/cc/purchasestockin/add/";
+    static final String PATH_ADD_GOODS_RECEIPT = "/accounting/openapi/cc/goodsreceipt/add/";
     static final String PATH_PRODUCTS = "/accounting/openapi/cc/product/list/";
     static final String PATH_PARTIES = "/accounting/openapi/cc/party/custvendor/query/";
     static final String PATH_WAREHOUSES = "/accounting/openapi/cc/warehouse/list/";
@@ -296,7 +300,17 @@ public class RealChanjetClient implements ChanjetClient {
 
     @Override
     public String addPurchaseStockIn(String payload) {
-        Reply r = call("回传采购入库单", PATH_ADD_STOCK_IN + cfg.bookId(), payload, true);
+        return addVoucher("回传采购入库单", PATH_ADD_STOCK_IN, payload);
+    }
+
+    @Override
+    public String addGoodsReceipt(String payload) {
+        return addVoucher("回传进货单", PATH_ADD_GOODS_RECEIPT, payload);
+    }
+
+    /** 两种单据的新增接口答复同形，判定照 v7 7.1。 */
+    private String addVoucher(String what, String path, String payload) {
+        Reply r = call(what, path + cfg.bookId(), payload, true);
         if (r.status() / 100 == 5) {
             throw new ChanjetException.NoReply("好生意返回了服务器错误（HTTP " + r.status() + "），单据可能已经生成：" + reason(r));
         }

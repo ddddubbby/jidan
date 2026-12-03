@@ -38,6 +38,8 @@ const approveOpen = ref(false)
 const voidOpen = ref(false)
 const markOpen = ref(false)
 const hsId = ref('')
+// 回传成好生意的哪种单据：审核时按系统设置定下（改版前审核的单按采购入库单）
+const docName = computed(() => (d.value?.pushDoc === 'goods-receipt' ? '进货单' : d.value?.pushDoc ? '采购入库单' : ''))
 const nextBtn = ref<HTMLButtonElement>()
 
 const status = computed(() => d.value?.status)
@@ -217,10 +219,10 @@ const goNext = () => router.push('/orders/' + next.value!.id)
           <b>回传失败</b><span class="errfull" tabindex="0">{{ d.pushError }}</span>
         </div>
         <div v-else-if="status === 'APPROVED'" class="result wait">
-          <b>已审核，等待回传</b>{{ d.approver?.name }} 审核 · 已锁定
+          <b>已审核，等待回传{{ docName }}</b>{{ d.approver?.name }} 审核 · 已锁定
         </div>
         <div v-else-if="status === 'PUSHED'" class="result ok">
-          <b>已回传好生意</b><span class="num">单据 {{ d.hsId || '—' }}</span><br />{{ d.approver?.name }} 审核 · 已锁定
+          <b>已回传好生意{{ docName }}</b><span class="num">单据 {{ d.hsId || '—' }}</span><br />{{ d.approver?.name }} 审核 · 已锁定
         </div>
         <div v-else-if="status === 'VOID'" class="result wait"><b>已作废</b>不能修改，批次号不再复用</div>
 

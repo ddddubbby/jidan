@@ -30,13 +30,14 @@ value class Jin(val cents: Int) : Comparable<Jin> {
         }
     }
 
-    /** 称重框固定 1 位小数，宽度不跳（原型的 `kg1`）；第 2 位小数四舍五入。 */
-    fun format1(): String {
+    /**
+     * 电子秤读数固定 2 位小数，宽度不跳（称重框、设备行、称空箱那一行）。原型的 `kg1` 是 1 位，
+     * 业务方要求秤读数默认显示两位小数（附录 E 2026-12-03 行）；内部精度本来就是 0.01 斤，不再四舍五入。
+     */
+    fun format2(): String {
         val abs = Math.abs(cents)
-        val tenths = (abs + 5) / 10
-        // 负数四舍五入到 0.0 时不带负号
-        val sign = if (cents < 0 && tenths != 0) "-" else ""
-        return "$sign${tenths / 10}.${tenths % 10}"
+        val sign = if (cents < 0) "-" else ""
+        return "$sign${abs / 100}.${(abs % 100).toString().padStart(2, '0')}"
     }
 
     override fun toString() = format()

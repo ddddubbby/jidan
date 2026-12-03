@@ -137,7 +137,7 @@ class WeighFragment : Fragment() {
         b.scaleCardManual.setOnClickListener {
             BoxSheet.newAdd().show(parentFragmentManager, BoxSheet.TAG)
         }
-        // 称重大数字的字号跟着称重框宽度走（原型 .weight：min(96px, 28cqi)），不会因位数多而顶出框
+        // 称重大数字的字号跟着称重框宽度走（原型 .weight：min(96px, 28cqi)；读数改为两位小数后多一位，比例降到 24%），不会因位数多而顶出框
         b.scalePanel.addOnLayoutChangeListener { v, left, _, right, _, _, _, _, _ ->
             val inner = (right - left) - v.paddingLeft - v.paddingRight
             if (inner <= 0) return@addOnLayoutChangeListener
@@ -281,7 +281,7 @@ class WeighFragment : Fragment() {
         vm.takeSpeech(state)?.let { text ->
             if (state.voice) (voice ?: Voice(ctx).also { voice = it }).say(text)
         }
-        b.weight.text = NumText.weight(ctx, state.displayNet?.format1() ?: "0.0", "斤")
+        b.weight.text = NumText.weight(ctx, state.displayNet?.format2() ?: "0.00", "斤")
         b.weight.setTextColor(
             ContextCompat.getColor(ctx, if (state.phase.numberTone() == NumberTone.PALE) R.color.idle else R.color.ink),
         )
@@ -566,7 +566,7 @@ class WeighFragment : Fragment() {
 
     private companion object {
         const val WEIGHT_MAX_SP = 96f
-        const val WEIGHT_WIDTH_RATIO = 0.28f
+        const val WEIGHT_WIDTH_RATIO = 0.24f
         const val RECENT_SLOTS = 4
     }
 }

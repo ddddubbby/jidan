@@ -27,10 +27,10 @@ object EmptyBoxTare {
     /** 按下后每箱皮重取当时台面读数。 */
     fun tareOf(platform: Jin): Tare = Tare(platform, NAME)
 
-    /** 「称空箱」按钮下面的一行：能按时写按哪个读数去皮，不能按时写秤上现在是多少（没连上或没读数写 `--.-`）。 */
+    /** 「称空箱」按钮下面的一行：能按时写按哪个读数去皮，不能按时写秤上现在是多少（没连上或没读数写 `--.--`）。 */
     fun reading(s: EmptyBoxState): String {
-        val shown = if (s.connected) s.platform?.format1() else null
-        return if (s.available) "按 $shown 斤去皮" else "秤上 ${shown ?: "--.-"} 斤"
+        val shown = if (s.connected) s.platform?.format2() else null
+        return if (s.available) "按 $shown 斤去皮" else "秤上 ${shown ?: "--.--"} 斤"
     }
 }
 

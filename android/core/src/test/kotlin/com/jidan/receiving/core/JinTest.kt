@@ -17,14 +17,14 @@ class JinTest {
     }
 
     @Test
-    fun format1HasFixedOneDecimal() {
-        assertEquals("46.0", Jin(4600).format1())
-        assertEquals("45.6", Jin(4560).format1())
-        assertEquals("15.3", Jin(1533).format1())
-        assertEquals("15.4", Jin(1535).format1())
-        assertEquals("0.0", Jin(0).format1())
-        assertEquals("0.0", Jin(-4).format1())
-        assertEquals("-0.5", Jin(-50).format1())
+    fun format2HasFixedTwoDecimals() {
+        assertEquals("46.00", Jin(4600).format2())
+        assertEquals("45.60", Jin(4560).format2())
+        assertEquals("15.33", Jin(1533).format2())
+        assertEquals("100.05", Jin(10005).format2())
+        assertEquals("0.00", Jin(0).format2())
+        assertEquals("-0.04", Jin(-4).format2())
+        assertEquals("-0.50", Jin(-50).format2())
     }
 
     @Test

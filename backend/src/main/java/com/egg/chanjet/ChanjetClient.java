@@ -39,6 +39,11 @@ public interface ChanjetClient {
      */
     String addPurchaseStockIn(String payload);
 
+    /**
+     * 新增进货单（系统设置 push.doc-type = goods-receipt），返回好生意单据 ID。约定与 {@link #addPurchaseStockIn} 相同。
+     */
+    String addGoodsReceipt(String payload);
+
     /** 当前对接的账套名，给 Web 显示用。 */
     String bookName();
 }
