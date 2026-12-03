@@ -216,7 +216,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
         <div v-if="manualCount" class="row"><span class="muted">手录</span><span class="v"><span class="tag">{{ manualCount }} 箱</span></span></div>
 
         <div v-if="status === 'APPROVED' && d.pushError" class="result err">
-          <b>回传失败</b><span class="errfull" tabindex="0">{{ d.pushError }}</span>
+          <b>回传{{ docName }}失败</b><span class="errfull" tabindex="0">{{ d.pushError }}</span>
         </div>
         <div v-else-if="status === 'APPROVED'" class="result wait">
           <b>已审核，等待回传{{ docName }}</b>{{ d.approver?.name }} 审核 · 已锁定

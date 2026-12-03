@@ -17,7 +17,7 @@ class GoodsReceiptPayloadTest {
     ObjectMapper json = new ObjectMapper();
     StockInPayload.Input in = new StockInPayload.Input(LocalDate.of(2026, 12, 3), "CGRK-20261203-001", "GENERAL",
             "GYS0001", "CK01", "共 2 箱", "SP0001", 2, "箱", new BigDecimal("160"), new BigDecimal("13"),
-            new BigDecimal("320"));
+            new BigDecimal("320"), "SG20261203-1");
 
     @Test
     void headAndGoodsItemsFollowTheDoc() throws Exception {
@@ -40,6 +40,23 @@ class GoodsReceiptPayloadTest {
         assertThat(line.get("price").decimalValue()).isEqualByComparingTo("160");
         assertThat(line.get("taxPct").decimalValue()).isEqualByComparingTo("13");
         assertThat(line.get("amount").decimalValue()).isEqualByComparingTo("320");
+        assertThat(line.get("inventoryLotNo").asText()).isEqualTo("SG20261203-1");
+    }
+
+    @Test
+    void stockInCarriesLotNoToo() throws Exception {
+        JsonNode line = json.readTree(StockInPayload.build(json, in)).get("detailList").get(0);
+        assertThat(line.get("inventoryLotNo").asText()).isEqualTo("SG20261203-1");
+    }
+
+    @Test
+    void lotNoOmittedWhenOff() throws Exception {
+        StockInPayload.Input off = new StockInPayload.Input(in.bizDate(), in.code(), in.noteType(), in.vendorCode(),
+                in.warehouseCode(), in.comments(), in.productCode(), in.boxCount(), in.unitName(), in.price(),
+                in.taxPct(), in.amount(), null);
+        assertThat(json.readTree(StockInPayload.build(json, off)).get("detailList").get(0).has("inventoryLotNo")).isFalse();
+        assertThat(json.readTree(StockInPayload.buildGoodsReceipt(json, off)).get("goodsItems").get(0).has("inventoryLotNo"))
+                .isFalse();
     }
 
     @Test

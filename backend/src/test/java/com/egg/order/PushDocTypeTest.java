@@ -52,6 +52,7 @@ class PushDocTypeTest {
         order = new PurchaseOrder();
         order.id = 7L;
         order.code = "CGRK-20261203-001";
+        order.batchNo = "SG20261203-1";
         order.status = OrderStatus.PENDING;
         order.bizDate = LocalDate.of(2026, 12, 3);
         order.ruleId = 1L;
@@ -81,7 +82,7 @@ class PushDocTypeTest {
         when(archive.warehouse(1L)).thenReturn(w);
 
         for (String k : List.of("push.remark", "push.remark-max-length", "invoice.type", "invoice.tax-rate",
-                "push.on-approve", "push.doc-type")) {
+                "push.on-approve", "push.doc-type", "push.lot-no")) {
             when(options.get(k)).thenReturn(Options.find(k).defaultValue());
         }
     }
@@ -113,6 +114,7 @@ class PushDocTypeTest {
         assertThat(line.get("isFreeGift").asInt()).isZero();
         assertThat(line.get("amount").decimalValue()).isEqualByComparingTo("160");
         assertThat(line.get("productCode").asText()).isEqualTo("SP0001");
+        assertThat(line.get("inventoryLotNo").asText()).isEqualTo("SG20261203-1");
     }
 
     @Test
