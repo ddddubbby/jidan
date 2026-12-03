@@ -17,7 +17,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * 与“重传的报文与第一次完全相同”。
  * <p>
  * 报文按开放平台文档“采购入库单新增”的必填项检查（{@link #missingFields(String)}）：缺了就像真实接口一样明确拒绝，
- * 开票类型不是文档列出的四个枚举值也拒绝。这样报文组装改坏了，在模拟环境里就能发现。
+ * 开票类型不是文档列出的四个枚举值也拒绝。进货单（{@link #addGoodsReceipt}）同样按“进货单新增”文档的必填项检查。这样报文组装改坏了，在模拟环境里就能发现。
  *
  * 未经实物验证：没有接触过真实的好生意账套。
  */
@@ -43,6 +43,11 @@ public class FakeChanjetClient implements ChanjetClient {
             "warehouseCode");
     static final List<String> REQUIRED_LINE = List.of("productCode", "warehouseCode", "taxPct", "transQty", "transUomName",
             "price");
+    /** 文档“进货单新增”的必填项：明细在 goodsItems 里，多一个 isFreeGift，amount 必填，表头仓库选填。 */
+    static final List<String> REQUIRED_HEAD_GR = List.of("bizDate", "code", "redBlueFlagEnum", "noteTypeEnum",
+            "custVendorCode");
+    static final List<String> REQUIRED_LINE_GR = List.of("productCode", "warehouseCode", "isFreeGift", "transQty",
+            "transUomName", "price", "amount");
     static final List<String> NOTE_TYPES = List.of("NO_INVOICE", "NORMORL_INVOICE", "SPECIAL_INVOICE", "RECEIPT");
 
     @Override
@@ -87,6 +92,16 @@ public class FakeChanjetClient implements ChanjetClient {
 
     @Override
     public String addPurchaseStockIn(String payload) {
+        return add(payload, "采购入库单", REQUIRED_HEAD, "detailList", REQUIRED_LINE, "FAKE-");
+    }
+
+    @Override
+    public String addGoodsReceipt(String payload) {
+        return add(payload, "进货单", REQUIRED_HEAD_GR, "goodsItems", REQUIRED_LINE_GR, "FAKE-JHD-");
+    }
+
+    private String add(String payload, String docName, List<String> head, String linesKey, List<String> line,
+            String idPrefix) {
         synchronized (sent) {
             sent.add(payload);
             if (sent.size() > KEEP_SENT) {
@@ -100,15 +115,20 @@ public class FakeChanjetClient implements ChanjetClient {
         if (failure == Failure.NO_REPLY) {
             throw new ChanjetException.NoReply("模拟好生意：没有答复（演示用的失败开关）");
         }
-        List<String> bad = missingFields(payload);
+        List<String> bad = missingFields(payload, head, linesKey, line);
         if (!bad.isEmpty()) {
-            throw new ChanjetException.Rejected("模拟好生意：报文不符合“采购入库单新增”文档，" + String.join("、", bad));
+            throw new ChanjetException.Rejected("模拟好生意：报文不符合“" + docName + "新增”文档，" + String.join("、", bad));
         }
-        return "FAKE-" + nextId.getAndIncrement();
+        return idPrefix + nextId.getAndIncrement();
+    }
+
+    /** 对照“采购入库单新增”文档必填项，返回不合格的地方；空表示合格。 */
+    List<String> missingFields(String payload) {
+        return missingFields(payload, REQUIRED_HEAD, "detailList", REQUIRED_LINE);
     }
 
     /** 对照文档必填项，返回不合格的地方；空表示合格。 */
-    List<String> missingFields(String payload) {
+    List<String> missingFields(String payload, List<String> head, String linesKey, List<String> line) {
         JsonNode root;
         try {
             root = json.readTree(payload);
@@ -119,19 +139,19 @@ public class FakeChanjetClient implements ChanjetClient {
             return List.of("不是 JSON 对象");
         }
         List<String> bad = new ArrayList<>();
-        REQUIRED_HEAD.stream().filter(k -> blank(root.get(k))).forEach(k -> bad.add("缺少 " + k));
+        head.stream().filter(k -> blank(root.get(k))).forEach(k -> bad.add("缺少 " + k));
         if (!blank(root.get("noteTypeEnum")) && !NOTE_TYPES.contains(root.get("noteTypeEnum").asText())) {
             bad.add("noteTypeEnum 取值 " + root.get("noteTypeEnum").asText() + " 不在文档列出的范围内");
         }
-        JsonNode lines = root.get("detailList");
+        JsonNode lines = root.get(linesKey);
         if (lines == null || !lines.isArray() || lines.isEmpty()) {
-            bad.add("缺少 detailList");
+            bad.add("缺少 " + linesKey);
         } else {
             for (int i = 0; i < lines.size(); i++) {
-                JsonNode line = lines.get(i);
-                for (String k : REQUIRED_LINE) {
-                    if (blank(line.get(k))) {
-                        bad.add("缺少 detailList[" + i + "]." + k);
+                JsonNode one = lines.get(i);
+                for (String k : line) {
+                    if (blank(one.get(k))) {
+                        bad.add("缺少 " + linesKey + "[" + i + "]." + k);
                     }
                 }
             }

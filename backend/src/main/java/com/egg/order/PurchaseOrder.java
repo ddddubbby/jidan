@@ -31,6 +31,8 @@ public class PurchaseOrder {
     public String hsId;
     public String pushError;
     public String pushPayload;
+    /** 回传单据类型，审核时按系统设置 push.doc-type 记下：stockin 采购入库单 / goods-receipt 进货单；空按采购入库单 */
+    public String pushDoc;
     // 提交时的金额：APP 提交那一刻算出来的，供审核页对比
     public BigDecimal submittedPrice;
     public BigDecimal submittedAmount;

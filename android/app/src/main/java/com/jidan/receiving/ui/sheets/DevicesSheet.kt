@@ -81,7 +81,7 @@ class DevicesSheet : JidanSheet() {
             pairedId = c.scale.pairedId.value,
             modelKey = scaleModel,
             batteryLow = c.scale.batteryLow.value,
-            reading = reading?.raw?.format1(),
+            reading = reading?.raw?.format2(),
             onAction = { handle(it, scale = true) },
             searchedEmpty = scaleSearchedEmpty,
         )

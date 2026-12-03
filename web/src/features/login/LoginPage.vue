@@ -5,7 +5,8 @@ import { login } from '../../api/auth'
 import { errorText } from '../../api/http'
 import { useSession } from '../../stores/session'
 
-// 登录按钮始终写“登录”【变更 C-2】；还没填完时点它，直达还缺的那一格
+// 登录按钮始终写“登录”【变更 C-2】；还没填完时点它，直达还缺的那一格，并在框下提示还缺什么。
+// 账号只校验不为空（去掉 11 位数字的格式校验），账号对不对由后端判断
 const route = useRoute()
 const router = useRouter()
 const session = useSession()
@@ -15,21 +16,23 @@ const password = ref('')
 const error = ref(session.notice)
 session.notice = ''
 const busy = ref(false)
+// 哪一格标红：空着没填的那一格；登录被拒时两格都标
+const bad = ref<'' | 'phone' | 'pw' | 'both'>(error.value ? 'both' : '')
 const phoneEl = ref<HTMLInputElement>()
 const pwEl = ref<HTMLInputElement>()
 
-const step = computed(() => (busy.value ? 'busy' : phone.value.length < 11 ? 'phone' : !password.value ? 'pw' : 'go'))
+const step = computed(() => (busy.value ? 'busy' : !phone.value.trim() ? 'phone' : !password.value ? 'pw' : 'go'))
 
-function onPhone() {
-  phone.value = phone.value.replace(/\D/g, '').slice(0, 11)
+function clearError() {
   error.value = ''
+  bad.value = ''
 }
 
 async function submit() {
   busy.value = true
-  error.value = ''
+  clearError()
   try {
-    session.set(await login(phone.value, password.value))
+    session.set(await login(phone.value.trim(), password.value))
     // 没拿到 token 时跳转会被路由守卫原样退回登录页，看起来就是“点了没反应”
     if (!session.loggedIn) throw new Error('服务器没返回 token，把这次登录接口的响应发给开发方')
     // 只回到本站的页面，不接受 //、http:// 这类跳去别处的写法
@@ -37,6 +40,7 @@ async function submit() {
     await router.replace(to.startsWith('/') && !to.startsWith('//') ? to : '/')
   } catch (e) {
     error.value = errorText(e)
+    bad.value = 'both'
     password.value = ''
     pwEl.value?.focus()
   } finally {
@@ -45,9 +49,15 @@ async function submit() {
 }
 
 function next() {
-  if (step.value === 'phone') phoneEl.value?.focus()
-  else if (step.value === 'pw') pwEl.value?.focus()
-  else if (step.value === 'go') submit()
+  if (step.value === 'phone') {
+    error.value = '填写手机号'
+    bad.value = 'phone'
+    phoneEl.value?.focus()
+  } else if (step.value === 'pw') {
+    error.value = '填写密码'
+    bad.value = 'pw'
+    pwEl.value?.focus()
+  } else if (step.value === 'go') submit()
 }
 </script>
 
@@ -58,11 +68,11 @@ function next() {
       <div class="formgrid">
         <label class="field">
           <span>手机号</span>
-          <input ref="phoneEl" v-model="phone" class="in num" :class="{ bad: error }" inputmode="numeric" autocomplete="username" autofocus @input="onPhone" />
+          <input ref="phoneEl" v-model="phone" class="in num" :class="{ bad: bad === 'phone' || bad === 'both' }" autocomplete="username" autofocus @input="clearError" />
         </label>
         <label class="field">
           <span>密码</span>
-          <input ref="pwEl" v-model="password" class="in" :class="{ bad: error }" type="password" autocomplete="current-password" @input="error = ''" />
+          <input ref="pwEl" v-model="password" class="in" :class="{ bad: bad === 'pw' || bad === 'both' }" type="password" autocomplete="current-password" @input="clearError" />
         </label>
         <p class="inline-err" role="alert">{{ error }}</p>
         <button v-if="step === 'busy'" type="button" class="btn primary lg" disabled><span class="spin"></span> 登录中</button>

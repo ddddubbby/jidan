@@ -797,6 +797,7 @@ export interface components {
             spec?: components["schemas"]["SpecRef"];
             hsId?: string;
             pushError?: string;
+            pushDoc?: string;
             submittedPrice?: number;
             submittedAmount?: number;
             submittedDiffers?: boolean;

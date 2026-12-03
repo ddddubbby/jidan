@@ -263,7 +263,7 @@
                     android:layout_marginBottom="4dp"
                     android:gravity="end"
                     android:maxLines="1"
-                    android:text="0.0" />
+                    android:text="0.00" />
 
                 <LinearLayout
                     android:id="@+id/askRow"

@@ -143,6 +143,12 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
 
     <section v-if="def('invoice.type')" class="setcard">
       <h3>回传好生意</h3>
+      <div v-if="def('push.doc-type')" class="setrow" style="margin-bottom: 12px">
+        <span class="muted" style="margin-right: 12px">单据类型</span>
+        <div class="seg" role="group" aria-label="回传单据类型">
+          <button v-for="c in def('push.doc-type')!.choices" :key="c.value" type="button" :aria-pressed="draft['push.doc-type'] === c.value" @click="draft['push.doc-type'] = c.value ?? ''">{{ c.label }}</button>
+        </div>
+      </div>
       <div class="setrow">
         <div class="seg" role="group" aria-label="开票类型">
           <button v-for="c in def('invoice.type')!.choices" :key="c.value" type="button" :aria-pressed="draft['invoice.type'] === c.value" @click="draft['invoice.type'] = c.value ?? ''">{{ c.label }}</button>
@@ -151,6 +157,7 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
         <input id="set-invoice.tax-rate" v-model="draft['invoice.tax-rate']" class="in numin" inputmode="decimal" style="width: 72px; height: 38px" aria-label="税率（%）" />
         <span class="muted">%</span>
       </div>
+      <p v-if="def('push.doc-type')" class="muted" style="margin: 8px 0 0; font-size: 13px">{{ def('push.doc-type')!.hint }}</p>
     </section>
 
     <section v-if="def('label.width-mm')" class="setcard">

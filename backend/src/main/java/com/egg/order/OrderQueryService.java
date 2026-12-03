@@ -70,12 +70,13 @@ public class OrderQueryService {
 
     /**
      * @param pricing 计价结果。frozen 为假时是实时算的；为真时是审核那一刻冻结的值
+     * @param pushDoc  回传单据类型：stockin 采购入库单 / goods-receipt 进货单；待审核单为 null（审核时才定）
      * @param submittedDiffers 与 APP 提交时的单价或金额不同（提交时没算出价的不算不同）
      */
     public record OrderDetail(long id, String code, String batchNo, LocalDate bizDate, LocalDateTime createdAt,
             OrderStatus status, OrderSource source, Ref operator, Ref approver, LocalDateTime approvedAt,
             VendorRef vendor, Ref warehouse, Ref product, SpecRef spec, String hsId, String pushError,
-            BigDecimal submittedPrice, BigDecimal submittedAmount, boolean submittedDiffers, boolean frozen,
+            String pushDoc, BigDecimal submittedPrice, BigDecimal submittedAmount, boolean submittedDiffers, boolean frozen,
             int manualCount, Result pricing) {
     }
 
@@ -208,7 +209,8 @@ public class OrderQueryService {
                 new VendorRef(f.id(), f.name(), f.hsCode(), f.phones()),
                 new Ref(o.warehouseId, archive.warehouseNames(List.of(o.warehouseId)).get(o.warehouseId)),
                 new Ref(o.productId, archive.productNames(List.of(o.productId)).get(o.productId)),
-                new SpecRef(s.id, s.name, s.stdNetJin), o.hsId, o.pushError, o.submittedPrice, o.submittedAmount,
+                new SpecRef(s.id, s.name, s.stdNetJin), o.hsId, o.pushError,
+                o.pushDoc == null && o.pushPayload != null ? "stockin" : o.pushDoc, o.submittedPrice, o.submittedAmount,
                 differs(o, r), isFrozen(o), manualCount(recs), r);
     }
 
