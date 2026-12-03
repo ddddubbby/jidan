@@ -154,6 +154,9 @@ public final class Options {
         number("print.offset-y-mm", Group.ADAPTER, Type.DECIMAL, "垂直偏移（mm）", "标签内容整体偏位", "-20", "20", "0");
         enumOf("push.remark", Group.ADAPTER, "回传备注", "好生意不接受长备注或备注字段", "full",
                 c("full", "逐箱 + 归类"), c("summary", "只带共几箱与归类"), c("off", "不带备注"));
+        // 实测：好生意里开了批次管理的商品不带批号会被拒绝“批号不能为空”
+        enumOf("push.lot-no", Group.ADAPTER, "回传批号", "好生意拒绝带批号的单据（商品没开批次管理且不接受批号）时改成不带", "batch",
+                c("batch", "带本单批次号"), c("off", "不带"));
         number("push.remark-max-length", Group.ADAPTER, Type.INT, "备注长度上限",
                 "实测出备注长度上限（T-02）后填入，0 为不限；超过时自动降为只带汇总", "0", "100000", "0");
 

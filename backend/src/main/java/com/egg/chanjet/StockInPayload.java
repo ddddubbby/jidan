@@ -28,6 +28,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * {@code isFreeGift}、{@code transQty}、{@code transUomName}、{@code price}、{@code amount}。表头仓库、税率、备注选填，照采购入库单一样带上。
  * {@code isFreeGift} 文档表格写 string，示例写数字 0，这里照示例发 0（不是赠品）。
  * <p>
+ * 批号：两份文档的明细都有选填的 {@code inventoryLotNo}（“批号”）。好生意里开了批次管理的商品不带批号会被拒绝
+ * （实测答复“批号不能为空（openApi.e9000）”），所以默认带上本单的批次号（v7 5.5，如 SG20261202-1），由选项 push.lot-no 控制。
+ * <p>
  * 未经实物验证：没有对着真实账套发过。联调时对不上只改这个文件（开发规格 11.5）。
  */
 public final class StockInPayload {
@@ -38,10 +41,11 @@ public final class StockInPayload {
      * @param comments 备注；{@code null} 表示不带备注（选项 push.remark = off），报文里不出现这个字段
      * @param price    收购价格（元/箱）
      * @param amount   采购金额
+     * @param lotNo    批号（明细 inventoryLotNo），取本单批次号；{@code null} 表示不带（选项 push.lot-no = off）
      */
     public record Input(LocalDate bizDate, String code, String noteType, String vendorCode, String warehouseCode,
             String comments, String productCode, int boxCount, String unitName, BigDecimal price, BigDecimal taxPct,
-            BigDecimal amount) {
+            BigDecimal amount, String lotNo) {
     }
 
     private StockInPayload() {
@@ -79,6 +83,9 @@ public final class StockInPayload {
         line.put("price", in.price());
         line.put("taxPct", in.taxPct());
         line.put("amount", in.amount());
+        if (in.lotNo() != null) {
+            line.put("inventoryLotNo", in.lotNo());
+        }
         List<Object> detail = new ArrayList<>();
         detail.add(line);
         head.put("detailList", detail);
@@ -110,6 +117,9 @@ public final class StockInPayload {
         line.put("price", in.price());
         line.put("taxPct", in.taxPct());
         line.put("amount", in.amount());
+        if (in.lotNo() != null) {
+            line.put("inventoryLotNo", in.lotNo());
+        }
         List<Object> items = new ArrayList<>();
         items.add(line);
         head.put("goodsItems", items);

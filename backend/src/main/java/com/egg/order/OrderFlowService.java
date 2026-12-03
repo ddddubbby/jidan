@@ -133,7 +133,8 @@ public class OrderFlowService {
         var in = new StockInPayload.Input(o.bizDate, o.code, options.get("invoice.type"),
                 archive.vendor(o.vendorId).hsCode, warehouseCode, comments, product.hsCode, o.boxCount,
                 product.unitName == null ? "箱" : product.unitName, o.price,
-                new BigDecimal(options.get("invoice.tax-rate")), o.amount);
+                new BigDecimal(options.get("invoice.tax-rate")), o.amount,
+                "off".equals(options.get("push.lot-no")) ? null : o.batchNo);
         return GOODS_RECEIPT.equals(o.pushDoc) ? StockInPayload.buildGoodsReceipt(json, in) : StockInPayload.build(json, in);
     }
 
