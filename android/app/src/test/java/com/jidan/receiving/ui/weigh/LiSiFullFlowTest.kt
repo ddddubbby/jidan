@@ -541,7 +541,7 @@ class LiSiFullFlowTest {
         deps.scale.placeEmptyBox(250)
         settle()
         assertTrue(vm.ui.value.emptyBox.available)
-        assertEquals("按 2.5 斤去皮", EmptyBoxTare.reading(vm.ui.value.emptyBox))
+        assertEquals("按 2.50 斤去皮", EmptyBoxTare.reading(vm.ui.value.emptyBox))
         vm.weighEmptyBox()
         settle(500)
         assertEquals(Jin.of(2.5), vm.ui.value.tare?.unit)
