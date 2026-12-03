@@ -12,13 +12,14 @@ spring:
   # 再按版本号从小到大手工执行 db/migration 下的全部 V*.sql，已执行过的跳过（脚本已按 5.5 语法写）。
   flyway:
     enabled: ${EGG_FLYWAY_ENABLED:true}
+    repair-on-migrate: true
 
 server:
   port: ${EGG_PORT:8001}
-  ssl:
-    key-store-type: PKCS12
-    key-store: classpath:egg.lansdata.site.pfx
-    key-store-password: 7h3wrz7c0q
+#  ssl:
+#    key-store-type: PKCS12
+#    key-store: classpath:egg.lansdata.site.pfx
+#    key-store-password: 7h3wrz7c0q
 
 mybatis-plus:
   global-config:
