@@ -56,12 +56,12 @@ jobs:
           cp app/build/outputs/apk/sim/debug/app-sim-debug.apk ../dist/shoudan-sim-$vname.apk
           if [ -n "$LANSTAR_COMPANY_KEY" ]; then key="实机版已带蓝石 companyKey。"; else key="实机版没有带蓝石 companyKey。"; fi
           cat > ../dist/notes.md <<NOTES
-          0.2.2 试用反馈版：磅秤员在 APP 建单页改今日基准价，在规则弹层改包装箱、系数与今日行情价；皮重只来自所选规则的包装箱，开单、秤重连时按规则此刻的皮重下发，规则缺包装箱时称重前挡住；“连接中”不再卡住、断开后自动重连；负零点报警；记箱后语音播报；每箱记称重时间随单上传；汇总页公式写明“规则行情”，系数显示到四位小数；界面去掉多余边框与装饰。**请与同一提交的后端一起用**：在 APP 里改基准价、改规则要 0.2.2 的后端。
+          0.2.3：电子秤读数（称重框、设备弹层、称空箱那一行）固定显示两位小数。其余同 0.2.2。后端同批改动（回传好生意可选进货单、Web 登录账号只校验不为空）与 APK 无关，0.2.2 与 0.2.3 都能连新后端。
 
           - 实机版（给磅秤员用）：\`shoudan-real-$vname.apk\`，包名 \`com.jidan.receiving\`
           - 模拟版（没有秤也能试流程）：\`shoudan-sim-$vname.apk\`，包名 \`com.jidan.receiving.sim\`
 
-          $key versionCode 比 0.2.1 大，已装旧版的手机在服务器发布后会看到“有新版本”。debug 签名：手机上若装的是别处打的包，要先卸载再装。
+          $key versionCode 比 0.2.2 大，已装旧版的手机在服务器发布后会看到“有新版本”。debug 签名：手机上若装的是别处打的包，要先卸载再装。
 
           构建自 \`${GITHUB_REF_NAME}\` @ \`$sha\`。
 
@@ -69,4 +69,4 @@ jobs:
           NOTES
           sed -i 's/^          //' ../dist/notes.md
           gh release create "apk-$vname" ../dist/shoudan-real-$vname.apk ../dist/shoudan-sim-$vname.apk \
-            --target "$GITHUB_SHA" --title "收蛋 APK $vname（试用反馈：APP 改价改规则、皮重跟规则、自动重连）" --notes-file ../dist/notes.md
+            --target "$GITHUB_SHA" --title "收蛋 APK $vname（秤读数两位小数）" --notes-file ../dist/notes.md
