@@ -16,7 +16,6 @@
   --err: #cc2418;           /* 报错文字、报错描边；导航红点（回传失败） */
   --err-bg: #fdecea;
   --warn: #6b4e16;          /* 作业状态文字 */
-  --warn-bg: #f1e9da;
   --amber: #b27a1f;         /* 导航琥珀点（今日基准价没录全，v7 4.5-3）：与暖卡其同色系，只作圆点 */
   --disabled-bg: #e7e5e1;
   --disabled-ink: #9a9a9e;
