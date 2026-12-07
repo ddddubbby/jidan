@@ -190,6 +190,8 @@
     <string name="print_reprint_n">补打 %1$d 张标签</string>
     <string name="print_preview_title">标签预览</string>
     <string name="logout">退出登录</string>
+    <string name="logout_title">退出登录？</string>
+    <string name="logout_cancel">取消</string>
     <string name="devices_title">秤和打印机</string>
     <string name="devices_scale">电子秤</string>
     <string name="devices_printer">打印机</string>

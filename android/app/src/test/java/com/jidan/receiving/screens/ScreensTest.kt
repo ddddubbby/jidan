@@ -138,6 +138,15 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.click("关闭")
             h.waitFor("弹层关了") { h.dialogs().isEmpty() }
         }
+        // 点磅秤员名字：与“放弃这一单？”同一种底部弹层，按钮是应用自己的“取消”
+        h.step("06d-create-logout-sheet") {
+            h.clickId(R.id.account)
+            h.waitFor("退出登录弹层") { h.hasDialogText("退出登录？") && h.hasDialogText("取消") }
+        }
+        h.run("不退出") {
+            h.clickExact("取消")
+            h.waitFor("弹层关了") { h.dialogs().isEmpty() }
+        }
 
         // 称重
         h.run("开始收蛋") {
