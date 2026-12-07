@@ -25,6 +25,7 @@ import com.jidan.receiving.ui.summary.formatNum
 import com.jidan.receiving.ui.weigh.DoneUiState
 import com.jidan.receiving.ui.weigh.ReceivingNav
 import com.jidan.receiving.ui.weigh.ReceivingViewModel
+import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.bindReprint
 import com.jidan.receiving.ui.widgets.fitAmount
 import kotlinx.coroutines.launch
@@ -89,19 +90,21 @@ class DoneFragment : Fragment() {
             b.amountValue.fitAmount(money.length + 1, insetDp = 2 * 20f + 8f)
         }
         val total = state.totalNetJin?.let { Jin.of(it).format() } ?: "—"
-        b.ledgerLine.text = getString(
-            R.string.done_ledger_line,
-            "${state.productName} ${state.specName}".trim(),
-            state.boxCount,
-            total,
+        b.ledgerLine.text = NumText.dashes(
+            requireContext(),
+            getString(
+                R.string.done_ledger_line,
+                "${state.productName} ${state.specName}".trim(),
+                state.boxCount,
+                total,
+            ),
         )
         val avg = state.avgJin?.let { formatNum(it) } ?: "—"
         val unit = state.unitPrice?.let { formatNum(it) }
-        b.sub.text = if (unit != null) {
-            getString(R.string.done_sub, avg, unit)
-        } else {
-            getString(R.string.done_sub_avg_only, avg)
-        }
+        b.sub.text = NumText.dashes(
+            requireContext(),
+            if (unit != null) getString(R.string.done_sub, avg, unit) else getString(R.string.done_sub_avg_only, avg),
+        )
         b.batch.text = getString(R.string.done_batch, state.batchNo)
         val job = state.printJob
         b.printProgress.isVisible = job != null

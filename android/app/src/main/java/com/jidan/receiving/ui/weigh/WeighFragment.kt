@@ -446,7 +446,7 @@ class WeighFragment : Fragment() {
      * 名称不拆开、名称和重量之间用不断行空格；“×”“=”前面可以换行、后面粘住，所以行尾不会剩一个孤立的运算符。
      */
     private fun tareText(ctx: android.content.Context, state: WeighUiState): CharSequence {
-        val t = state.tare ?: return "—"
+        val t = state.tare ?: return NumText.dash(ctx)
         val unitColor = if (state.phase.cardTone() == CardTone.OK) R.color.on_accent else R.color.ink_2
         val nb = TextGlue.NBSP
         val out = SpannableStringBuilder(TextGlue.noBreak(t.name)).append(nb)
@@ -523,7 +523,7 @@ class WeighFragment : Fragment() {
         out.append("  ")
         val start = out.length
         if (empty || avg == null) {
-            out.append("—")
+            out.append(NumText.dash(ctx))
         } else {
             out.append(NumText.row(ctx, avg, "斤"))
         }

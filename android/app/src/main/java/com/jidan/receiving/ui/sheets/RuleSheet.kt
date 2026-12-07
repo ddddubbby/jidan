@@ -124,7 +124,7 @@ class RuleSheet : JidanSheet() {
         if (!state.unbound) {
             bindHead(b.head, getString(R.string.rule_sheet_title))
             b.ruleName.text = state.boundRuleName.orEmpty()
-            b.stdNet.text = state.standardNetJin?.let { TextGlue.withUnit(formatNum(it), "斤/箱") } ?: "—"
+            b.stdNet.text = state.standardNetJin?.let { TextGlue.withUnit(formatNum(it), "斤/箱") } ?: NumText.dash(requireContext())
             b.gone.isVisible = state.ruleGone
             b.editBlock.isVisible = state.rule != null
             if (state.rule != null) renderEdits(b, state)
@@ -192,7 +192,10 @@ class RuleSheet : JidanSheet() {
         val current = state.draft.box?.id ?: state.rule?.tareBoxId
         list.forEach { box -> b.boxList.addView(boxRow(box, box.id == current, b.boxList)) }
 
-        b.coefValue.text = TextGlue.withUnit(state.coef?.stripTrailingZeros()?.toPlainString() ?: "—", "元")
+        b.coefValue.text = NumText.dashes(
+            requireContext(),
+            TextGlue.withUnit(state.coef?.stripTrailingZeros()?.toPlainString() ?: "—", "元"),
+        )
         b.coefMinus.isEnabled = idle && (state.coef?.signum() ?: 0) > 0
         b.coefPlus.isEnabled = idle && state.coefCanRise
         b.lossValue.text = lossLabel(state.loss)

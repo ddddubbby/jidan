@@ -1,6 +1,9 @@
 package com.jidan.receiving.ui.widgets
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.os.Build
 import android.text.SpannableStringBuilder
@@ -10,9 +13,13 @@ import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.MetricAffectingSpan
 import android.text.style.RelativeSizeSpan
+import android.text.style.ReplacementSpan
+import androidx.annotation.ColorInt
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import com.jidan.receiving.R
+import kotlin.math.roundToInt
 
 /**
  * 独占一个位置的“数字 + 单位”：单位缩小、变灰（ink-2；炭黑底上由调用方换成白）、500 字重，与数字之间一条细缝，不用普通空格。
@@ -82,6 +89,49 @@ object NumText {
         out.setSpan(ForegroundColorSpan(ContextCompat.getColor(context, unitColor)), start, end, flags)
         out.setSpan(TypefaceSpanCompat(UNIT_TYPEFACE), start, end, flags)
         return out
+    }
+
+    /** 空值占位“—”：Inter 的长横、次级灰，不像汉字“一”（见 [DashSpan]）。 */
+    fun dash(context: Context): CharSequence = dashes(context, PLACEHOLDER.toString())
+
+    /** 文字里夹着的每个空值“—”（汇总页算式、完成页一行里的空值）都换成 Inter 的长横、次级灰。 */
+    fun dashes(context: Context, text: CharSequence): CharSequence {
+        if (text.indexOf(PLACEHOLDER) < 0) return text
+        val inter = ResourcesCompat.getFont(context, R.font.inter_medium) ?: return text
+        val color = ContextCompat.getColor(context, R.color.ink_2)
+        val out = SpannableStringBuilder(text)
+        out.forEachIndexed { i, c ->
+            if (c == PLACEHOLDER) out.setSpan(DashSpan(inter, color), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return out
+    }
+
+    private const val PLACEHOLDER = '\u2014'
+
+    /**
+     * 画 Inter 的 em dash：Inter 4.0 里它宽 1em、两侧不留白，和连字符同高同粗。
+     * 随包的 Inter 只裁了数字和几个符号（android/app/third-party/inter/README.md），没有“—”，交给系统就落到中文字体，看着像“一”；
+     * 这里取 Inter 连字符的上下沿画这一横。文字本身仍是“—”，复制、读屏不变。
+     */
+    private class DashSpan(private val inter: Typeface, @ColorInt private val dashColor: Int) : ReplacementSpan() {
+        override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+            fm?.let { paint.getFontMetricsInt(it) }
+            return (paint.textSize * (end - start)).roundToInt()
+        }
+
+        override fun draw(
+            canvas: Canvas, text: CharSequence?, start: Int, end: Int,
+            x: Float, top: Int, y: Int, bottom: Int, paint: Paint,
+        ) {
+            val p = Paint(paint).apply {
+                typeface = inter
+                color = dashColor
+                style = Paint.Style.FILL
+            }
+            val bar = Rect()
+            p.getTextBounds("-", 0, 1, bar)
+            canvas.drawRect(x, (y + bar.top).toFloat(), x + p.textSize * (end - start), (y + bar.bottom).toFloat(), p)
+        }
     }
 
     /** 负数开头的 ASCII 减号换成 U+2212“−”：“-4.00” 显示为 “−4.00”；占位的“--.--”不动。 */

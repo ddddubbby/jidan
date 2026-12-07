@@ -106,7 +106,7 @@ class SummaryFragment : Fragment() {
     /** “10 箱 · 460.5 斤”：斤 缩小变灰，与均重、称重页同一套（NumText）。 */
     private fun ledgerValue(boxCount: Int, totalJin: Double?): CharSequence {
         val head = getString(R.string.summary_ledger_count, boxCount)
-        if (totalJin == null) return "$head · —"
+        if (totalJin == null) return NumText.dashes(requireContext(), "$head · —")
         return SpannableStringBuilder(head).append(" · ")
             .append(NumText.row(requireContext(), Jin.of(totalJin).format(), "斤"))
     }
@@ -128,17 +128,17 @@ class SummaryFragment : Fragment() {
             b.warnRow.isVisible = false
             setUnbound(b, true)
             b.factFormula.isVisible = false
-            b.factLedgerValue.text = "—"
-            b.factAvg.text = "—"
+            b.factLedgerValue.text = NumText.dash(requireContext())
+            b.factAvg.text = NumText.dash(requireContext())
         } else {
             val ruleName = q.ruleName?.takeIf { it.isNotBlank() }
             b.factRuleValue.text = ruleName ?: getString(R.string.summary_rule_unbound)
             setUnbound(b, ruleName == null)
             val formula = formulaLine(q)
             b.factFormula.isVisible = formula.isNotBlank()
-            b.factFormula.text = formula
+            b.factFormula.text = NumText.dashes(requireContext(), formula)
             b.factLedgerValue.text = ledgerValue(q.boxCount, q.totalJin)
-            b.factAvg.text = q.avgJin?.let { NumText.row(requireContext(), formatNum(it), "斤") } ?: "—"
+            b.factAvg.text = q.avgJin?.let { NumText.row(requireContext(), formatNum(it), "斤") } ?: NumText.dash(requireContext())
 
             when {
                 pendingAllowed -> {
