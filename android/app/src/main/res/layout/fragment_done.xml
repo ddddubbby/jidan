@@ -50,14 +50,13 @@
                     android:layout_height="wrap_content"
                     android:text="@string/done_submitted" />
 
-                <!-- 页面底上的标：白底、1dp 细线，看得出边 -->
+                <!-- 状态标：与 Web 详情页的状态标签同构造（.pill.stat），disabled_bg 底、无边、ink_2 字 -->
                 <TextView
                     style="@style/Tagline"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_tagline_line"
-                    android:backgroundTint="@null"
+                    android:backgroundTint="@color/disabled_bg"
                     android:text="@string/done_pending" />
             </LinearLayout>
 
