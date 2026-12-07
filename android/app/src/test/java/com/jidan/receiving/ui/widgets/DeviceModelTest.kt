@@ -19,6 +19,6 @@ class DeviceModelTest {
     fun idKeepsLastFourWithoutSeparators() {
         assertEquals("A3F1", shortDeviceId("A3F1"))
         assertEquals("EEFF", shortDeviceId("aa:bb:cc:dd:ee:ff"))
-        assertEquals("LS-S2 ··A3F1", deviceModelText("lanstar-ble", "A3F1"))
+        assertEquals("··EEFF", deviceTail("aa:bb:cc:dd:ee:ff"))
     }
 }

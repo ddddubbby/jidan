@@ -106,7 +106,8 @@ object DeviceCardBinder {
         onAction: (LinkActionKind) -> Unit,
     ) {
         val ctx = binding.root.context
-        binding.devName.text = if (pairedId.isNullOrBlank()) ctx.getString(R.string.devices_unpaired) else deviceModelText(modelKey, pairedId)
+        binding.devName.text = if (pairedId.isNullOrBlank()) ctx.getString(R.string.devices_unpaired) else deviceModelName(modelKey)
+        binding.devTail.text = if (pairedId.isNullOrBlank()) "" else deviceTail(pairedId)
         binding.devStatus.text = statusText
         binding.devStatus.setTextColor(ContextCompat.getColor(ctx, tone.ink))
         binding.devAction.isEnabled = action != LinkActionKind.CONNECTING
@@ -190,7 +191,8 @@ object DeviceCardBinder {
     ) {
         val ctx = binding.root.context
         binding.lineName.text = name
-        binding.lineModel.text = if (pairedId.isNullOrBlank()) "" else deviceModelText(modelKey, pairedId)
+        binding.lineModel.text = if (pairedId.isNullOrBlank()) "" else deviceModelName(modelKey)
+        binding.lineTail.text = if (pairedId.isNullOrBlank()) "" else deviceTail(pairedId)
         binding.lineStatus.text = statusText
         val ink = when (tone) {
             StatusTone.OK -> R.color.ink

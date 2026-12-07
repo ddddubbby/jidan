@@ -15,16 +15,30 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <!-- 型号 ··尾号只占一行，放不下时省略中间，结尾的区分位留着 -->
-        <TextView
-            android:id="@+id/devName"
-            style="@style/Text.Strong"
+        <!-- 型号 ··尾号只占一行：两段分开排，放不下时只省略型号，结尾的区分位永远完整（没配对时只有“未配对”一段） -->
+        <com.jidan.receiving.ui.widgets.DeviceModelLine
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="middle"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
-            android:textStyle="normal" />
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/devName"
+                style="@style/Text.Strong"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:textStyle="normal" />
+
+            <TextView
+                android:id="@+id/devTail"
+                style="@style/Text.Strong"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:textStyle="normal" />
+        </com.jidan.receiving.ui.widgets.DeviceModelLine>
 
         <TextView
             android:id="@+id/devStatus"
