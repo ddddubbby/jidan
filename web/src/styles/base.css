@@ -50,27 +50,30 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .top p { margin: var(--sp-1) 0 0; color: var(--ink-2); }
 .top .acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 .crumb { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--h-btn-sm); margin: 0 0 var(--sp-3) calc(-1 * var(--sp-2)); padding: 0 var(--sp-3) 0 var(--sp-1); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-weight: var(--fw-label); transition: background-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out); }
-.crumb:hover { background: var(--press); color: var(--ink); }
+@media (hover: hover) { .crumb:hover { background: var(--press); color: var(--ink); } }
 .narrow { max-width: var(--w-narrow); }
+
+/* 悬停样式一律放在 @media (hover: hover) 里：手机上点过的地方浏览器会一直当作“悬停”，不放进去就留着一块底色 */
 
 /* ---------- 按钮：主按钮炭黑，次按钮白底细描边，强调色不用在按钮上 ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--h-btn); padding: 0 var(--sp-4); border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-label); white-space: nowrap; text-decoration: none; transition: background-color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out), transform var(--t-press) var(--ease-out); }
-.btn:hover { border-color: var(--ink); }
+@media (hover: hover) { .btn:hover { border-color: var(--ink); } }
 .btn:active { background-color: var(--sunken); transform: scale(0.97); }
 /* fix：补上缺项的主按钮（v7 4.5-1：写明还缺什么，点了直达），样子就是主按钮 */
 .btn.primary, .btn.fix, .btn.dark { background: var(--ink); border-color: var(--ink); color: var(--on-accent); }
-.btn.primary:hover, .btn.fix:hover, .btn.dark:hover,
+@media (hover: hover) { .btn.primary:hover, .btn.fix:hover, .btn.dark:hover { background: var(--ink-press); border-color: var(--ink-press); } }
 .btn.primary:active, .btn.fix:active, .btn.dark:active { background: var(--ink-press); border-color: var(--ink-press); }
 /* todo：还差一步时占住主按钮的位置。凹面底、细线框、次级字，看得出“还没齐”，但照样能点，点了直达缺的那一步；齐了才变成实心主按钮 */
 .btn.todo { border-color: var(--line); background: var(--sunken); color: var(--ink-2); font-weight: var(--fw-body); }
-.btn.todo:hover { border-color: var(--edge); color: var(--ink); }
+@media (hover: hover) { .btn.todo:hover { border-color: var(--edge); color: var(--ink); } }
 .btn.ghost { border-color: transparent; background: none; color: var(--ink-2); }
-.btn.ghost:hover { background: var(--press); color: var(--ink); }
+@media (hover: hover) { .btn.ghost:hover { background: var(--press); color: var(--ink); } }
 .btn.red { border-color: transparent; background: none; color: var(--err); }
-.btn.red:hover { background: var(--err-bg); }
+@media (hover: hover) { .btn.red:hover { background: var(--err-bg); } }
 .btn.sm { min-height: var(--h-btn-sm); padding: 0 var(--sp-3); }
 .btn.lg { min-height: var(--h-btn-lg); padding: 0 var(--sp-5); font-size: var(--fs-md); line-height: var(--lh-md); }
-.btn:disabled, .btn:disabled:hover { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--disabled-ink); cursor: default; transform: none; }
+.btn:disabled { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--disabled-ink); cursor: default; transform: none; }
+@media (hover: hover) { .btn:disabled:hover { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--disabled-ink); } }
 
 /* ---------- 卡片、标签、表格 ---------- */
 .card { background: var(--surface); border: var(--hair); border-radius: var(--r-lg); }
@@ -84,7 +87,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .stx.ok { color: var(--ink); }
 /* 文字链接：不装按钮框的操作（缺项就地补、行内的重置密码与停用、提示条里的动作）统一用它，下划线说明“能点” */
 .link { display: inline; padding: 0; border: 0; background: none; color: var(--ink); font-weight: var(--fw-label); text-decoration: underline; text-decoration-color: var(--edge); text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; transition: text-decoration-color var(--t-hover) var(--ease-out); }
-.link:hover { text-decoration-color: var(--ink); }
+@media (hover: hover) { .link:hover { text-decoration-color: var(--ink); } }
 /* 数字后面的单位（ui/Num.vue）：小一档、次级字，紧跟数字，间距交给 text-autospace */
 .nu { font-size: var(--fs-xs); font-weight: var(--fw-body); color: var(--ink-2); }
 .amt .nu, .nw-amt .nu { font-size: var(--fs-md); }
@@ -92,7 +95,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 /* 页签：选中的用强调色字和下划线 */
 .tabs { display: flex; gap: var(--sp-5); margin-bottom: var(--sp-4); border-bottom: var(--hair); overflow-x: auto; scrollbar-width: none; }
 .tabs button { display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; min-height: var(--h-row); margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font-weight: var(--fw-label); transition: color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out); }
-.tabs button:hover { color: var(--ink); }
+@media (hover: hover) { .tabs button:hover { color: var(--ink); } }
 .tabs button[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 .tabs button[aria-pressed="true"] .cnt { color: var(--accent); }
 .tabs .cnt { min-width: 0; }
@@ -109,7 +112,7 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; background:
 .t .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .t tbody tr.go { cursor: pointer; }
 .t tbody tr.go td { transition: background-color var(--t-hover) var(--ease-out); }
-.t tbody tr.go:hover td { background: var(--sunken); }
+@media (hover: hover) { .t tbody tr.go:hover td { background: var(--sunken); } }
 .t .name { font-weight: var(--fw-label); max-width: 240px; }
 .t .name .nm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t .sub { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-weight: var(--fw-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -149,7 +152,7 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; background:
 .field > span { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
 .setrow { display: flex; align-items: center; gap: var(--sp-2) var(--sp-3); flex-wrap: wrap; }
 .in { width: 100%; height: var(--h-input); padding: 0 var(--sp-3); border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); transition: border-color var(--t-hover) var(--ease-out); }
-.in:hover { border-color: var(--ink-2); }
+@media (hover: hover) { .in:hover { border-color: var(--ink-2); } }
 .in:focus-visible { border-color: var(--ink); }
 .in:disabled { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--disabled-ink); }
 .in.bad { border-color: var(--err); box-shadow: inset 0 0 0 1px var(--err); }
@@ -162,7 +165,7 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; background:
    强调色只给“你在哪”（导航、页签），不给“选了什么” */
 .seg { display: inline-flex; flex-wrap: wrap; gap: var(--sp-2); }
 .seg button { min-height: var(--h-btn); padding: 0 var(--sp-3); border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); font-weight: var(--fw-label); white-space: nowrap; transition: background-color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out); }
-.seg button:hover { border-color: var(--ink); }
+@media (hover: hover) { .seg button:hover { border-color: var(--ink); } }
 .seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-accent); }
 .seg button:disabled { background: var(--surface); border-color: var(--line); color: var(--disabled-ink); cursor: default; }
 .seg.sm button { min-height: var(--h-btn-sm); }
@@ -180,7 +183,7 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; background:
 /* 步进输入：− 数值 +（定价规则抽屉、单据规则抽屉共用） */
 .stepper { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .stepper button { display: inline-grid; place-items: center; width: var(--h-btn); height: var(--h-btn); padding: 0; border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); transition: border-color var(--t-hover) var(--ease-out); }
-.stepper button:hover { border-color: var(--ink); }
+@media (hover: hover) { .stepper button:hover { border-color: var(--ink); } }
 .stepper button:disabled { border-color: var(--line); color: var(--disabled-ink); cursor: default; }
 .stepper .in { width: 96px; text-align: center; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-title); }
 

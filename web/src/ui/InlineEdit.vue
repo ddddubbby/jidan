@@ -21,10 +21,10 @@ const open = defineModel<boolean>('open', { default: false })
 <style>
 .ie { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
 button.ie { cursor: pointer; text-decoration: underline dashed var(--edge); text-decoration-thickness: 1px; text-underline-offset: 5px; transition: text-decoration-color var(--t-hover) var(--ease-out); }
-button.ie:hover { text-decoration-color: var(--ink); }
+@media (hover: hover) { button.ie:hover { text-decoration-color: var(--ink); } }
 .pop { width: max-content; max-width: min(440px, calc(100vw - 32px)); margin: 0; padding: var(--sp-3); background: var(--surface); color: var(--ink); border: var(--hair); border-radius: var(--r-lg); box-shadow: var(--shadow-float); text-align: left; font-weight: var(--fw-body); }
 .pop .in { width: 300px; max-width: 100%; }
 .pop .list { margin: var(--sp-2) calc(-1 * var(--sp-1)) 0; max-height: 260px; overflow-y: auto; }
 .pop .list button { display: flex; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: var(--h-btn); padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--r-sm); background: none; text-align: left; }
-.pop .list button:hover { background: var(--sunken); }
+@media (hover: hover) { .pop .list button:hover { background: var(--sunken); } }
 </style>

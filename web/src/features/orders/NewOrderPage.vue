@@ -424,7 +424,7 @@ onBeforeUnmount(() => {
 .pick button:disabled { color: var(--ink-2); cursor: default; }
 .pick button .nobase { align-self: center; flex: none; }
 .pick button .num { flex: none; white-space: nowrap; }
-.pick button:hover:not(:disabled) { background: var(--sunken); }
+@media (hover: hover) { .pick button:hover:not(:disabled) { background: var(--sunken); } }
 .pick b { font-weight: var(--fw-label); }
 .nw-pack { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .pick button > span:first-child { min-width: 0; }
