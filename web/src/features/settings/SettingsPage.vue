@@ -90,7 +90,8 @@ async function save() {
 // 取整规则卡片上的示例（只是说明文字，不参与计算）
 const roundDesc = { half: '92.1 → 92 斤 · 92.5 → 93 斤', floor: '92.1 → 92 斤 · 92.5 → 92 斤', ceil: '92.1 → 93 斤 · 92.5 → 93 斤' }
 const timingDesc = { 'per-box': '记一箱打一张', 'after-confirm': '确认计量完毕后按箱序号依次打' }
-const contentDesc = { minimal: '净重、批次、批次序号、二维码', full: '商品、规格、净重、农户、日期、仓库、批次、批次序号、二维码，共 9 项' }
+// “共 9 项”中间是不断行空格；顿号之间的词组不拆开见 settings.css 的 .opt span
+const contentDesc = { minimal: '净重、批次、批次序号、二维码', full: '商品、规格、净重、农户、日期、仓库、批次、批次序号、二维码，共\u00a09\u00a0项' }
 </script>
 
 <template>
@@ -147,21 +148,25 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
 
     <section v-if="def('invoice.type')" class="setcard">
       <h3>回传好生意</h3>
-      <div v-if="def('push.doc-type')" class="setrow">
-        <span class="muted">单据类型</span>
-        <div class="seg" role="group" aria-label="回传单据类型">
-          <button v-for="c in def('push.doc-type')!.choices" :key="c.value" type="button" :aria-pressed="draft['push.doc-type'] === c.value" @click="draft['push.doc-type'] = c.value ?? ''">{{ c.label }}</button>
+      <!-- 标签列 + 控件列：开票这一排没有标签，标签列留空，按钮与上一排“单据类型”的按钮同一起点 -->
+      <div class="setform">
+        <template v-if="def('push.doc-type')">
+          <span class="muted">单据类型</span>
+          <div class="seg" role="group" aria-label="回传单据类型">
+            <button v-for="c in def('push.doc-type')!.choices" :key="c.value" type="button" :aria-pressed="draft['push.doc-type'] === c.value" @click="draft['push.doc-type'] = c.value ?? ''">{{ c.label }}</button>
+          </div>
+        </template>
+        <span></span>
+        <div class="setrow">
+          <div class="seg" role="group" aria-label="开票类型">
+            <button v-for="c in def('invoice.type')!.choices" :key="c.value" type="button" :aria-pressed="draft['invoice.type'] === c.value" @click="draft['invoice.type'] = c.value ?? ''">{{ c.label }}</button>
+          </div>
+          <span class="inrow gapl">
+            <span class="muted">税率</span>
+            <input id="set-invoice.tax-rate" v-model="draft['invoice.tax-rate']" class="in numin w-sm" inputmode="decimal" aria-label="税率（%）" />
+            <span class="muted">%</span>
+          </span>
         </div>
-      </div>
-      <div class="setrow">
-        <div class="seg" role="group" aria-label="开票类型">
-          <button v-for="c in def('invoice.type')!.choices" :key="c.value" type="button" :aria-pressed="draft['invoice.type'] === c.value" @click="draft['invoice.type'] = c.value ?? ''">{{ c.label }}</button>
-        </div>
-        <span class="inrow gapl">
-          <span class="muted">税率</span>
-          <input id="set-invoice.tax-rate" v-model="draft['invoice.tax-rate']" class="in numin w-sm" inputmode="decimal" aria-label="税率（%）" />
-          <span class="muted">%</span>
-        </span>
       </div>
       <p v-if="def('push.doc-type')" class="note">{{ def('push.doc-type')!.hint }}</p>
     </section>
