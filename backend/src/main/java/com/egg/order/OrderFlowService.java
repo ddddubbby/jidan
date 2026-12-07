@@ -132,9 +132,9 @@ public class OrderFlowService {
         String warehouseCode = archive.warehouse(o.warehouseId).hsCode;
         var in = new StockInPayload.Input(o.bizDate, o.code, options.get("invoice.type"),
                 archive.vendor(o.vendorId).hsCode, warehouseCode, comments, product.hsCode, o.boxCount,
-                product.unitName == null ? "箱" : product.unitName, o.price,
+                "箱", o.price,
                 new BigDecimal(options.get("invoice.tax-rate")), o.amount,
-                "off".equals(options.get("push.lot-no")) ? null : o.batchNo);
+                "off".equals(options.get("push.lot-no")) ? null : o.batchNo, o.totalNetJin);
         return GOODS_RECEIPT.equals(o.pushDoc) ? StockInPayload.buildGoodsReceipt(json, in) : StockInPayload.build(json, in);
     }
 
@@ -167,6 +167,14 @@ public class OrderFlowService {
 
     private void pushNow(PurchaseOrder o) {
         boolean receipt = GOODS_RECEIPT.equals(o.pushDoc);
+        // 旧版本审核时存下的报文可能把箱写成了斤（PUSH-3），不合格就不发，按回传失败处理
+        List<String> bad = StockInPayload.check(json, o.pushPayload, receipt, o.boxCount, o.totalNetJin);
+        if (!bad.isEmpty()) {
+            log.warn("回传好生意 单据 {} 报文检查没通过，没有发出：{}", o.code, bad);
+            o.pushError = "报文检查没通过，没有发给好生意：" + String.join("；", bad)
+                    + "。这是旧版本审核时生成的报文，退回待审核再审核会按现在的写法重新生成";
+            return;
+        }
         log.info("回传好生意{} 单据 {} 报文：{}", receipt ? "进货单" : "采购入库单", o.code, o.pushPayload);
         try {
             // 改版前审核的单没有 pushDoc，报文本来就是采购入库单
