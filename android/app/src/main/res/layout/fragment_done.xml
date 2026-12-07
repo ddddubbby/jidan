@@ -50,11 +50,14 @@
                     android:layout_height="wrap_content"
                     android:text="@string/done_submitted" />
 
+                <!-- 页面底上的标：白底、1dp 细线，看得出边 -->
                 <TextView
                     style="@style/Tagline"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_tagline_line"
+                    android:backgroundTint="@null"
                     android:text="@string/done_pending" />
             </LinearLayout>
 
@@ -117,7 +120,7 @@
                 android:textSize="@dimen/text_16"
                 app:icon="@drawable/ic_chevron_right"
                 app:iconGravity="textEnd"
-                app:iconPadding="2dp"
+                app:iconPadding="4dp"
                 app:iconSize="20dp"
                 app:iconTint="@null" />
 
@@ -130,7 +133,7 @@
 
             <TextView
                 android:id="@+id/batch"
-                style="@style/Text.Caption"
+                style="@style/Text.Num.Caption"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

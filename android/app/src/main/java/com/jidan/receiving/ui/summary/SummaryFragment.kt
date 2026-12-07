@@ -144,8 +144,10 @@ class SummaryFragment : Fragment() {
                 pendingAllowed -> {
                     b.amountRow.isVisible = true
                     b.amountCalc.isVisible = false
+                    // “待定价”是状态不是金额：特大档、琥珀字（与完成页同一写法）
                     b.amountValue.text = getString(R.string.summary_pending_price)
-                    b.amountValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
+                    b.amountValue.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_28))
+                    b.amountValue.setTextColor(ContextCompat.getColor(requireContext(), R.color.warn_ink))
                     b.amountUnit.isVisible = false
                     b.warnRow.isVisible = true
                     b.warnTag.text = when {
@@ -179,7 +181,8 @@ class SummaryFragment : Fragment() {
                     b.amountUnit.isVisible = true
                     val money = formatMoney(q.amount)
                     b.amountValue.text = money
-                    b.amountValue.fitAmount(money.length + 1, insetDp = 2 * 16f + 2 * 18f + 2f)
+                    b.amountValue.setTextColor(ContextCompat.getColor(requireContext(), R.color.accent))
+                    b.amountValue.fitAmount(money.length + 1, insetDp = 2 * 16f + 2 * 16f + 2f)
                     b.amountCalc.text = getString(
                         R.string.summary_calc,
                         formatNum(q.unitPrice),

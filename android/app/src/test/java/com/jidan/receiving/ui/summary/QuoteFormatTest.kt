@@ -70,14 +70,13 @@ class QuoteFormatTest {
         assertEquals("181", formatNum(q.unitPrice))
         assertEquals("46", formatNum(q.avgJin))
         val line = formulaLine(q)
-        // 显示用的文字里夹着不换行空格和零宽连接符；去掉后就是 v7 6.4 的写法
+        // 显示用的文字里夹着不换行空格和零宽连接符；去掉后是 v7 6.4 的写法（数字与单位之间按 UI-3 加一个空格），
+        // 取整一句与算式之间是有意的换行
         val plain = line.replace("\u2060", "").replace('\u00A0', ' ')
-        assertTrue(plain.contains("基准 180 + 多 1斤 × 1 元 = 181 元/箱"))
+        assertEquals("均重 46.05 四舍五入为 46 斤\n基准 180 + 多 1 斤 × 1 元 = 181 元/箱", plain)
         assertTrue("181\u00A0元/\u2060箱" in line)   // 单位不拆开
-        assertTrue(line.contains("46.05"))
-        assertTrue(line.contains("四舍五入为 46斤"))
-        assertTrue(line.contains("基准 180"))
-        assertTrue(plain.contains("181 元/箱"))
+        // 运算符后面不断开，换行只会落在运算符前面：行尾不会孤零零留一个“+”“=”
+        assertTrue("+\u00A0多" in line && "=\u00A0181" in line && "\u00A0×\u00A0" in line)
     }
 
     @Test
@@ -88,7 +87,7 @@ class QuoteFormatTest {
             roundMode = "HALF",
         )
         val plain = formulaLine(q).replace("\u2060", "").replace('\u00A0', ' ')
-        assertTrue(plain, plain.contains("均重 92.10 − 每箱损耗 1 = 91.10 四舍五入为 91斤"))
+        assertTrue(plain, plain.contains("均重 92.10 − 每箱损耗 1 = 91.10 四舍五入为 91 斤"))
     }
 
     private fun plain(q: QuoteResult) = formulaLine(q).replace("\u2060", "").replace('\u00A0', ' ')
@@ -104,7 +103,7 @@ class QuoteFormatTest {
     fun ruleOwnPriceIsNamedLikeWeb() {
         // 与 Web 的 m0Text 同一写法：规则行情 170
         val q = Gson().fromJson(ruleQuoteJson, QuoteResult::class.java)
-        assertTrue(plain(q), plain(q).contains("规则行情 170 + 多 1斤 × 1 元 = 171 元/箱"))
+        assertTrue(plain(q), plain(q).contains("规则行情 170 + 多 1 斤 × 1 元 = 171 元/箱"))
         assertFalse(plain(q), plain(q).contains("基准"))
     }
 
@@ -112,16 +111,16 @@ class QuoteFormatTest {
     fun ruleOwnPriceExactAverageIsNamedLikeWeb() {
         val q = Gson().fromJson(ruleQuoteJson, QuoteResult::class.java)
             .copy(rawAvgJin = 45.0, avgJin = 45.0, tailJin = 0.0, priceDiff = 0.0, unitPrice = 170.0)
-        assertTrue(plain(q), plain(q).contains("规则行情 170，均重正好 45斤 = 170 元/箱"))
+        assertTrue(plain(q), plain(q).contains("规则行情 170，均重正好 45 斤 = 170 元/箱"))
     }
 
     @Test
     fun basePriceOrUnknownSourceStaysBase() {
         val rule = Gson().fromJson(ruleQuoteJson, QuoteResult::class.java)
         for (q in listOf(rule.copy(basePriceSource = "BASE"), rule.copy(basePriceSource = null))) {
-            assertTrue(plain(q), plain(q).contains("基准 170 + 多 1斤 × 1 元 = 171 元/箱"))
+            assertTrue(plain(q), plain(q).contains("基准 170 + 多 1 斤 × 1 元 = 171 元/箱"))
             assertTrue(plain(q.copy(tailJin = 0.0, priceDiff = 0.0, unitPrice = 170.0))
-                .contains("基准 170，均重正好 46斤 = 170 元/箱"))
+                .contains("基准 170，均重正好 46 斤 = 170 元/箱"))
         }
     }
 

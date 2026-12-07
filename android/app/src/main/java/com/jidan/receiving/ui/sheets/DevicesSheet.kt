@@ -98,6 +98,12 @@ class DevicesSheet : JidanSheet() {
             onTest = { testPrint() },
             searchedEmpty = printerSearchedEmpty,
         )
+        // 两台设备的操作列一样宽（取较宽的那一列），按钮上下对齐
+        val cols = listOf(b.scaleRow.devActions, b.printerRow.devActions)
+        cols.forEach { it.minimumWidth = 0 }
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        val widest = cols.maxOf { it.measure(unspecified, unspecified); it.measuredWidth }
+        cols.forEach { it.minimumWidth = widest }
     }
 
     private fun testPrint() {
@@ -241,6 +247,7 @@ class DevicesSheet : JidanSheet() {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).also { it.marginEnd = dp(12) }
+            // 信号格是一个小图形：三根 5dp 宽、8 / 13 / 18 高、间隔 3 的竖条，尺寸按图形比例定，不走间距档
             val heights = intArrayOf(8, 13, 18)
             for (i in 0 until 3) {
                 addView(

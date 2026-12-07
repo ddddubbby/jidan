@@ -23,12 +23,10 @@
     <!-- 由上面派生的用途名 -->
     <!-- 提示类元素（标签、提示条）的底：中性，不用暖卡其；暖卡其只给“待拿下 / 几箱？”这类作业状态 -->
     <color name="hint_bg">@color/sunken</color>
-    <!-- 空秤、读数未稳定时的大数字，没称过时的统计 -->
-    <color name="idle">@color/disabled_ink</color>
+    <!-- 空秤、读数未稳定时的大数字，没称过时的统计：次级灰，在白底和页面底上都够读（约 5:1）；状态由称重框右上角的字和底色区分 -->
+    <color name="idle">@color/ink_2</color>
     <!-- 弹层把手、电量格的空格 -->
     <color name="grab">@color/line</color>
-    <!-- 最近几箱的空位条 -->
-    <color name="slot">@color/bg</color>
     <!-- 称重框里的分隔线：炭黑 12%，白底上是一条细线，炭黑底（已记录）上隐去 -->
     <color name="panel_line">#1f3b3c43</color>
     <!-- 按下叠加：炭黑 8% -->

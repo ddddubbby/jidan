@@ -98,7 +98,7 @@ class BoxSheet : JidanSheet() {
                     dismiss()
                 }
             }
-            ChoiceGrid.fill(b.regroupRow, items, cols = 6, gapDp = 6) { parent ->
+            ChoiceGrid.fill(b.regroupRow, items, cols = 6, gapDp = 8) { parent ->
                 ViewKChoiceBinding.inflate(layoutInflater, parent, false).root
             }
         }

@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="vertical"
-            android:paddingHorizontal="24dp"
+            android:paddingHorizontal="@dimen/page_padding"
             android:paddingTop="48dp"
             android:paddingBottom="48dp">
 
@@ -85,6 +85,7 @@
                     android:layout_marginTop="8dp"
                     android:autofillHints="username"
                     android:fontFamily="@font/inter_medium"
+                    android:fontFeatureSettings="tnum"
                     android:importantForAutofill="auto"
                     android:inputType="phone" />
 
@@ -101,6 +102,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp">
 
+                    <!-- 右内边距 56 = 显示密码按钮 48（button_small_height）+ 它的右边距 8，字不钻到按钮底下 -->
                     <EditText
                         android:id="@+id/password"
                         style="@style/Input"
@@ -150,10 +152,10 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="16dp"
+        android:paddingStart="@dimen/page_padding"
         android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp">
+        android:paddingEnd="@dimen/page_padding"
+        android:paddingBottom="@dimen/page_padding">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/action"

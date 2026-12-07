@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对照原型 devSection 里的 .dev：型号 ··尾号 / 实时读数或状态 / 右边是这台设备此刻唯一的一个连接操作（打印机另有“打一张测试标签”） -->
+<!-- 对照原型 devSection 里的 .dev：型号 ··尾号 / 状态 / 实时读数或黄色小标 / 右边是这台设备此刻唯一的一个连接操作（打印机另有“打一张测试标签”）。
+     文字一列顶对齐；操作列的宽度由设备弹层把两台设备拉成一样 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
+    android:gravity="top"
     android:orientation="horizontal"
     android:paddingTop="4dp"
     android:paddingBottom="8dp">
@@ -14,27 +15,30 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <LinearLayout
+        <!-- 型号 ··尾号只占一行，放不下时省略中间，结尾的区分位留着 -->
+        <TextView
+            android:id="@+id/devName"
+            style="@style/Text.Strong"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:ellipsize="middle"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:textStyle="normal" />
 
-            <TextView
-                android:id="@+id/devName"
-                style="@style/Text.Strong"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="sans-serif-medium"
-                android:textStyle="normal" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/devStatus"
+            style="@style/Text.Caption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/devExtra"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -43,16 +47,9 @@
                 style="@style/Text.Num"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
                 android:fontFamily="@font/inter_semibold"
                 android:textSize="@dimen/text_28"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/devStatus"
-                style="@style/Text.Caption"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
                 android:visibility="gone" />
 
             <TextView
@@ -60,12 +57,13 @@
                 style="@style/Tagline.Warn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginTop="4dp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/devActions"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"

@@ -248,7 +248,7 @@ class RuleSheet : JidanSheet() {
             val end = out.length
             val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             out.setSpan(StrikethroughSpan(), 0, end, flags)
-            out.setSpan(AbsoluteSizeSpan(17, true), 0, end, flags)
+            out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_16)), 0, end, flags)
             out.setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.ink_2)), 0, end, flags)
             ResourcesCompat.getFont(ctx, R.font.inter_medium)?.let {
                 out.setSpan(NumText.TypefaceSpanCompat(it), 0, end, flags)
@@ -258,10 +258,10 @@ class RuleSheet : JidanSheet() {
         return out.append(after)
     }
 
-    /** 不是价的一句话（“保存后重算”“重算中”）：17 号常规字重、灰，不跟数字一样粗。 */
+    /** 不是价的一句话（“保存后重算”“重算中”）：16 号常规字重、灰，不跟数字一样粗。 */
     private fun quiet(text: String): CharSequence = SpannableStringBuilder(text).also {
         val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        it.setSpan(AbsoluteSizeSpan(17, true), 0, it.length, flags)
+        it.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_16)), 0, it.length, flags)
         it.setSpan(ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.ink_2)), 0, it.length, flags)
         it.setSpan(NumText.TypefaceSpanCompat(Typeface.DEFAULT), 0, it.length, flags)
     }
@@ -277,10 +277,12 @@ class RuleSheet : JidanSheet() {
     private fun lossLabel(loss: Double): CharSequence =
         lossText(loss)?.let { TextGlue.withUnit(it.removeSuffix(" 斤"), "斤") } ?: getString(R.string.rule_sheet_no_loss)
 
-    /** 包装箱一行：名称，右边皮重；这条规则现在（或草稿里）用的那个是选中态。点了换成它。 */
+    /** 包装箱一行：名称，右边皮重；这条规则现在（或草稿里）用的那个是选中态（浅底、名称 600、行尾对勾）。点了换成它。 */
     private fun boxRow(box: TareBoxDto, selected: Boolean, parent: ViewGroup): View {
         val row = ViewListRowBinding.inflate(layoutInflater, parent, false)
         row.rowMain.text = box.name
+        if (selected) row.rowMain.typeface = NumText.SEMIBOLD
+        row.rowCheck.isVisible = selected
         row.rowSide.isVisible = true
         row.rowSide.text = TextGlue.withUnit(formatNum(box.tareJin), "斤")
         row.rowRoot.isSelected = selected
@@ -300,7 +302,7 @@ class RuleSheet : JidanSheet() {
         row.rowMain.text = SpannableStringBuilder(name).append("\n").append(sub).also {
             val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             val start = name.length + 1
-            it.setSpan(AbsoluteSizeSpan(13, true), start, it.length, flags)
+            it.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_12)), start, it.length, flags)
             it.setSpan(ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.ink_2)), start, it.length, flags)
         }
         c.unitPrice?.let {

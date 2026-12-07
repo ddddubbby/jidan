@@ -17,7 +17,7 @@ fun WeighPhase.cardTone(): CardTone = when (this) {
 fun alarms(before: WeighPhase?, now: WeighPhase): Boolean =
     now == WeighPhase.NEGATIVE_ZERO && before != WeighPhase.NEGATIVE_ZERO
 
-/** 大数字的颜色（原型 `.scale[data-state] #weight`）：墨色、空秤或读数未稳定时的浅灰、未设皮重时淡出（30%）。 */
+/** 大数字的颜色（原型 `.scale[data-state] #weight`）：墨色、空秤或读数未稳定时的次级灰、未设皮重时的不可用灰。 */
 enum class NumberTone { INK, PALE, FADED }
 
 fun WeighPhase.numberTone(): NumberTone = when (this) {

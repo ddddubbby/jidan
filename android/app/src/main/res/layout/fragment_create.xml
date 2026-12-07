@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 对照 lab/app-sim.html screenCreate：竖向步骤条，当前步展开成白卡片，做完的收成一行，设备卡片压在页底 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
@@ -38,11 +39,18 @@
                 android:layout_marginTop="4dp" />
         </LinearLayout>
 
+        <!-- 磅秤员名字加 Lucide chevron-right，点了问要不要退出登录 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/account"
             style="@style/Widget.Jidan.Button.Text"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:paddingRight="8dp"
+            app:icon="@drawable/ic_chevron_right"
+            app:iconGravity="textEnd"
+            app:iconPadding="4dp"
+            app:iconSize="20dp"
+            app:iconTint="@null" />
     </LinearLayout>
 
     <ScrollView
@@ -94,6 +102,8 @@
 
                 <LinearLayout
                     android:id="@+id/cardFarmer"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
@@ -139,6 +149,7 @@
 
                     <LinearLayout
                         android:id="@+id/farmerBody"
+                        android:clipChildren="false"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
@@ -159,6 +170,7 @@
                                 android:labelFor="@id/tail"
                                 android:text="@string/create_tail_label" />
 
+                            <!-- 文字按钮自带 12 的内边距：右边收回 12，“改用名称找”的字与下面格子的右缘对齐 -->
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/findSwitch"
                                 style="@style/Widget.Jidan.Button.Text.Ink"
@@ -302,6 +314,8 @@
 
                 <LinearLayout
                     android:id="@+id/cardRule"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
@@ -384,6 +398,8 @@
                         android:id="@+id/ruleChoices"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:divider="@drawable/bg_hairline"
+                        android:showDividers="beginning"
                         android:orientation="vertical"
                         android:visibility="gone" />
 
@@ -405,6 +421,8 @@
 
                 <LinearLayout
                     android:id="@+id/cardWarehouse"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"

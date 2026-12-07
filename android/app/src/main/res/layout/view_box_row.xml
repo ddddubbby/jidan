@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 最近几箱里的一行（原型 .box-row）：第 N 箱 / 净重（手录、打印标记）/ › ；整行可点，进单箱弹层 -->
+<!-- 最近几箱里的一行（原型 .box-row）：第 N 箱 / 净重 / 手录、打印标记 / 箭头；整行可点，进单箱弹层 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/boxRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -24,41 +25,51 @@
         android:maxLines="1"
         android:minWidth="72dp" />
 
-    <LinearLayout
+    <!-- 净重从序号列后的同一位置起；手录、打印标记靠右，排在箭头前面，几行上下对齐 -->
+    <TextView
+        android:id="@+id/boxNet"
+        style="@style/Text.Num.Strong"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <View
         android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/boxManual"
+        style="@style/Text.Mtag"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_marginStart="8dp"
+        android:text="@string/weigh_manual_tag"
+        android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/boxNet"
-            style="@style/Text.Num.Strong"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+    <TextView
+        android:id="@+id/boxMark"
+        style="@style/Text.Caption"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:fontFamily="sans-serif-medium"
+        android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/boxManual"
-            style="@style/Text.Mtag"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="@string/weigh_manual_tag"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/boxMark"
-            style="@style/Text.Caption"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:fontFamily="sans-serif-medium"
-            android:visibility="gone" />
-    </LinearLayout>
+    <!-- 已打印：Lucide check，次级灰 -->
+    <ImageView
+        android:id="@+id/boxCheck"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="8dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_check"
+        android:visibility="gone"
+        app:tint="@color/ink_2" />
 
     <ImageView
         android:layout_width="20dp"
-        android:layout_height="24dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="8dp"
         android:layout_marginEnd="8dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_chevron_right" />

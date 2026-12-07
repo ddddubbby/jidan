@@ -138,6 +138,15 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.click("关闭")
             h.waitFor("弹层关了") { h.dialogs().isEmpty() }
         }
+        // 点磅秤员名字：与“放弃这一单？”同一种底部弹层，按钮是应用自己的“取消”
+        h.step("06d-create-logout-sheet") {
+            h.clickId(R.id.account)
+            h.waitFor("退出登录弹层") { h.hasDialogText("退出登录？") && h.hasDialogText("取消") }
+        }
+        h.run("不退出") {
+            h.clickExact("取消")
+            h.waitFor("弹层关了") { h.dialogs().isEmpty() }
+        }
 
         // 称重
         h.run("开始收蛋") {
@@ -228,7 +237,9 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
         // 换了包装箱、尾差加一步、今日行情填 170：计价预览试算不了行情价，本单价写“保存后重算”
         h.step("17b-rule-sheet-edited") {
             h.clickExact("1号包装箱")
-            h.clickExact("+")
+            // 加号是 Lucide 图标，按钮上没有字：按 id 点
+            h.dialogs().last().findViewById<android.view.View>(R.id.coefPlus).performClick()
+            h.advance(50)
             h.dialogs().last().findViewById<EditText>(R.id.priceInput).setText("170")
             h.waitFor("三项都改了") { h.hasDialogText("保存后重算") && h.hasDialogText("改回跟随基准价") }
         }

@@ -51,7 +51,6 @@
     <string name="create_dev_scale">电子秤</string>
     <string name="create_dev_printer">标签打印机</string>
     <string name="create_ready_hint">建单完成。称重页见 P6-4。</string>
-    <string name="weigh_back">‹</string>
     <string name="weigh_net">净重</string>
     <string name="weigh_net_scale">秤上读数</string>
     <string name="weigh_net_k">净重（%1$d&#160;箱）</string>
@@ -74,11 +73,11 @@
     <string name="weigh_tare_send_failed">下发失败</string>
     <string name="weigh_record">记录</string>
     <string name="weigh_finish">确认计量完毕</string>
-    <string name="summary_back">‹ 返回计量</string>
+    <string name="summary_back">返回计量</string>
     <string name="summary_subtitle">批次 %1$s · %2$s</string>
     <string name="summary_amount">金额</string>
     <string name="summary_yuan">元</string>
-    <string name="summary_calc">%1$s&#160;元/&#8288;箱 × %2$d&#160;箱</string>
+    <string name="summary_calc">%1$s&#160;元/&#8288;箱&#160;×&#160;%2$d&#160;箱</string>
     <string name="summary_product">商品</string>
     <string name="summary_rule">定价规则</string>
     <string name="summary_rule_unbound">未选</string>
@@ -101,9 +100,9 @@
     <string name="done_pending">待审核</string>
     <string name="done_pending_price">待定价</string>
     <string name="done_again">再收一单</string>
-    <string name="done_ledger_line">%1$s · %2$d&#160;箱共 %3$s&#160;斤</string>
-    <string name="done_sub">均重 %1$s斤 · %2$s&#160;元/&#8288;箱</string>
-    <string name="done_sub_avg_only">均重 %1$s斤</string>
+    <string name="done_ledger_line">%1$s · %2$d&#160;箱&#8288;共&#160;%3$s&#160;斤</string>
+    <string name="done_sub">均重 %1$s&#160;斤 · %2$s&#160;元/&#8288;箱</string>
+    <string name="done_sub_avg_only">均重 %1$s&#160;斤</string>
     <string name="done_batch">批次 %1$s</string>
     <string name="rule_sheet_title">定价规则</string>
     <string name="rule_sheet_pick">选择定价规则</string>
@@ -167,7 +166,7 @@
     <string name="weigh_scale_lost">秤断开了</string>
     <string name="weigh_chip_ok">秤已连接</string>
     <string name="weigh_chip_off">秤未连接</string>
-    <string name="weigh_open_ledger">全部 ›</string>
+    <string name="weigh_open_ledger">全部</string>
     <string name="ledger_title">收购流水</string>
     <string name="ledger_title_n">收购流水 共 %1$d&#160;箱</string>
     <string name="ledger_manual_add">手工加一箱</string>
@@ -191,6 +190,8 @@
     <string name="print_reprint_n">补打 %1$d 张标签</string>
     <string name="print_preview_title">标签预览</string>
     <string name="logout">退出登录</string>
+    <string name="logout_title">退出登录？</string>
+    <string name="logout_cancel">取消</string>
     <string name="devices_title">秤和打印机</string>
     <string name="devices_scale">电子秤</string>
     <string name="devices_printer">打印机</string>
@@ -238,7 +239,7 @@
     <string name="ledger_col_seq">箱序号</string>
     <string name="ledger_col_net">净重</string>
     <string name="ledger_col_label">标签</string>
-    <string name="ledger_row_seq">第%1$d箱</string>
+    <string name="ledger_row_seq">第 %1$d&#160;箱</string>
     <string name="ledger_row_desc">调整第 %1$d 箱</string>
     <string name="ledger_label_pending">待打印</string>
     <string name="ledger_reprint">补打</string>

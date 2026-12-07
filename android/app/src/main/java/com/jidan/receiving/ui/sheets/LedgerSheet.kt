@@ -127,7 +127,7 @@ class LedgerSheet : JidanSheet() {
 
     /**
      * 标签这一格（原型 .log 最后一列）。每箱都能打，不限次数（v7 第 9 章第 8 条）：
-     * 已打出的 ✓ 加“再打”（标签贴坏、污损）；没打出来的“补打”；完成后一次打印而还没确认的是“待打印”，不到打的时候。
+     * 已打出的对勾加“再打”（标签贴坏、污损）；没打出来的“补打”；完成后一次打印而还没确认的是“待打印”，不到打的时候。
      * 打印机此刻有问题时按钮不变，下面写原因，点了去设备弹层处理。确认计量后、完成页同样可用。
      */
     private fun bindLabelCell(r: ViewLedgerRowBinding, box: Box, state: WeighUiState) {
@@ -136,6 +136,7 @@ class LedgerSheet : JidanSheet() {
         if (!state.printEnabled) return
         val warnable = state.printPerBox || state.locked
         r.ledgerState.isVisible = false
+        r.ledgerCheck.isVisible = false
         r.ledgerPrint.isVisible = false
         r.ledgerReason.isVisible = false
         if (!box.printed && !warnable) {
@@ -143,11 +144,7 @@ class LedgerSheet : JidanSheet() {
             r.ledgerState.text = getString(R.string.ledger_label_pending)
             return
         }
-        if (box.printed) {
-            r.ledgerState.isVisible = true
-            r.ledgerState.text = "✓"
-            r.ledgerState.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink_2))
-        }
+        r.ledgerCheck.isVisible = box.printed
         r.ledgerPrint.isVisible = action != null
         r.ledgerPrint.text = getString(if (box.printed) R.string.print_again else R.string.ledger_reprint)
         // 没打出来的按黄底黄边（原型 .log .unprinted），已打出的是安静的文字按钮

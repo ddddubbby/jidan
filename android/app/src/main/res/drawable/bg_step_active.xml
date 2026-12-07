@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 当前该做的一步（建单步骤、称重页的皮重与连接卡片）：白底、1dp 炭黑描边、8 圆角 -->
+<!-- 称重页当前该做的一步（皮重卡片、连接卡片）：白底、1dp 炭黑描边、8 圆角。建单步骤卡用 bg_card，当前步骤由勃艮第红序号标出 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/surface" />
     <stroke android:width="@dimen/stroke_hairline" android:color="@color/ink" />

@@ -1,5 +1,5 @@
-界面图标 ic_check、ic_chevron_right、ic_eye 取自 Lucide（https://lucide.dev/），线宽改为 1.5。
-其中 check、chevron-right 由 Feather 派生，另受下方 MIT 许可约束。
+界面图标 ic_check、ic_chevron_left、ic_chevron_right、ic_eye、ic_minus、ic_plus 取自 Lucide（https://lucide.dev/），线宽改为 1.5。
+其中 check、chevron-left、chevron-right、minus、plus 由 Feather 派生，另受下方 MIT 许可约束。
 
 ISC License
 
@@ -19,7 +19,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ---
 
-The MIT License (MIT) (for icons derived from Feather: check, chevron-right)
+The MIT License (MIT) (for icons derived from Feather: check, chevron-left, chevron-right, minus, plus)
 
 Copyright (c) 2013-present Cole Bemis
 

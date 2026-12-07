@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 流水表里的一行（原型 .log tr）：第 N 箱 / 净重（手录、原读数、皮重）/ 标签状态；整行可点，进单箱弹层 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/ledgerRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -17,7 +18,6 @@
         android:layout_height="wrap_content"
         android:maxLines="1"
         android:minWidth="76dp"
-        android:paddingStart="4dp"
         android:paddingEnd="4dp" />
 
     <LinearLayout
@@ -57,7 +57,7 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- 标签状态：已打 ✓ + 再打；没打出来 补打；还不到打的时候“待打印”。打印机有问题时按钮下写原因，点了去设备弹层 -->
+    <!-- 标签状态：已打 对勾 + 再打；没打出来 补打；还不到打的时候“待打印”。打印机有问题时按钮下写原因，点了去设备弹层 -->
     <LinearLayout
         android:id="@+id/ledgerLabel"
         android:layout_width="116dp"
@@ -72,12 +72,24 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- 已打出：Lucide check，次级灰 -->
+            <ImageView
+                android:id="@+id/ledgerCheck"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_check"
+                android:visibility="gone"
+                app:tint="@color/ink_2" />
+
+            <!-- “待打印”：右边留出与按钮内边距相同的 12，和“再打”“补打”的字、表头“标签”右缘对齐 -->
             <TextView
                 android:id="@+id/ledgerState"
                 style="@style/Text.Caption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
+                android:paddingEnd="12dp"
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
