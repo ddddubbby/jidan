@@ -113,8 +113,8 @@ function edit(r: RuleView | null) {
 /* 三组筛选：宽屏照常排开、放不下就换行；手机上排成一条横向滚动，右缘渐隐提示还能往右滚（.fade-x） */
 .chips { display: contents; }
 /* 规则名不截断：放不下就折行；状态列只有“已停用”几个字，收到最窄 */
-.t.rulest .name { max-width: none; min-width: 12em; }
-.t.rulest .name .nm { white-space: normal; overflow-wrap: anywhere; }
+.t.rulest .name { max-width: none; min-width: 14em; }
+.t.rulest .name .nm { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 .rulest .stcol { width: 1%; }
 @media (max-width: 639px) {
   .chips { display: flex; flex: none; gap: var(--sp-2); width: calc(100% + 2 * var(--sp-4)); margin: 0 calc(-1 * var(--sp-4)); padding: 0 var(--sp-4); overflow-x: auto; scrollbar-width: none; }
