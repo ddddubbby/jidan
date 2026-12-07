@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMeta } from '../stores/meta'
 import { useSession } from '../stores/session'
@@ -19,6 +19,20 @@ const session = useSession()
 // 详情页、新建页都算在“采购入库单”下
 const current = computed(() => String(route.meta.nav ?? ''))
 
+// 手机上导航是一条横向滚动的条：换页后把当前项滚到条的中间，免得它停在屏幕外。只动这条自己的横向滚动。
+// 红点、待审核数、琥珀点晚一步到，会把当前项往右挤，到了也再对一次
+const navEl = ref<HTMLElement>()
+function centerCurrent() {
+  const bar = navEl.value
+  const item = bar?.querySelector<HTMLElement>('[aria-current="page"]')
+  if (!bar || !item || bar.scrollWidth <= bar.clientWidth) return
+  const b = bar.getBoundingClientRect()
+  const r = item.getBoundingClientRect()
+  bar.scrollLeft += r.left + r.width / 2 - (b.left + b.width / 2)
+}
+onMounted(centerCurrent)
+watch(() => [current.value, meta.pending, meta.hasFailed, meta.pricesMissing], centerCurrent, { flush: 'post' })
+
 // 换页时重取导航提示，上一页改过的数据（如录完基准价）立刻反映到这里；失败了就保留旧值，不打扰
 watch(() => route.fullPath, () => meta.refresh().catch(() => {}), { immediate: true })
 
@@ -32,14 +46,14 @@ function logout() {
   <div class="shell">
     <nav class="side" aria-label="主导航">
       <div class="brand"><span class="mark" aria-hidden="true"></span><span><b>收蛋</b><small>管理端</small></span></div>
-      <div class="nav">
+      <div ref="navEl" class="nav fade-x">
         <template v-for="[k, t] in NAV" :key="k === '-' ? t : k">
           <div v-if="k === '-'" class="grp">{{ t }}</div>
           <button v-else :aria-current="current === k ? 'page' : undefined" @click="router.push('/' + k)">
             <span>{{ t }}</span>
             <span v-if="k === 'orders' && (meta.hasFailed || meta.pending)" class="badges">
-              <span v-if="meta.hasFailed" class="reddot" title="有回传失败"></span>
               <span v-if="meta.pending" class="cnt">{{ meta.pending }}</span>
+              <span v-if="meta.hasFailed" class="reddot" title="有回传失败"></span>
             </span>
             <span v-else-if="k === 'prices' && meta.pricesMissing" class="ambdot" title="今日基准价未录齐"></span>
           </button>
@@ -66,10 +80,9 @@ function logout() {
 .nav button:hover { background: var(--sunken); }
 /* 当前页：强调色字、选中行的底 */
 .nav button[aria-current="page"] { background: var(--accent-bg); color: var(--accent); font-weight: var(--fw-label); }
-.nav button[aria-current="page"] .cnt { color: var(--accent); }
 .nav .grp { margin: var(--sp-4) var(--sp-3) var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
 .nav .grp:first-child { margin-top: 0; }
-.nav .badges { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.nav .badges { display: inline-flex; align-items: center; gap: var(--sp-3); }
 .side .me { margin-top: auto; padding: var(--sp-4) var(--sp-3) 0; border-top: var(--hair); font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
 .side .me b { display: block; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--ink); }
 .side .me .book { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -82,9 +95,10 @@ function logout() {
 }
 /* 手机：侧栏变成页顶的一条，导航横向滚动，分组标题省掉，账套名只留一行 */
 @media (max-width: 639px) {
-  .shell { grid-template-columns: minmax(0, 1fr); }
-  .side { position: static; height: auto; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) var(--sp-4) 0; border-right: 0; border-bottom: var(--hair); }
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .side { position: static; height: auto; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) var(--sp-4) 0; border-right: 0; border-bottom: var(--hair); }
   .brand { padding: 0; }
+  /* 横向滚动；右缘渐隐提示还能往右滚（.fade-x，功能性遮罩，准则 V4） */
   .nav { grid-column: 1 / -1; display: flex; gap: var(--sp-1); margin: 0 calc(-1 * var(--sp-4)); padding: 0 var(--sp-4) var(--sp-2); overflow-x: auto; scrollbar-width: none; }
   .nav .grp { display: none; }
   .nav button { flex: none; }
