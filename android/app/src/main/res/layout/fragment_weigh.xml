@@ -8,69 +8,70 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
+    <!-- 返回图标在左，农户名、副标题、状态胶囊在它右边同一左缘，叠成一块 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         android:paddingStart="@dimen/page_padding"
         android:paddingTop="4dp"
         android:paddingEnd="@dimen/page_padding"
         android:paddingBottom="4dp">
 
-        <!-- 返回键要 48 的点按范围，比标题这一行的字高出一截：行的下边距收回 8，副标题不被推远 -->
+        <!-- 只有图标的返回键（原型 .back），与汇总页“返回计量”同一个样式；48 的点按范围，和农户名第一行同高 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/back"
+            style="@style/Widget.Jidan.Button.Back"
+            android:layout_width="@dimen/touch_min"
+            android:layout_height="@dimen/touch_min"
+            android:contentDescription="@string/weigh_back_desc"
+            android:paddingRight="0dp" />
+
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="-8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <!-- 只有图标的返回键（原型 .back），与汇总页“返回计量”同一个样式 -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/back"
-                style="@style/Widget.Jidan.Button.Back"
-                android:layout_width="@dimen/touch_min"
-                android:layout_height="@dimen/touch_min"
-                android:contentDescription="@string/weigh_back_desc"
-                android:paddingRight="0dp" />
-
-            <!-- 农户名允许多行换行，不截断（v7 4.4-6） -->
+            <!-- 农户名允许多行换行，不截断（v7 4.4-6）；第一行与返回键同高、竖直居中 -->
             <TextView
                 android:id="@+id/title"
                 style="@style/Text.Value"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:lineSpacingMultiplier="1.1" />
-        </LinearLayout>
+                android:gravity="center_vertical"
+                android:lineSpacingMultiplier="1.1"
+                android:minHeight="@dimen/touch_min" />
 
-        <TextView
-            android:id="@+id/subtitle"
-            style="@style/Text.Num.Lead"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" />
-
-        <!-- 芯片自带上下各 9dp 的可点外扩，行本身不再加外边距，看上去离副标题约 8dp -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
+            <!-- 农户名一行占 48 高，比字高出一截：副标题收回 4，离名字看上去约 4 -->
             <TextView
-                android:id="@+id/chipScale"
-                style="@style/Chip.Status"
-                android:layout_width="wrap_content"
+                android:id="@+id/subtitle"
+                style="@style/Text.Num.Lead"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/weigh_chip_off" />
+                android:layout_marginTop="-4dp" />
 
-            <TextView
-                android:id="@+id/chipPrinter"
-                style="@style/Chip.Status"
-                android:layout_width="wrap_content"
+            <!-- 芯片自带上下各 9dp 的可点外扩，行本身不再加外边距，看上去离副标题约 8dp -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="@string/devices_printer" />
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chipScale"
+                    style="@style/Chip.Status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/weigh_chip_off" />
+
+                <TextView
+                    android:id="@+id/chipPrinter"
+                    style="@style/Chip.Status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/devices_printer" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
@@ -259,13 +260,14 @@
                     android:maxLines="1"
                     android:text="0.00" />
 
+                <!-- “几箱？”的两个选箱数按钮；下方留 16dp，不贴皮重行上的分隔线 -->
                 <LinearLayout
                     android:id="@+id/askRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:paddingTop="8dp"
-                    android:paddingBottom="4dp"
+                    android:paddingBottom="16dp"
                     android:visibility="gone" />
 
                 <!-- 皮重行：秤连没连上都在（0.2.2-2.2）；秤没连上时称重框里只剩这一行，上面不画分隔线 -->
