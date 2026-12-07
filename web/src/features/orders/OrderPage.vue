@@ -60,6 +60,10 @@ const pill = computed<[string, string]>(() => {
 
 const money = (n?: number) => (n == null ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 2 }))
 const ROUND: Record<string, string> = { HALF: '四舍五入', FLOOR: '抹零', CEIL: '进位' }
+// 算式只用于显示（页面上的一行字，不进任何请求）。NB 是不断行空格：数字与单位、运算符与它后面那一项粘成一段，
+// 折行只在“+ − × =”前面，行尾不会孤零零留一个运算符；“元/箱”中间放零宽连接符，不在斜杠后断开
+const NB = '\u00a0'
+const PER_BOX = `元/\u2060箱`
 // 算式只是把后端给的各项数字连起来念一遍，不重算；M0 照实写是基准价还是规则单独改的行情价
 const formula = computed(() => {
   const p = d.value?.pricing
@@ -67,12 +71,12 @@ const formula = computed(() => {
   const raw = p.rawAvgJin ?? 0
   const loss = p.lossJin ?? 0
   // 每箱损耗调整加在均重上再取整（附录 E R-1 行）
-  const adj = loss ? ` ${loss > 0 ? '+' : '−'} 每箱损耗 ${Math.abs(loss)} = ${(raw + loss).toFixed(2)}` : ''
-  const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND[p.roundMode ?? ''] ?? ''}为 ${p.avgJin} 斤`
+  const adj = loss ? ` ${loss > 0 ? '+' : '−'}${NB}每箱损耗${NB}${Math.abs(loss)} =${NB}${(raw + loss).toFixed(2)}` : ''
+  const head = `均重${NB}${raw.toFixed(2)}${adj} ${ROUND[p.roundMode ?? ''] ?? ''}为${NB}${p.avgJin}${NB}斤`
   const tail = p.tailJin ?? 0
-  const m0 = String(p.basePrice)
-  if (tail === 0) return `${head}，正好标准，按${m0Text(m0, p.basePriceSource, ' 元/箱')}`
-  return `${head}，${m0Text(m0, p.basePriceSource)} ${tail > 0 ? '+ 多' : '− 少'} ${Math.abs(tail)} 斤 × ${p.coefficient} 元 = ${p.unitPrice} 元/箱`
+  const m0 = m0Text(String(p.basePrice), p.basePriceSource).replaceAll(' ', NB)
+  if (tail === 0) return `${head}，正好标准，按${m0}${NB}${PER_BOX}`
+  return `${head}，${m0} ${tail > 0 ? '+' : '−'}${NB}${tail > 0 ? '多' : '少'}${NB}${Math.abs(tail)}${NB}斤 ×${NB}${p.coefficient}${NB}元 =${NB}${p.unitPrice}${NB}${PER_BOX}`
 })
 
 // 返回列表时回到原来的页签、关键词与页码（列表把它们放在地址里）；从别处来的就回列表首页
@@ -197,14 +201,14 @@ const goNext = () => router.push('/orders/' + next.value!.id)
           <span class="k">金额</span>
           <template v-if="d.pricing?.unitPrice != null">
             <div class="amt"><Num :value="money(d.pricing.amount)" unit="元" /></div>
-            <span class="calc">{{ d.pricing.unitPrice }} 元/箱 × {{ d.pricing.boxCount }} 箱</span>
+            <span class="calc">{{ d.pricing.unitPrice }}&nbsp;{{ PER_BOX }} ×&nbsp;{{ d.pricing.boxCount }}&nbsp;箱</span>
             <span v-if="d.submittedDiffers && d.submittedAmount != null" class="was">
               APP 提交时 {{ d.submittedPrice ?? '—' }} 元/箱 · {{ money(d.submittedAmount) }} 元
             </span>
           </template>
           <template v-else>
             <div class="amt none">—</div>
-            <div class="fixline"><span class="tag">{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
+            <div class="fixline"><span class="warnmark"><span class="ambdot" aria-hidden="true"></span>{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
           </template>
         </div>
         <div class="sp-rows">
@@ -270,7 +274,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 
     <ConfirmDialog v-model:open="approveOpen" :title="manualPush ? '审核这张单？' : '审核并回传好生意？'" :confirm-text="manualPush ? '审核' : '审核并回传'" @confirm="approveGo">
       <div class="amt"><Num :value="money(d.pricing?.amount)" unit="元" /></div>
-      <p class="calc">{{ d.vendor?.name }} · {{ d.product?.name }} {{ d.spec?.name }}<br />{{ d.pricing?.boxCount }} 箱 × {{ d.pricing?.unitPrice }} 元/箱</p>
+      <p class="calc">{{ d.vendor?.name }} · {{ d.product?.name }} {{ d.spec?.name }}<br />{{ d.pricing?.boxCount }}&nbsp;箱 ×&nbsp;{{ d.pricing?.unitPrice }}&nbsp;{{ PER_BOX }}</p>
       <p class="note">
         {{ manualPush ? `审核后单据锁定；回传到「${meta.book}」要另外点“回传”` : `回传到「${meta.book}」，之后单据锁定` }}
       </p>

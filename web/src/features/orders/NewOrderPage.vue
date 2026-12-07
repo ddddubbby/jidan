@@ -81,24 +81,29 @@ const stepMark = (k: StepKey) => (done.value[k] ? '✓' : STEPS.findIndex(([x]) 
 // ---- 总数：箱数、总重用整数分算，不引入浮点误差；均重按后端取整规则 ----
 const totalJin = computed(() => boxes.value.reduce((s, n) => s + Math.round(n * 100), 0) / 100)
 const jin = (n: number) => String(Math.round(n * 100) / 100)
-const money = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// 金额只用于显示（金额卡），写法与单据详情相同：千分位，整数不补 .00
+const money = (n: number) => n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 const num = (n: number) => String(Math.round(n * 100) / 100)
 
 const issues = computed(() => result.value?.issues ?? [])
 const noBase = computed(() => issues.value.includes('NO_BASE_PRICE'))
 const ROUND_NAME: Record<string, string> = { HALF: '四舍五入', FLOOR: '抹零', CEIL: '进位' }
+// 算式只用于显示（金额卡里的一行字，不进保存的请求）。NB 是不断行空格：数字与单位、运算符与它后面那一项粘成一段，
+// 折行只在“+ − × =”前面，行尾不会孤零零留一个运算符；“元/箱”中间放零宽连接符，不在斜杠后断开
+const NB = '\u00a0'
+const PER_BOX = `元/\u2060箱`
 const formula = computed(() => {
   const r = result.value
   if (!r || r.unitPrice == null) return ''
   const raw = r.rawAvgJin ?? 0
   const loss = r.lossJin ?? 0
   // 每箱损耗调整加在均重上再取整（附录 E R-1 行）
-  const adj = loss ? ` ${loss > 0 ? '+' : '−'} 每箱损耗 ${num(Math.abs(loss))} = ${(raw + loss).toFixed(2)}` : ''
-  const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND_NAME[r.roundMode ?? 'HALF']}为 ${num(r.avgJin ?? 0)} 斤`
+  const adj = loss ? ` ${loss > 0 ? '+' : '−'}${NB}每箱损耗${NB}${num(Math.abs(loss))} =${NB}${(raw + loss).toFixed(2)}` : ''
+  const head = `均重${NB}${raw.toFixed(2)}${adj} ${ROUND_NAME[r.roundMode ?? 'HALF']}为${NB}${num(r.avgJin ?? 0)}${NB}斤`
   const x = r.tailJin ?? 0
-  const m0 = num(r.basePrice ?? 0)
-  if (x === 0) return `${head}，正好标准，按${m0Text(m0, r.basePriceSource, ' 元/箱')}`
-  return `${head}，${m0Text(m0, r.basePriceSource)} ${x > 0 ? '+ 多' : '− 少'} ${num(Math.abs(x))} 斤 × ${num(r.coefficient ?? 0)} 元 = ${num(r.unitPrice)} 元/箱`
+  const m0 = m0Text(num(r.basePrice ?? 0), r.basePriceSource).replaceAll(' ', NB)
+  if (x === 0) return `${head}，正好标准，按${m0}${NB}${PER_BOX}`
+  return `${head}，${m0} ${x > 0 ? '+' : '−'}${NB}${x > 0 ? '多' : '少'}${NB}${num(Math.abs(x))}${NB}斤 ×${NB}${num(r.coefficient ?? 0)}${NB}元 =${NB}${num(r.unitPrice)}${NB}${PER_BOX}`
 })
 
 // ---- 主按钮：还缺哪一步 / 缺什么就写什么，点了直达 ----
@@ -376,13 +381,13 @@ onBeforeUnmount(() => {
       <span class="k">金额</span>
       <template v-if="result && result.unitPrice != null && boxes.length">
         <div class="nw-amt"><Num :value="money(result.amount ?? 0)" unit="元" /></div>
-        <span class="nw-calc">{{ num(result.unitPrice) }} 元/箱 × {{ result.boxCount }} 箱</span>
+        <span class="nw-calc">{{ num(result.unitPrice) }}&nbsp;{{ PER_BOX }} ×&nbsp;{{ result.boxCount }}&nbsp;箱</span>
         <p class="nw-formula">{{ formula }}</p>
       </template>
       <template v-else-if="result && noBase">
         <div class="nw-amt none">—</div>
         <div class="nw-fixline">
-          <span class="tag">无 {{ dot(date) }} 基准价</span>
+          <span class="warnmark"><span class="ambdot" aria-hidden="true"></span>无 {{ dot(date) }} 基准价</span>
           <button class="link" @click="fixPrice">录入</button>
         </div>
       </template>

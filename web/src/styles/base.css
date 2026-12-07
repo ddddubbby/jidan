@@ -86,6 +86,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 /* 一列里每行都一样的状态（已回传、收购、未录）不装标签，只是次级字；标签留给例外（手录、回传失败） */
 .stx { color: var(--ink-2); white-space: nowrap; }
 .stx.ok { color: var(--ink); }
+/* 需要处理但不阻断（v7 4.4）：琥珀小点加警示字，不装底、不描边，与 APP 的琥珀字一致（金额卡里的“无某日基准价”） */
+.warnmark { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--warn); font-weight: var(--fw-label); }
 /* 文字链接：不装按钮框的操作（缺项就地补、行内的重置密码与停用、提示条里的动作）统一用它，下划线说明“能点” */
 .link { display: inline; padding: 0; border: 0; background: none; color: var(--ink); font-weight: var(--fw-label); text-decoration: underline; text-decoration-color: var(--edge); text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; transition: text-decoration-color var(--t-hover) var(--ease-out); }
 @media (hover: hover) { .link:hover { text-decoration-color: var(--ink); } }
