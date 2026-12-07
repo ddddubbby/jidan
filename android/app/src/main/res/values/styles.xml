@@ -115,6 +115,47 @@
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textStyle">normal</item>
     </style>
+    <!-- 主题里 Material 3 各档文字样式的落点（themes.xml），给库组件（对话框等）用 -->
+    <style name="TextAppearance.Jidan.Headline" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textSize">@dimen/type_page_title</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Jidan.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">@dimen/type_section</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Jidan.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">@dimen/type_body</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Jidan.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textSize">@dimen/type_caption</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Jidan.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">@dimen/type_body</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Jidan.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">@dimen/type_caption</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Jidan.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">@dimen/type_label</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Jidan.Label" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">@dimen/type_label</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
     <!-- 做完的步骤下的说明行（规则带出的规格与包装箱） -->
     <style name="TextAppearance.Jidan.Hint" parent="android:TextAppearance">
         <item name="android:textSize">@dimen/type_caption</item>
@@ -125,9 +166,9 @@
 
     <!-- ============ 二、按钮 ============
          主按钮炭黑底白字；次按钮白底、控件描边、炭黑字；文字按钮无框。高 56 / 48 / 40，圆角 4，字 16 / 500。
-         Material 默认的字距与全大写对中文是错的，在 TextAppearance 里关掉（主题 textAppearanceButton）。
+         Material 默认的字距与全大写对中文是错的，在 TextAppearance 里关掉（主题 textAppearanceLabelLarge / textAppearanceButton）。
          不可用：灰底灰字，不留描边。 -->
-    <style name="TextAppearance.Jidan.Button" parent="TextAppearance.MaterialComponents.Button">
+    <style name="TextAppearance.Jidan.Button" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:textSize">@dimen/type_body</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textAllCaps">false</item>
@@ -136,7 +177,7 @@
     </style>
 
     <!-- 主按钮：炭黑底白字 -->
-    <style name="Widget.Jidan.Button" parent="Widget.MaterialComponents.Button">
+    <style name="Widget.Jidan.Button" parent="Widget.Material3.Button">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:insetTop">0dp</item>
@@ -168,7 +209,7 @@
     </style>
 
     <!-- 次按钮：白底、1dp 控件描边、炭黑字 -->
-    <style name="Widget.Jidan.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
+    <style name="Widget.Jidan.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:insetTop">0dp</item>
@@ -205,7 +246,7 @@
     </style>
 
     <!-- 文字按钮：安静的次要入口，默认次级灰字；Ink 为炭黑字 -->
-    <style name="Widget.Jidan.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
+    <style name="Widget.Jidan.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">@dimen/button_small_height</item>
         <item name="android:insetTop">0dp</item>

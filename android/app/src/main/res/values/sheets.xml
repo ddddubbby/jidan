@@ -4,11 +4,11 @@
   把手与标题栏在 layout/view_sheet_head.xml。称重页打开的流水、单箱、设备、放弃提示都用它（ui/sheets/JidanSheet.kt）。
 -->
 <resources>
-    <style name="ThemeOverlay.Jidan.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+    <style name="ThemeOverlay.Jidan.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.Jidan.BottomSheet</item>
         <item name="android:backgroundDimAmount">0.4</item>
     </style>
-    <style name="Widget.Jidan.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+    <style name="Widget.Jidan.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
         <item name="backgroundTint">@color/surface</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Jidan.Sheet</item>
     </style>
