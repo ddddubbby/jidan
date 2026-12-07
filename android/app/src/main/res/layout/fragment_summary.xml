@@ -18,18 +18,13 @@
         android:paddingEnd="@dimen/page_padding"
         android:paddingBottom="12dp">
 
-        <!-- 44 高的点按范围；左负边距抵掉按钮自己的内边距，字形与标题左对齐（原型 .back-text） -->
+        <!-- 返回计量（原型 .back-text）：与称重页的返回键同一个样式，图标框贴着页边距 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/back"
-            style="@style/Widget.Jidan.Button.Text"
+            style="@style/Widget.Jidan.Button.Back"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="-12dp"
-            android:layout_marginBottom="2dp"
-            android:fontFamily="sans-serif-medium"
-            android:text="@string/summary_back"
-            android:textColor="@color/ink"
-            android:textSize="@dimen/text_16" />
+            android:text="@string/summary_back" />
 
         <TextView
             android:id="@+id/title"

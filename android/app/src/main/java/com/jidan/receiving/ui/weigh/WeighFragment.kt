@@ -1,6 +1,7 @@
 package com.jidan.receiving.ui.weigh
 
-import android.graphics.Typeface
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.SpannableString
@@ -9,7 +10,6 @@ import android.text.Spanned
 import android.text.TextUtils
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
-import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -309,11 +309,11 @@ class WeighFragment : Fragment() {
                     ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle,
                 )
                 btn.setTextAppearance(R.style.TextAppearance_Jidan_Button)
-                btn.minimumHeight = dp(52)
-                btn.textSize = 18f
+                btn.minimumHeight = resources.getDimensionPixelSize(R.dimen.button_height)
+                btn.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_20))
                 btn.strokeColor = ContextCompat.getColorStateList(ctx, R.color.warn_ink)
                 btn.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    .also { if (i == 0) it.marginEnd = dp(5) else it.marginStart = dp(5) }
+                    .also { if (i == 0) it.marginEnd = dp(4) else it.marginStart = dp(4) }
                 btn.text = getString(R.string.weigh_choose_k, k)
                 btn.setOnClickListener { vm.chooseK(k) }
                 b.askRow.addView(btn)
@@ -324,7 +324,20 @@ class WeighFragment : Fragment() {
         b.tareText.text = tareText(ctx, state)
         val sync = tareSyncChip(state.tareSync)
         b.tareSync.isVisible = sync != null
-        if (sync != null) b.tareSync.bindChip(sync)
+        if (sync != null) {
+            b.tareSync.text = sync.text
+            b.tareSync.setTextColor(
+                ContextCompat.getColor(
+                    ctx,
+                    when {
+                        sync.tone == StatusTone.ERR -> R.color.err_ink
+                        onInk -> R.color.on_accent
+                        else -> R.color.ink_2
+                    },
+                ),
+            )
+        }
+        bindChangeTare(b.changeTare, onInk)
 
         val tareFailed = state.ready && state.tareError.isNotBlank()
         b.tareErrorText.isVisible = tareFailed
@@ -395,10 +408,31 @@ class WeighFragment : Fragment() {
         b.changeTare.text = getString(if (card == TareCard.EMPTY_BOX) R.string.weigh_change_tare_close else R.string.weigh_change_tare)
         if (card == TareCard.NONE) return
         b.tareWeighBtn.isEnabled = state.emptyBox.available
+        // 显示用：负读数写成“−”，数字和“斤”之间不断行
         b.tareReading.text = EmptyBoxTare.reading(state.emptyBox)
+            .replace(Regex("-(?=\\d)"), "\u2212")
+            .replace(" 斤", "${TextGlue.NBSP}斤")
     }
 
-    /** 皮重行右边的标记（FB-5）：皮重由 APP 扣、不下发时不显示。 */
+    /**
+     * 皮重行的“换”：白卡上是标准描边小按钮；称重框变炭黑（已记录）时反白描边（透明底、白边白字），
+     * 卡上不再有第二个白色物件。
+     */
+    private fun bindChangeTare(btn: MaterialButton, onInk: Boolean) {
+        val ctx = btn.context
+        if (onInk) {
+            val white = ContextCompat.getColorStateList(ctx, R.color.on_accent)
+            btn.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+            btn.strokeColor = white
+            btn.setTextColor(white)
+        } else {
+            btn.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.btn_bg_outlined)
+            btn.strokeColor = ContextCompat.getColorStateList(ctx, R.color.btn_stroke_outlined)
+            btn.setTextColor(ContextCompat.getColorStateList(ctx, R.color.btn_text_ink))
+        }
+    }
+
+    /** 皮重行下面的小字（FB-5）：皮重由 APP 扣、不下发时不显示。 */
     private fun tareSyncChip(sync: TareSync): StatusChip? = when (sync) {
         TareSync.ByApp -> null
         TareSync.Pending -> StatusChip(getString(R.string.weigh_tare_pending), StatusTone.BUSY)
@@ -407,14 +441,18 @@ class WeighFragment : Fragment() {
         is TareSync.Failed -> StatusChip(getString(R.string.weigh_tare_send_failed), StatusTone.ERR)
     }
 
-    /** 皮重这一行：“2号包装箱 2斤”；一次放 k 箱时写“× k = 合计”（原型 live()）。没选时留白（皮重卡片在上面）。 */
+    /**
+     * 皮重这一行：“2号包装箱 2 斤”；一次放 k 箱时写“× k = 合计”（原型 live()）。没选时留白（皮重卡片在上面）。
+     * 名称不拆开、名称和重量之间用不断行空格；“×”“=”前面可以换行、后面粘住，所以行尾不会剩一个孤立的运算符。
+     */
     private fun tareText(ctx: android.content.Context, state: WeighUiState): CharSequence {
         val t = state.tare ?: return "—"
         val unitColor = if (state.phase.cardTone() == CardTone.OK) R.color.on_accent else R.color.ink_2
-        val out = SpannableStringBuilder(t.name).append(' ')
+        val nb = TextGlue.NBSP
+        val out = SpannableStringBuilder(TextGlue.noBreak(t.name)).append(nb)
         out.append(NumText.row(ctx, t.unit.format(), "斤", unitColor))
         if (state.k > 1) {
-            out.append(" × ${state.k} = ")
+            out.append(" ×$nb${state.k} =$nb")
             out.append(NumText.row(ctx, Jin(t.unit.cents * state.k).format(), "斤", unitColor))
         }
         return out
@@ -452,18 +490,12 @@ class WeighFragment : Fragment() {
         r.boxSeq.text = getString(R.string.weigh_box, box.seq)
         r.boxNet.text = NumText.row(ctx, box.net.format(), "斤")
         r.boxManual.isVisible = box.manual
-        when (printMark(state.printEnabled, warnable, box)) {
-            PrintMark.NONE -> r.boxMark.isVisible = false
-            PrintMark.DONE -> {
-                r.boxMark.isVisible = true
-                r.boxMark.text = "✓"
-                r.boxMark.setTextColor(ContextCompat.getColor(ctx, R.color.ink_2))
-            }
-            PrintMark.PENDING -> {
-                r.boxMark.isVisible = true
-                r.boxMark.text = getString(R.string.weigh_mark_unprinted)
-                r.boxMark.setTextColor(ContextCompat.getColor(ctx, R.color.warn_ink))
-            }
+        val mark = printMark(state.printEnabled, warnable, box)
+        r.boxCheck.isVisible = mark == PrintMark.DONE
+        r.boxMark.isVisible = mark == PrintMark.PENDING
+        if (mark == PrintMark.PENDING) {
+            r.boxMark.text = getString(R.string.weigh_mark_unprinted)
+            r.boxMark.setTextColor(ContextCompat.getColor(ctx, R.color.warn_ink))
         }
         r.boxRow.contentDescription = getString(R.string.weigh_box_adjust, box.seq)
         r.boxRow.setOnClickListener {
@@ -482,11 +514,11 @@ class WeighFragment : Fragment() {
         return out
     }
 
-    /** 均重一行：“均重 47 斤 46.50”——名称 15 号灰、取整后的均重 19 号粗、未取整的两位小数 13 号灰（原型 .avg）。 */
+    /** 均重一行：“均重 47 斤 46.50”——名称 14 号灰、取整后的均重 20 号 600、未取整的两位小数 12 号灰（原型 .avg）。 */
     private fun avgText(ctx: android.content.Context, avg: String?, raw: String?, empty: Boolean): CharSequence {
         val out = SpannableStringBuilder()
         out.append(getString(R.string.weigh_avg_key))
-        out.setSpan(AbsoluteSizeSpan(15, true), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_14)), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         out.setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.ink_2)), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         out.append("  ")
         val start = out.length
@@ -495,15 +527,19 @@ class WeighFragment : Fragment() {
         } else {
             out.append(NumText.row(ctx, avg, "斤"))
         }
-        out.setSpan(AbsoluteSizeSpan(19, true), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        out.setSpan(StyleSpan(Typeface.BOLD), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_20)), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (!empty && avg != null) {
+            ResourcesCompat.getFont(ctx, R.font.inter_semibold)?.let {
+                out.setSpan(NumText.TypefaceSpanCompat(it), start, start + avg.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
         val color = if (empty) R.color.idle else R.color.ink
         out.setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, color)), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         if (!empty && raw != null) {
             out.append("  ")
             val s2 = out.length
             out.append(raw)
-            out.setSpan(AbsoluteSizeSpan(13, true), s2, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_12)), s2, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             out.setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.ink_2)), s2, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             ResourcesCompat.getFont(ctx, R.font.inter_medium)?.let {
                 out.setSpan(NumText.TypefaceSpanCompat(it), s2, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

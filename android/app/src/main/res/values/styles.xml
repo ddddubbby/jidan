@@ -276,6 +276,21 @@
     <style name="Widget.Jidan.Button.Text.Danger">
         <item name="android:textColor">@color/btn_text_danger</item>
     </style>
+    <!-- 返回（称重页只有图标，汇总页“返回计量”）：48 高的文字按钮，左边 20dp 的 Lucide chevron-left，
+         左内边距为 0，图标框贴着页边距，和 Android 顶栏的返回键同一种对齐 -->
+    <style name="Widget.Jidan.Button.Back" parent="Widget.Jidan.Button.Text">
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:minWidth">@dimen/touch_min</item>
+        <item name="android:paddingLeft">0dp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">@dimen/text_16</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="icon">@drawable/ic_chevron_left</item>
+        <item name="iconGravity">start</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconPadding">4dp</item>
+        <item name="iconTint">@color/ink</item>
+    </style>
 
     <!-- ============ 三、面 ============ -->
     <!-- 无描边的浅灰块（收购价预览、打印进度） -->

@@ -51,7 +51,6 @@
     <string name="create_dev_scale">电子秤</string>
     <string name="create_dev_printer">标签打印机</string>
     <string name="create_ready_hint">建单完成。称重页见 P6-4。</string>
-    <string name="weigh_back">‹</string>
     <string name="weigh_net">净重</string>
     <string name="weigh_net_scale">秤上读数</string>
     <string name="weigh_net_k">净重（%1$d&#160;箱）</string>
@@ -74,7 +73,7 @@
     <string name="weigh_tare_send_failed">下发失败</string>
     <string name="weigh_record">记录</string>
     <string name="weigh_finish">确认计量完毕</string>
-    <string name="summary_back">‹ 返回计量</string>
+    <string name="summary_back">返回计量</string>
     <string name="summary_subtitle">批次 %1$s · %2$s</string>
     <string name="summary_amount">金额</string>
     <string name="summary_yuan">元</string>
@@ -167,7 +166,7 @@
     <string name="weigh_scale_lost">秤断开了</string>
     <string name="weigh_chip_ok">秤已连接</string>
     <string name="weigh_chip_off">秤未连接</string>
-    <string name="weigh_open_ledger">全部 ›</string>
+    <string name="weigh_open_ledger">全部</string>
     <string name="ledger_title">收购流水</string>
     <string name="ledger_title_n">收购流水 共 %1$d&#160;箱</string>
     <string name="ledger_manual_add">手工加一箱</string>

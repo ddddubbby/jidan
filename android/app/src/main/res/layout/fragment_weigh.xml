@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 对照 lab/app-sim.html screenWeigh（.scr-weigh）：顶栏 + 芯片，称重框是主角，下面是统计与最近几箱 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
@@ -16,27 +17,22 @@
         android:paddingEnd="@dimen/page_padding"
         android:paddingBottom="4dp">
 
+        <!-- 返回键要 48 的点按范围，比标题这一行的字高出一截：行的下边距收回 8，副标题不被推远 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="-10dp"
+            android:layout_marginBottom="-8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- 返回键 48×48 的点按范围，字形 28 号；上下左右负边距让字形与标题对齐（原型 .back） -->
+            <!-- 只有图标的返回键（原型 .back），与汇总页“返回计量”同一个样式 -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/back"
-                style="@style/Widget.Jidan.Button.Text"
+                style="@style/Widget.Jidan.Button.Back"
                 android:layout_width="@dimen/touch_min"
                 android:layout_height="@dimen/touch_min"
-                android:layout_marginStart="-12dp"
-                android:layout_marginEnd="4dp"
                 android:contentDescription="@string/weigh_back_desc"
-                android:paddingLeft="0dp"
-                android:paddingRight="0dp"
-                android:text="@string/weigh_back"
-                android:textColor="@color/ink"
-                android:textSize="@dimen/text_28" />
+                android:paddingRight="0dp" />
 
             <!-- 农户名允许多行换行，不截断（v7 4.4-6） -->
             <TextView
@@ -50,17 +46,15 @@
 
         <TextView
             android:id="@+id/subtitle"
-            style="@style/Text.Body"
+            style="@style/Text.Num.Lead"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/ink_2" />
+            android:layout_marginTop="4dp" />
 
-        <!-- 芯片自带上下各 9dp 的可点外扩，行的外边距相应收一点，看上去离副标题 10dp -->
+        <!-- 芯片自带上下各 9dp 的可点外扩，行本身不再加外边距，看上去离副标题约 8dp -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
             android:orientation="horizontal">
 
             <TextView
@@ -301,23 +295,32 @@
                             android:layout_height="wrap_content"
                             android:text="@string/weigh_tare" />
 
-                        <TextView
-                            android:id="@+id/tareText"
-                            style="@style/Text.RowValue"
+                        <!-- 皮重文字独占这一列，按整段均衡换行；下面一行小字写下发到秤了没有 -->
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginHorizontal="8dp"
-                            android:layout_weight="1" />
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:paddingVertical="4dp">
 
-                        <!-- 下发到秤了没有：已下发（炭黑）、下发中 / 待下发（灰）、下发失败（红）；皮重由 APP 扣时不显示 -->
-                        <TextView
-                            android:id="@+id/tareSync"
-                            style="@style/Chip"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:maxLines="1"
-                            android:visibility="gone" />
+                            <TextView
+                                android:id="@+id/tareText"
+                                style="@style/Text.RowValue"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:breakStrategy="balanced" />
+
+                            <!-- 已下发 / 下发中 / 待下发（次级灰；炭黑卡上白）、下发失败（红）；纯文字，不做胶囊；皮重由 APP 扣时不显示 -->
+                            <TextView
+                                android:id="@+id/tareSync"
+                                style="@style/Text.Caption"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:textSize="@dimen/type_label"
+                                android:visibility="gone" />
+                        </LinearLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/changeTare"
@@ -425,6 +428,7 @@
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
                         android:orientation="vertical"
                         android:paddingTop="4dp">
@@ -449,8 +453,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:minHeight="@dimen/touch_min"
+                        android:paddingRight="8dp"
                         android:text="@string/weigh_open_ledger"
-                        android:visibility="gone" />
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_chevron_right"
+                        app:iconGravity="textEnd"
+                        app:iconPadding="4dp"
+                        app:iconSize="20dp"
+                        app:iconTint="@null" />
                 </LinearLayout>
 
                 <LinearLayout
