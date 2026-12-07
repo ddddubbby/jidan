@@ -203,7 +203,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
         <div v-if="others.length" class="rl-pick">
           <button v-for="r in others" :key="r.id" :disabled="busy" @click="choose(r)">
             <span><b>{{ r.name }}</b><span class="muted rl-sub">{{ packText(r) }}，每斤尾差 {{ num(r.coef) }} 元</span></span>
-            <span class="num nb"><b v-if="prices[r.id] != null">{{ num(prices[r.id]) }} 元/箱</b></span>
+            <span class="num nb"><b v-if="prices[r.id] != null">{{ num(prices[r.id]) }} 元/箱</b><span v-else class="muted">—</span></span>
           </button>
         </div>
         <template v-else>

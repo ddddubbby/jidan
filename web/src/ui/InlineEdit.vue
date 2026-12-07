@@ -12,7 +12,7 @@ const open = defineModel<boolean>('open', { default: false })
   <span v-if="locked" class="ie locked"><slot /></span>
   <Popover v-else v-model:open="open">
     <PopoverTrigger class="ie" :aria-label="'修改' + label"><slot /></PopoverTrigger>
-    <PopoverContent class="pop" side="bottom" align="start" :side-offset="4" :aria-label="label">
+    <PopoverContent class="pop" side="bottom" align="start" :side-offset="4" :collision-padding="16" :aria-label="label">
       <slot name="editor" :close="() => (open = false)" />
     </PopoverContent>
   </Popover>

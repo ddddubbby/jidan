@@ -92,7 +92,7 @@ async function commitDate(iso: string, close: () => void) {
         </InlineEdit>
       </span>
     </div>
-    <div class="cell"><span class="k">手机号</span><span class="v num small">{{ d.vendor?.phones?.[0] ? fmtPhone(d.vendor.phones[0]) : '—' }}</span></div>
+    <div class="cell"><span class="k">手机号</span><span class="v num">{{ d.vendor?.phones?.[0] ? fmtPhone(d.vendor.phones[0]) : '—' }}</span></div>
     <div class="cell">
       <span class="k">收购仓库</span>
       <span class="v">
@@ -121,7 +121,7 @@ async function commitDate(iso: string, close: () => void) {
     <div class="cell"><span class="k">好生意供应商编码</span><span class="v num">{{ d.vendor?.hsCode || '—' }}</span></div>
     <div class="cell"><span class="k">均重取整</span><span class="v">{{ ({ HALF: '四舍五入', FLOOR: '抹零', CEIL: '进位' } as Record<string, string>)[d.pricing?.roundMode ?? ''] ?? '—' }}</span></div>
     <div class="cell"><span class="k">磅秤员</span><span class="v">{{ d.operator?.name }}</span></div>
-    <div class="cell"><span class="k">好生意单据</span><span class="v small num" :title="d.hsId">{{ d.hsId || '—' }}</span></div>
+    <div class="cell"><span class="k">好生意单据</span><span class="v num">{{ d.hsId || '—' }}</span></div>
   </div>
 
   <h2 class="sec-title">商品行</h2>
@@ -158,8 +158,8 @@ async function commitDate(iso: string, close: () => void) {
 .info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1) 0; padding: var(--sp-4) var(--sp-3); }
 .info > .cell { min-width: 0; padding: var(--sp-2) var(--sp-3); text-align: left; }
 .cell .k { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
+/* 值一律中号；好生意单据号这类长编号整段显示，放不下就在格子里折行，不截断 */
 .cell .v { display: block; margin-top: 2px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-label); overflow-wrap: anywhere; }
-.cell .v.small { font-size: var(--fs-sm); line-height: var(--lh-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sec-title { margin: 0; padding: var(--sp-4) var(--sp-5) var(--sp-3); border-top: var(--hair); font-size: var(--fs-md); line-height: var(--lh-md); }
 .pop .pnote { margin-top: var(--sp-2); font-size: var(--fs-xs); line-height: var(--lh-xs); }
 /* 商品行表格并进单据这张纸，不再单独描边 */
@@ -173,6 +173,8 @@ async function commitDate(iso: string, close: () => void) {
   .info { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1099px) {
+  /* 字段区、“商品行”标题、表格首列同一条左缘（16） */
+  .info { padding-inline: var(--sp-1); }
   .sec-title { padding-inline: var(--sp-4); }
   .sheet .t th:first-child, .sheet .t td:first-child { padding-left: var(--sp-4); }
   .sheet .t th:last-child, .sheet .t td:last-child { padding-right: var(--sp-4); }

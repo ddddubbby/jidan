@@ -162,13 +162,13 @@ async function addBoxes() {
       <table class="t boxes">
         <thead>
           <tr>
-            <th class="seqc">箱序号</th><th>称重时间</th><th>净重</th><th>包装箱</th><th class="r">皮重</th><th></th>
+            <th class="seqc">箱序号</th><th class="mhide">称重时间</th><th>净重</th><th>包装箱</th><th class="r">皮重</th><th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="b in rows" :key="b.seq">
             <td class="num seqc">第 {{ b.seq }} 箱</td>
-            <td class="num nb">{{ when(b.weighedAt) }}</td>
+            <td class="num nb mhide">{{ when(b.weighedAt) }}</td>
             <td class="nb">
               <input
                 v-if="editing === b.seq"
@@ -203,7 +203,7 @@ async function addBoxes() {
           </tr>
           <tr v-if="editable && !onlyManual" class="addrow">
             <td class="num muted seqc">第 {{ nextSeq }} 箱</td>
-            <td></td>
+            <td class="mhide"></td>
             <td colspan="4">
               <span class="setrow tight">
                 <input
@@ -252,4 +252,10 @@ async function addBoxes() {
 .mfilter:hover { border-color: var(--ink); }
 .mfilter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-accent); }
 .boxes td .tag { margin-left: var(--sp-2); }
+/* 手机上抽屉只有一屏宽：称重时间让位，格子收紧，表格留在页边距以内 */
+@media (max-width: 639px) {
+  .t.boxes .mhide { display: none; }
+  .t.boxes .seqc { width: auto; }
+  .t.boxes .del { padding-inline: var(--sp-2); }
+}
 </style>
