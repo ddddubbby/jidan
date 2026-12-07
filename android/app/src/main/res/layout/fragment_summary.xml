@@ -142,14 +142,15 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 事实行（原型 .facts / .fact）：左边小标签 + 值，可点的行右边一个箭头；行与行之间发丝线 -->
+            <!-- 事实行（原型 .facts / .fact）：左边小标签 + 值，可点的行右边一个箭头；行与行之间发丝线。
+                 第一行上面不画线：紧挨着金额卡的边，再加一条就是两道分隔 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:divider="@drawable/bg_hairline"
                 android:orientation="vertical"
-                android:showDividers="beginning|middle|end">
+                android:showDividers="middle|end">
 
                 <LinearLayout
                     android:layout_width="match_parent"
