@@ -26,7 +26,7 @@ function commit() {
 
 <template>
   <span class="datefield">
-    <span class="seg sm">
+    <span class="seg">
       <button v-for="[k, t] in quick" :key="k" type="button" :aria-pressed="model === shiftDay(today(), k)" @click="model = shiftDay(today(), k)">{{ t }}</button>
     </span>
     <input v-model="text" class="in" :class="{ bad }" aria-label="日期" @keydown.enter.prevent="commit" @blur="commit" />
@@ -36,5 +36,6 @@ function commit() {
 <style>
 .datefield { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .pop .datefield, .pop .seg { flex-wrap: nowrap; }
-.datefield .in { width: 132px; height: var(--h-btn-sm); text-align: center; font-variant-numeric: tabular-nums; }
+/* 快捷日期与输入框同高，和旁边的仓库选项也同高（36） */
+.datefield .in { width: 132px; text-align: center; font-variant-numeric: tabular-nums; }
 </style>

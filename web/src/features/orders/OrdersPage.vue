@@ -147,8 +147,9 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
 
   <div v-if="missing.length" class="strip">
     <div class="sitem">
-      今日基准价未录：{{ missing.map((m) => m.specName).join('、') }}
-      <button class="btn sm" @click="fixPrice(missing[0].specId!)">录入 {{ missing[0].specName }} 基准价</button>
+      <span class="ambdot" aria-hidden="true"></span>
+      <span>今日基准价未录：{{ missing.map((m) => m.specName).join('、') }}</span>
+      <button class="link" @click="fixPrice(missing[0].specId!)">录入 {{ missing[0].specName }} 基准价</button>
     </div>
   </div>
 
@@ -194,8 +195,8 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
             <td class="r">{{ o.boxCount }}</td>
             <td class="r narrowhide hf"><Num :value="o.avgJin" unit="斤" /></td>
             <td class="r hf">
-              <button v-if="fixOf(o) === 'price'" class="fixlink" @click.stop="fixInRow(o)" @keydown.enter.stop>录入基准价</button>
-              <button v-else-if="fixOf(o) === 'rule'" class="fixlink" @click.stop="fixInRow(o)" @keydown.enter.stop>选择规则</button>
+              <button v-if="fixOf(o) === 'price'" class="link" @click.stop="fixInRow(o)" @keydown.enter.stop>录入基准价</button>
+              <button v-else-if="fixOf(o) === 'rule'" class="link" @click.stop="fixInRow(o)" @keydown.enter.stop>选择规则</button>
               <Num v-else :value="o.price" />
             </td>
             <td class="r">
@@ -208,7 +209,8 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
                 <span v-if="o.manualCount" class="tag">手录 {{ o.manualCount }} 箱</span>
               </template>
               <span v-else-if="showError(o)" class="errline" :title="o.pushError">{{ firstSentence(o.pushError!) }}</span>
-              <span v-else class="pill" :class="statusOf(o)[1]">{{ statusOf(o)[0] }}</span>
+              <span v-else-if="statusOf(o)[1] === 'err'" class="pill err">{{ statusOf(o)[0] }}</span>
+              <span v-else class="stx" :class="statusOf(o)[1]">{{ statusOf(o)[0] }}</span>
             </td>
           </tr>
         </tbody>

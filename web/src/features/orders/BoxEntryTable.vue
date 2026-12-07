@@ -166,6 +166,7 @@ defineExpose({ focus: () => addEl.value?.focus() })
 
 <style>
 .t.boxes td { height: var(--h-row); padding: var(--sp-1) var(--sp-3); }
+@media (max-width: 639px) { .t.boxes td { padding-inline: var(--sp-2); } }
 .boxes .seqc { width: 96px; white-space: nowrap; color: var(--ink-2); }
 .netbtn { padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); border: 0; border-radius: var(--r-sm); background: none; font-weight: var(--fw-title); font-variant-numeric: tabular-nums; text-decoration: underline dashed var(--edge); text-decoration-thickness: 1px; text-underline-offset: 5px; transition: background-color var(--t-hover) var(--ease-out); }
 .netbtn:hover { background: var(--sunken); text-decoration-color: var(--ink); }
@@ -174,9 +175,16 @@ defineExpose({ focus: () => addEl.value?.focus() })
 .boxes tr:hover .del, .boxes tr:focus-within .del { opacity: 1; }
 @media (hover: none) { .boxes .del { opacity: 1; } }
 .addrow td { background: var(--sunken); }
+/* 录入行展开粘贴框后变高：“第 N 箱”贴顶，与输入框同一行 */
+.boxes .addrow td { vertical-align: top; }
+.boxes .addrow td.seqc { padding-top: calc(var(--sp-1) + (var(--h-btn-sm) - var(--lh-sm)) / 2); }
 .boxes .addrow input.in { width: 200px; height: var(--h-btn-sm); }
 .setrow.tight { gap: var(--sp-2); }
-.pastebox { display: block; width: 100%; min-height: 96px; margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px dashed var(--edge); border-radius: var(--r-sm); background: var(--surface); resize: vertical; font-variant-numeric: tabular-nums; }
+/* 粘贴框是普通输入框：1px 实线控件描边，聚焦时只多一圈焦点环；示例占位字用不可用字色，不像已填的值 */
+.pastebox { display: block; width: 100%; min-height: 96px; margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); resize: vertical; font-variant-numeric: tabular-nums; transition: border-color var(--t-hover) var(--ease-out); }
+.pastebox:hover { border-color: var(--ink-2); }
+.pastebox:focus-visible { border-color: var(--ink); }
+.pastebox::placeholder { color: var(--disabled-ink); }
 .pastego { margin-top: var(--sp-2); }
-@media (prefers-reduced-motion: reduce) { .netbtn, .boxes .del { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .netbtn, .boxes .del, .pastebox { transition: none !important; } }
 </style>

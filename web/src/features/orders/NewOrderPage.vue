@@ -332,10 +332,10 @@ onBeforeUnmount(() => {
           </div>
           <template v-else-if="vendor">
             <input v-if="rules.length > 6" v-model="ruleQ" class="in" placeholder="规则名称、商品或规格" autocomplete="off" aria-label="筛选定价规则" />
-            <div v-if="shownRules.length" class="pick">
+            <div v-if="shownRules.length" class="pick rulepick fade-y">
               <button v-for="r in shownRules" :key="r.id" @click="pickRule(r.id)">
                 <span><b>{{ r.name }}</b><span class="muted nw-pack">{{ packText(r) }}</span></span>
-                <small v-if="priceOf(r.specId) == null" class="tag">无基准价</small>
+                <small v-if="priceOf(r.specId) == null" class="muted nobase">无基准价</small>
               </button>
             </div>
             <div v-else-if="rules.length" class="pick"><button disabled>没有匹配的规则</button></div>
@@ -383,7 +383,7 @@ onBeforeUnmount(() => {
         <div class="nw-amt none">—</div>
         <div class="nw-fixline">
           <span class="tag">无 {{ dot(date) }} 基准价</span>
-          <button class="btn sm fix" @click="fixPrice">录入</button>
+          <button class="link" @click="fixPrice">录入</button>
         </div>
       </template>
       <div v-else class="nw-amt none">—</div>
@@ -402,19 +402,18 @@ onBeforeUnmount(() => {
 
 <style>
 .nw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-5); align-items: start; }
-/* 四步在同一张纸上，用细线分开；当前一步用选中行的底和强调色序号，没轮到的淡下去 */
+/* 四步在同一张纸上，用细线分开；当前一步只用强调色的序号与标题，不铺底色；没轮到的标题用次级字 */
 .nw-steps { display: grid; min-width: 0; background: var(--surface); border: var(--hair); border-radius: var(--r-lg); }
-.nw-step { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: var(--sp-4); padding: var(--sp-5); border-top: var(--hair); transition: background-color var(--t-state) var(--ease-out), opacity var(--t-state) var(--ease-out); }
+.nw-step { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: var(--sp-4); padding: var(--sp-5); border-top: var(--hair); }
 .nw-step:first-child { border-top: 0; border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0; }
 .nw-step:last-child { border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); }
 .nw-step .lbl { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--h-input); font-weight: var(--fw-title); }
 .nw-step .lbl i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid var(--edge); border-radius: 50%; font-style: normal; font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
 .nw-step .lbl i .ic { width: 14px; height: 14px; }
 .nw-step.done .lbl i { background: var(--ink); border-color: var(--ink); color: var(--on-accent); }
-.nw-step.active { background: var(--accent-bg); }
 .nw-step.active .lbl { color: var(--accent); }
 .nw-step.active .lbl i { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.nw-step.todo { opacity: .55; }
+.nw-step.todo .lbl { color: var(--ink-2); }
 .nw-big { font-size: var(--fs-md); line-height: var(--lh-md); }
 .nw-none { margin: 0 0 var(--sp-2); }
 .nw-combo { position: relative; max-width: 420px; }
@@ -423,12 +422,14 @@ onBeforeUnmount(() => {
 .pick button { display: flex; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: var(--h-btn); padding: var(--sp-2) var(--sp-3); border: 0; border-bottom: var(--hair); background: var(--surface); text-align: left; transition: background-color var(--t-hover) var(--ease-out); }
 .pick button:last-child { border-bottom: 0; }
 .pick button:disabled { color: var(--ink-2); cursor: default; }
-.pick button .tag { align-self: center; }
+.pick button .nobase { align-self: center; flex: none; }
 .pick button .num { flex: none; white-space: nowrap; }
 .pick button:hover:not(:disabled) { background: var(--sunken); }
 .pick b { font-weight: var(--fw-label); }
 .nw-pack { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .pick button > span:first-child { min-width: 0; }
+/* 每条规则两行字（名称、包装），高 = 上下留白 8+8、两行 22+4+18、分隔线 1 = 61。露出 4 条半，截在半行处一看就知道还能往下滚 */
+.pick.rulepick { max-height: calc(4.5 * 61px); }
 .nw-sum { margin-bottom: var(--sp-3); }
 .nw-sum b { font-weight: var(--fw-label); }
 .nw-steps .twrap { border: var(--hair); }
@@ -439,7 +440,7 @@ onBeforeUnmount(() => {
 .nw-amt.none { color: var(--disabled-ink); }
 .nw-calc { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .nw-formula { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.nw-fixline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
+.nw-fixline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
 .nw-side > .inline-err { margin-top: var(--sp-2); }
 .nw-side .act { display: grid; gap: var(--sp-2); margin-top: var(--sp-5); }
 .nw-side .act .btn { width: 100%; white-space: normal; text-align: center; }
@@ -449,12 +450,19 @@ onBeforeUnmount(() => {
 @media (max-width: 1099px) {
   .nw-grid { grid-template-columns: minmax(0, 1fr); }
   .nw-side { position: static; order: -1; }
+  /* 还没有金额时金额卡收成一行：金额 — 无某日基准价 录入 */
+  .nw-side:has(> .nw-amt.none) { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-3); }
+  .nw-side:has(> .nw-amt.none) > .nw-amt { margin: 0; }
+  .nw-side:has(> .nw-amt.none) > .nw-fixline { margin: 0; }
+  .nw-side:has(> .nw-amt.none) > .inline-err { flex-basis: 100%; }
   /* 单列时金额卡在最上面，逐箱录入在下面：保存按钮固定在窗口底边，录上百箱也够得着 */
   .nw-side .act { position: fixed; left: var(--side); right: 0; bottom: 0; z-index: var(--z-sticky); margin: 0; padding: var(--sp-3) var(--sp-5); justify-items: end; background: var(--surface); border-top: var(--hair); }
   .nw-side .act .btn { width: min(100%, 420px); }
   .nw-side .act p { max-width: 100%; text-align: right; }
   .nw-side .act .inline-err { max-height: 4.6em; }
   .nw-steps { margin-bottom: calc(2 * var(--sp-7)); }
+  /* 底边固定的保存条约 70–100 高：键盘、聚焦把输入框滚进视野时，停在条的上面（条高加 16） */
+  html:has(.nw-side .act) { scroll-padding-bottom: calc(var(--h-btn-lg) + 2 * var(--sp-3) + var(--sp-2) + var(--lh-xs) + var(--sp-4)); }
 }
 @media (max-width: 720px) {
   .nw-step { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-4); }
@@ -464,5 +472,5 @@ onBeforeUnmount(() => {
   .nw-side { padding: var(--sp-4); }
   .nw-side .act { left: 0; padding: var(--sp-3) var(--sp-4); }
 }
-@media (prefers-reduced-motion: reduce) { .nw-step, .pick button { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .pick button { transition: none !important; } }
 </style>

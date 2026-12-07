@@ -114,8 +114,10 @@ const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
         <td class="num muted nb narrowhide">{{ when(a.lastLoginAt) }}</td>
         <td><span class="pill" :class="{ ok: a.enabled }">{{ a.enabled ? '启用' : '已停用' }}</span></td>
         <td class="r nb">
-          <button class="btn sm ghost" @click="askReset(a)">重置密码</button>
-          <button class="btn sm ghost" @click="toggle(a)">{{ a.enabled ? '停用' : '启用' }}</button>
+          <span class="acops">
+            <button class="link" @click="askReset(a)">重置密码</button>
+            <button class="link" @click="toggle(a)">{{ a.enabled ? '停用' : '启用' }}</button>
+          </span>
         </td>
       </tr>
       <tr v-if="loaded && !accounts.length">
@@ -148,6 +150,12 @@ const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
 /* 姓名可能很长：在格子里换行，但不窄到一行一个字；窄屏时最近登录先让位 */
 .acname { min-width: 9em; overflow-wrap: anywhere; }
 .acname b { font-weight: var(--fw-label); }
+.acops { display: inline-flex; align-items: center; gap: var(--sp-4); }
+@media (max-width: 639px) {
+  /* 手机上两个操作上下叠放，姓名不再撑宽：整行放得进一屏，操作完整可见 */
+  .acname { min-width: 0; }
+  .acops { flex-direction: column; align-items: flex-end; gap: var(--sp-1); }
+}
 .pwshow { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-4) 0 0; flex-wrap: wrap; }
 .pwshow b { font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 </style>

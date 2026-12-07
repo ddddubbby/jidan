@@ -162,21 +162,23 @@ function backTo() {
   <template v-else-if="!loading">
     <div v-if="missing.length" class="strip">
       <div class="sitem">
-        {{ missing.length }} 个规格未录
-        <button v-if="canCopy" class="btn sm" @click="copyPrev">全部沿用前一天</button>
+        <span class="ambdot" aria-hidden="true"></span>
+        <span>{{ missing.length }} 个规格未录</span>
+        <button v-if="canCopy" class="link" @click="copyPrev">全部沿用前一天</button>
       </div>
     </div>
 
-    <table class="t narrow">
+    <div class="twrap narrow">
+    <table class="t prices">
       <thead>
-        <tr><th>规格</th><th class="r">标准净含量</th><th class="r">前一天</th><th class="pcol">基准价（元/箱）</th><th>状态</th></tr>
+        <tr><th>规格</th><th class="r">标准净含量</th><th class="r mhide">前一天</th><th class="pcol">基准价（元/箱）</th><th>状态</th></tr>
       </thead>
       <tbody>
         <template v-for="r in rows" :key="r.specId">
         <tr :class="{ errfirst: !!r.err }">
           <td class="spname"><b>{{ r.name }}</b></td>
           <td class="r"><Num :value="r.stdNetJin" unit="斤" /></td>
-          <td class="r"><Num :value="r.prev" /></td>
+          <td class="r mhide"><Num :value="r.prev" /></td>
           <td>
             <input
               :ref="(el) => (inputs[r.specId] = el as HTMLInputElement | null)"
@@ -197,7 +199,7 @@ function backTo() {
               <span v-if="r.refreshed" class="muted waitnote">{{ r.refreshed }}</span>
             </template>
             <template v-else>
-              <span class="tag">未录</span>
+              <span class="stx">未录</span>
               <span v-if="waiting[r.name]" class="muted waitnote">{{ waiting[r.name] }} 张待审核在等</span>
             </template>
           </td>
@@ -208,6 +210,7 @@ function backTo() {
         <tr v-if="!rows.length"><td colspan="5" class="empty">没有启用的规格 <button class="btn sm" @click="router.push('/basics')">去新增规格</button></td></tr>
       </tbody>
     </table>
+    </div>
   </template>
 </template>
 
@@ -221,4 +224,19 @@ function backTo() {
 .spname { min-width: 9em; overflow-wrap: anywhere; }
 .waitnote { margin-left: var(--sp-2); font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .top .btn.ghost:disabled { background: none; border-color: transparent; }
+/* “后一天”的箭头对齐下面表格的右缘：按钮右侧留白伸到页边外 */
+.top .acts > .btn.ghost:last-child { margin-right: calc(-1 * var(--sp-4)); }
+@media (max-width: 639px) {
+  /* 手机上前一天列让位，输入框收窄，输入框和状态都留在屏内 */
+  .t.prices .mhide { display: none; }
+  .t.prices .pcol { width: auto; }
+  .t.prices .in { width: 96px; }
+  .t.prices .spname { min-width: 0; white-space: nowrap; }
+  /* 状态格可以折行：“N 张待审核在等”另起一行，两行均分 */
+  .t.prices td.nb { white-space: normal; }
+  .t.prices .waitnote { display: block; margin-left: 0; text-wrap: balance; }
+  /* 日期切换折到标题下面时，改为“前一天”的箭头对齐标题左缘 */
+  .top .acts > .btn.ghost:last-child { margin-right: 0; }
+  .top .acts > .btn.ghost:first-child { margin-left: calc(-1 * var(--sp-4)); }
+}
 </style>

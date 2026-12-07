@@ -175,10 +175,9 @@ const goNext = () => router.push('/orders/' + next.value!.id)
   <template v-else-if="d">
     <div class="top">
       <div>
-        <h1 class="num">{{ d.code }}</h1>
+        <div class="titleline"><h1 class="num">{{ d.code }}</h1><span class="pill stat" :class="pill[1]">{{ pill[0] }}</span></div>
         <p>批次 {{ d.batchNo }} · {{ dot(d.bizDate ?? '') }} {{ (d.createdAt ?? '').slice(11, 16) }} {{ d.source === 'WEB' ? '管理端自建' : `${d.operator?.name ?? ''}用 APP 提交` }}</p>
       </div>
-      <div class="acts"><span class="pill big" :class="pill[1]">{{ pill[0] }}</span></div>
     </div>
 
     <div class="dgrid">
@@ -193,38 +192,41 @@ const goNext = () => router.push('/orders/' + next.value!.id)
         </div>
       </div>
 
-      <aside class="card side-panel">
-        <span class="k">金额</span>
-        <template v-if="d.pricing?.unitPrice != null">
-          <div class="amt"><Num :value="money(d.pricing.amount)" unit="元" /></div>
-          <span class="calc">{{ d.pricing.unitPrice }} 元/箱 × {{ d.pricing.boxCount }} 箱</span>
-          <span v-if="d.submittedDiffers && d.submittedAmount != null" class="was">
-            APP 提交时 {{ d.submittedPrice ?? '—' }} 元/箱 · {{ money(d.submittedAmount) }} 元
-          </span>
-        </template>
-        <template v-else>
-          <div class="amt none">—</div>
-          <div class="fixline"><span class="tag">{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
-        </template>
-        <hr />
-        <div class="row"><span class="muted">累计净重</span><span class="v"><Num :value="d.pricing?.totalJin" unit="斤" /></span></div>
-        <div class="row">
-          <span class="muted">均重</span>
-          <span class="v"><Num :value="d.pricing?.avgJin" unit="斤" /> <small class="muted">原始 {{ d.pricing?.rawAvgJin?.toFixed(2) }}</small></span>
+      <aside class="card side-panel" :class="{ void: status === 'VOID' }">
+        <div class="sp-amt">
+          <span class="k">金额</span>
+          <template v-if="d.pricing?.unitPrice != null">
+            <div class="amt"><Num :value="money(d.pricing.amount)" unit="元" /></div>
+            <span class="calc">{{ d.pricing.unitPrice }} 元/箱 × {{ d.pricing.boxCount }} 箱</span>
+            <span v-if="d.submittedDiffers && d.submittedAmount != null" class="was">
+              APP 提交时 {{ d.submittedPrice ?? '—' }} 元/箱 · {{ money(d.submittedAmount) }} 元
+            </span>
+          </template>
+          <template v-else>
+            <div class="amt none">—</div>
+            <div class="fixline"><span class="tag">{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
+          </template>
         </div>
-        <div class="row"><span class="muted">定价规则</span><span class="v rulename">{{ d.pricing?.ruleName ?? '—' }}</span></div>
-        <div v-if="manualCount" class="row"><span class="muted">手录</span><span class="v"><span class="tag">{{ manualCount }} 箱</span></span></div>
+        <div class="sp-rows">
+          <div class="row"><span class="muted">累计净重</span><span class="v"><Num :value="d.pricing?.totalJin" unit="斤" /></span></div>
+          <div class="row">
+            <span class="muted">均重</span>
+            <span class="v"><Num :value="d.pricing?.avgJin" unit="斤" /> <small class="muted">原始 {{ d.pricing?.rawAvgJin?.toFixed(2) }}</small></span>
+          </div>
+          <div class="row"><span class="muted">定价规则</span><span class="v rulename">{{ d.pricing?.ruleName ?? '—' }}</span></div>
+          <div v-if="manualCount" class="row"><span class="muted">手录</span><span class="v"><span class="tag">{{ manualCount }} 箱</span></span></div>
 
-        <div v-if="status === 'APPROVED' && d.pushError" class="result err">
-          <b>回传{{ docName }}失败</b><span class="errfull" tabindex="0">{{ d.pushError }}</span>
+          <div v-if="status === 'APPROVED' && d.pushError" class="result err">
+            <b>回传{{ docName }}失败</b><span class="errfull" tabindex="0">{{ d.pushError }}</span>
+          </div>
+          <div v-else-if="status === 'APPROVED'" class="result wait">
+            <b>已审核，等待回传{{ docName }}</b>{{ d.approver?.name }} 审核 · 已锁定
+          </div>
+          <div v-else-if="status === 'PUSHED'" class="result ok">
+            <b>已回传好生意{{ docName }}</b><span class="num">单据 {{ d.hsId || '—' }}</span><br />{{ d.approver?.name }} 审核 · 已锁定
+          </div>
+          <div v-else-if="status === 'VOID'" class="result wait"><b>已作废</b>不能修改，批次号不再复用</div>
         </div>
-        <div v-else-if="status === 'APPROVED'" class="result wait">
-          <b>已审核，等待回传{{ docName }}</b>{{ d.approver?.name }} 审核 · 已锁定
-        </div>
-        <div v-else-if="status === 'PUSHED'" class="result ok">
-          <b>已回传好生意{{ docName }}</b><span class="num">单据 {{ d.hsId || '—' }}</span><br />{{ d.approver?.name }} 审核 · 已锁定
-        </div>
-        <div v-else-if="status === 'VOID'" class="result wait"><b>已作废</b>不能修改，批次号不再复用</div>
 
         <div class="act">
           <!-- 回传（含正在审核）中：占住主按钮的位置 -->
@@ -239,10 +241,10 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 
           <template v-else-if="status === 'APPROVED'">
             <button class="btn primary lg" @click="pushGo">{{ d.pushError ? '重新回传' : '回传' }}</button>
-            <button class="btn ghost" @click="unapprove">退回待审核</button>
+            <button class="btn" @click="unapprove">退回待审核</button>
             <Popover v-model:open="markOpen">
-              <PopoverTrigger class="btn ghost">标记为已回传</PopoverTrigger>
-              <PopoverContent class="pop" side="bottom" align="end" :side-offset="6" aria-label="标记为已回传">
+              <PopoverTrigger class="btn">标记为已回传</PopoverTrigger>
+              <PopoverContent class="pop" side="bottom" align="end" :side-offset="6" :collision-padding="16" aria-label="标记为已回传">
                 <label class="field">
                   <span>好生意单号（选填）</span>
                   <input v-model="hsId" class="in" autocomplete="off" aria-label="好生意单号" @keydown.enter.prevent="markGo" />
@@ -280,7 +282,10 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 </template>
 
 <style>
-.pill.big { padding: 2px var(--sp-3); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+/* 单号和状态同一行；状态标签用不可用底、不描边，和页面底分得开 */
+.titleline { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
+.pill.stat { padding: 2px var(--sp-2); border-color: transparent; background: var(--disabled-bg); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.pill.stat.err { background: var(--err-bg); }
 .dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-5); align-items: start; }
 /* 左边整张单据是一张纸：表头、商品行、计价说明在同一块白底里，用细线分开 */
 .sheet { min-width: 0; background: var(--surface); border: var(--hair); border-radius: var(--r-lg); }
@@ -292,42 +297,51 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 .side-panel .k { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
 .amt { margin: var(--sp-1) 0; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-title); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .amt.none { color: var(--disabled-ink); }
+/* 作废单的金额不再算数：次级字加删除线，不用强调色 */
+.side-panel.void .amt { color: var(--ink-2); text-decoration: line-through; text-decoration-thickness: 1px; }
+/* 单位不划线：行内块不接父级的删除线；行内块也不吃 text-autospace，间距手补成与正常金额一致 */
+.side-panel.void .amt .nu { display: inline-block; margin-left: var(--sp-1); }
 .calc { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .was { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .fixline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
-.side-panel hr { border: 0; border-top: var(--hair); margin: var(--sp-4) 0 var(--sp-3); }
+.sp-amt > .calc, .sp-amt > .was { display: block; }
+.sp-rows { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: var(--hair); }
 .side-panel .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); padding: var(--sp-1) 0; }
 .side-panel .row .muted { flex: none; white-space: nowrap; }
 .side-panel .row .v { font-weight: var(--fw-label); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .side-panel .row .v small { font-weight: var(--fw-body); }
 .side-panel .row .v.rulename { max-width: 190px; }
 .side-panel .result { margin: var(--sp-4) 0 0; }
-.side-panel .act { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); margin-top: var(--sp-5); }
+/* 主按钮占满一行；退回、标记两个次按钮并排等分；作废、提示各占一行 */
+.side-panel .act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); margin-top: var(--sp-5); }
 .side-panel .act .btn { width: 100%; }
+.side-panel .act > .lg, .side-panel .act > .red, .side-panel .act > .note { grid-column: 1 / -1; }
 .side-panel .act .note { margin: 0; text-align: center; }
 /* 好生意返回的失败原因可能很长：完整显示，太长就在框里滚动 */
 .errfull { display: block; max-height: min(180px, 30vh); overflow-y: auto; }
-/* 下一张的农户名可能很长：按钮里省略，鼠标停上去看全名 */
-.nxt { max-width: 100%; white-space: pre; }
+/* 下一张的农户名可能很长：按钮里省略，鼠标停上去看全名。全角冒号自带空白，不再叠按钮的间隙 */
+.btn.nxt { max-width: 100%; gap: 0; }
 .nxtname { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .markrow { display: flex; justify-content: flex-end; margin-top: var(--sp-3); }
-.dialog .calc { margin-top: var(--sp-1); }
+/* 要压过确认框正文段落的 8px 上边距（.dialog .dbody > p），选择器写到同一层 */
+.dialog .dbody > .calc { margin-top: var(--sp-1); }
 @media (max-width: 1099px) {
   .dgrid { grid-template-columns: minmax(0, 1fr); }
-  .side-panel { position: static; order: -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row dense; column-gap: var(--sp-5); align-items: start; }
-  .side-panel > hr { display: none; }
-  .side-panel > .k, .side-panel > .amt, .side-panel > .calc, .side-panel > .was, .side-panel > .fixline { grid-column: 1; }
-  .side-panel > .row, .side-panel > .result { grid-column: 2; }
-  /* 单列时这张卡在最上面，主按钮贴在视口底边，长报错把它顶下去时也够得着 */
-  .side-panel > .act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); position: sticky; bottom: 0; z-index: var(--z-sticky); margin: var(--sp-4) calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5); border-top: var(--hair); border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); background: var(--surface); }
+  /* 单列时金额卡在最上面：左列金额，右列各项明细自成一列 */
+  .side-panel { position: static; order: -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-5); align-items: start; }
+  .sp-rows { margin: 0; padding: 0; border-top: 0; }
+  /* 主按钮贴在视口底边，长报错把它顶下去时也够得着；按钮靠右，主按钮在最右 */
+  .side-panel > .act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-2); position: sticky; bottom: 0; z-index: var(--z-sticky); margin: var(--sp-4) calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5); border-top: var(--hair); border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); background: var(--surface); }
   .side-panel > .act .btn { width: auto; }
-  .side-panel > .act .btn.lg { flex: 1 1 220px; }
+  .side-panel > .act .btn.lg { order: 1; flex: 0 1 320px; }
   .underrow { padding-inline: var(--sp-4); }
 }
 @media (max-width: 639px) {
   .side-panel { grid-template-columns: minmax(0, 1fr); padding: var(--sp-4); }
-  .side-panel > .row, .side-panel > .result { grid-column: 1; }
-  .side-panel > .act { margin: var(--sp-4) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); }
+  .sp-rows { margin-top: var(--sp-3); }
+  .side-panel > .act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: var(--sp-4) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); }
+  .side-panel > .act .btn { width: 100%; }
+  .side-panel > .act .btn.lg { order: 0; }
   .underrow { flex-wrap: wrap; }
   .ops { justify-content: flex-start; }
 }

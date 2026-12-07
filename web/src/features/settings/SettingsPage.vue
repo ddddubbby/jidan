@@ -122,11 +122,15 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
       <div class="setcols">
         <div>
           <p class="sub3">电子秤</p>
-          <ChoiceOpts v-model="draft['device.scale-model']" :def="def('device.scale-model')!" label="电子秤型号" />
+          <select id="set-device.scale-model" v-model="draft['device.scale-model']" class="in sel" aria-label="电子秤型号">
+            <option v-for="c in def('device.scale-model')!.choices" :key="c.value" :value="c.value ?? ''">{{ c.label }}</option>
+          </select>
         </div>
         <div>
           <p class="sub3">标签打印机</p>
-          <ChoiceOpts v-model="draft['device.printer-model']" :def="def('device.printer-model')!" label="打印机型号" />
+          <select id="set-device.printer-model" v-model="draft['device.printer-model']" class="in sel" aria-label="打印机型号">
+            <option v-for="c in def('device.printer-model')!.choices" :key="c.value" :value="c.value ?? ''">{{ c.label }}</option>
+          </select>
         </div>
       </div>
       <p class="note">APP 按所选型号连接对应的设备</p>
@@ -153,9 +157,11 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
         <div class="seg" role="group" aria-label="开票类型">
           <button v-for="c in def('invoice.type')!.choices" :key="c.value" type="button" :aria-pressed="draft['invoice.type'] === c.value" @click="draft['invoice.type'] = c.value ?? ''">{{ c.label }}</button>
         </div>
-        <span class="muted gapl">税率</span>
-        <input id="set-invoice.tax-rate" v-model="draft['invoice.tax-rate']" class="in numin w-sm" inputmode="decimal" aria-label="税率（%）" />
-        <span class="muted">%</span>
+        <span class="inrow gapl">
+          <span class="muted">税率</span>
+          <input id="set-invoice.tax-rate" v-model="draft['invoice.tax-rate']" class="in numin w-sm" inputmode="decimal" aria-label="税率（%）" />
+          <span class="muted">%</span>
+        </span>
       </div>
       <p v-if="def('push.doc-type')" class="note">{{ def('push.doc-type')!.hint }}</p>
     </section>
