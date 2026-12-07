@@ -153,7 +153,7 @@ async function addBoxes() {
       <!-- 只看手录放在表格上方：表头要留给称重时间、包装箱、皮重 -->
       <div class="boxbar">
         <div class="groups" aria-label="同重归类">
-          <span v-for="g in groups.slice(0, 10)" :key="g.jin">{{ jin(g.jin) }}斤-{{ g.boxes }}箱</span>
+          <span v-for="g in groups.slice(0, 10)" :key="g.jin">{{ `${jin(g.jin)}\u00a0斤 ×\u00a0${g.boxes}\u00a0箱` }}</span>
           <span v-if="groups.length > 10">另 {{ groups.length - 10 }} 种</span>
         </div>
         <button v-if="nMan" class="mfilter" :aria-pressed="onlyManual" @click="onlyManual = !onlyManual">{{ onlyManual ? '看全部' : `只看手录 ${nMan} 箱` }}</button>
@@ -247,7 +247,7 @@ async function addBoxes() {
 .boxes .orig { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
 .boxbar { display: flex; align-items: flex-start; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
 .groups { flex: 1; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
-.groups span { padding: 1px var(--sp-2); border: var(--hair); border-radius: var(--r-sm); background: var(--sunken); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
+.groups span { white-space: nowrap; padding: 1px var(--sp-2); border: var(--hair); border-radius: var(--r-sm); background: var(--sunken); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
 .mfilter { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--h-btn-xs); padding: 0 var(--sp-3); border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); white-space: nowrap; transition: background-color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out); }
 @media (hover: hover) { .mfilter:hover { border-color: var(--ink); } }
 .mfilter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-accent); }
