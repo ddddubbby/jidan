@@ -346,7 +346,8 @@ const goNext = () => router.push('/orders/' + next.value!.id)
   .side-panel > .act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: var(--sp-4) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); }
   .side-panel > .act .btn { width: 100%; }
   .side-panel > .act .btn.lg { order: 0; }
+  /* 算式折到上面时按钮自成一行；有没有算式，两个按钮都靠右，与宽屏一致 */
   .underrow { flex-wrap: wrap; }
-  .ops { justify-content: flex-start; }
+  .ops { flex: 1 0 auto; }
 }
 </style>

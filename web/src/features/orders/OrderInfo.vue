@@ -126,27 +126,27 @@ async function commitDate(iso: string, close: () => void) {
 
   <h2 class="sec-title">商品行</h2>
   <div class="twrap">
-    <table class="t">
+    <table class="t line">
       <thead>
         <tr><th>商品名称</th><th>规格</th><th>单位</th><th class="r">数量</th><th>均重单位</th><th class="r">均重</th><th class="r">收购价格</th><th class="r">金额</th></tr>
       </thead>
       <tbody>
         <tr>
           <!-- 商品、规格取自定价规则，换规则才换（附录 E R-1 行），这里只读 -->
-          <td>{{ d.product?.name }}</td>
-          <td><span class="nb">{{ d.spec?.name }}</span></td>
-          <td>箱</td>
-          <td class="r">{{ d.pricing?.boxCount }}</td>
-          <td>斤</td>
-          <td class="r">{{ d.pricing?.avgJin }}</td>
-          <td class="r">
+          <td data-k="商品名称">{{ d.product?.name }}</td>
+          <td data-k="规格"><span class="nb">{{ d.spec?.name }}</span></td>
+          <td data-k="单位">箱</td>
+          <td class="r" data-k="数量">{{ d.pricing?.boxCount }}</td>
+          <td data-k="均重单位">斤</td>
+          <td class="r" data-k="均重">{{ d.pricing?.avgJin }}</td>
+          <td class="r" data-k="收购价格">
             <template v-if="d.pricing?.unitPrice != null">{{ d.pricing.unitPrice }}</template>
             <!-- 缺项：直接给能补上的那个按钮，不写“请先…” -->
             <button v-else-if="d.pricing?.issues?.includes('NO_RULE') && !d.pricing?.issues?.includes('NO_BASE_PRICE')" class="link" @click="emit('bindRule')">选择规则</button>
             <button v-else-if="editable" class="link" @click="emit('fixPrice')">录入基准价</button>
             <span v-else class="tag">无基准价</span>
           </td>
-          <td class="r"><b>{{ d.pricing?.amount != null ? d.pricing.amount.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) : '—' }}</b></td>
+          <td class="r" data-k="金额"><b>{{ d.pricing?.amount != null ? d.pricing.amount.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) : '—' }}</b></td>
         </tr>
       </tbody>
     </table>
@@ -178,5 +178,14 @@ async function commitDate(iso: string, close: () => void) {
   .sec-title { padding-inline: var(--sp-4); }
   .sheet .t th:first-child, .sheet .t td:first-child { padding-left: var(--sp-4); }
   .sheet .t th:last-child, .sheet .t td:last-child { padding-right: var(--sp-4); }
+}
+@media (max-width: 639px) {
+  /* 手机上商品行不横向滚动：每一格写成“名称在上、值在下”，两列排开，与上面的表头字段同一种排法、同一条左缘。
+     名称取自格子的 data-k，与宽屏表头同字 */
+  .t.line, .t.line tbody { display: block; }
+  .t.line thead { display: none; }
+  .t.line tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1) 0; padding: 0 var(--sp-1) var(--sp-3); }
+  .sheet .t.line td, .sheet .t.line td:first-child, .sheet .t.line td:last-child { height: auto; padding: var(--sp-2) var(--sp-3); border: 0; text-align: left; white-space: normal; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-label); overflow-wrap: anywhere; }
+  .t.line td::before { content: attr(data-k); display: block; margin-bottom: 2px; font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-body); color: var(--ink-2); }
 }
 </style>
