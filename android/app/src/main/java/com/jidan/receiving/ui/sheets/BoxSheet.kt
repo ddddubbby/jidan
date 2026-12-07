@@ -20,6 +20,7 @@ import com.jidan.receiving.ui.widgets.ChoiceGrid
 import com.jidan.receiving.ui.widgets.ChoiceItem
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.TextGlue
+import com.jidan.receiving.ui.widgets.showTodo
 
 class BoxSheet : JidanSheet() {
     private var binding: SheetBoxBinding? = null
@@ -125,7 +126,7 @@ class BoxSheet : JidanSheet() {
 
     /**
      * 手工录入 / 手工加一箱（原型 boxMode）：改已有的一箱时先带出现在的净重并全选，直接打新数就覆盖；
-     * 没填对时“保存”变成白底炭黑边的“填写净重”，点了把光标送过去（先决条件靠交互，不靠说明文字）。
+     * 没填对时“保存”变成弱化样式的“填写净重”，点了把光标送过去（先决条件靠交互，不靠说明文字）。
      * 取消回到这一箱的详情；手工加一箱时取消就是关掉。
      */
     private fun showEdit(b: SheetBoxBinding, title: String, seq: Int?, box: Box?) {
@@ -141,7 +142,7 @@ class BoxSheet : JidanSheet() {
         fun valid(): Boolean = (b.netInput.text?.toString().orEmpty().trim().toDoubleOrNull() ?: 0.0) > 0
         fun refresh() {
             val ok = valid()
-            b.saveNet.isActivated = !ok
+            b.saveNet.showTodo(!ok)
             b.saveNet.text = getString(if (ok) R.string.box_save else R.string.box_need_net)
         }
         b.netInput.setText(box?.net?.format().orEmpty())

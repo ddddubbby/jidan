@@ -37,6 +37,7 @@ import com.jidan.receiving.ui.weigh.RuleCandidate
 import com.jidan.receiving.ui.weigh.RuleSheetState
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.TextGlue
+import com.jidan.receiving.ui.widgets.showTodo
 import kotlinx.coroutines.launch
 
 /**
@@ -135,8 +136,8 @@ class RuleSheet : JidanSheet() {
             b.boundActions.isVisible = !state.dirty
             b.revert.isEnabled = !state.busy
             val blocked = state.blocked
-            // 还缺什么：白底炭黑边写明，点了回到输入框；能存：炭黑底“保存到规则”
-            b.save.isActivated = blocked != null
+            // 还缺什么：弱化样式写明，点了回到输入框；能存：炭黑底“保存到规则”
+            b.save.showTodo(blocked != null)
             b.save.isEnabled = !state.busy
             b.save.text = when {
                 state.busy -> getString(R.string.rule_sheet_saving)

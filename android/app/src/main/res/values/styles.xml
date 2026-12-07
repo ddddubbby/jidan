@@ -207,7 +207,7 @@
     <style name="Widget.Jidan.Button.Small">
         <item name="android:minHeight">@dimen/button_small_height</item>
     </style>
-    <!-- 页脚主操作（建单“还差 N 步 / 开始收蛋”、登录）：activated = 还差一步，白底炭黑描边炭黑字，仍可点，点了直达缺的那步；否则炭黑底白字 -->
+    <!-- 页脚主操作（建单“还差 N 步 / 开始收蛋”、登录）：activated（showTodo）= 还差一步，凹面底、1dp 细线边、灰字 400（与 Web .btn.todo 一致），仍可点，点了直达缺的那步；否则炭黑底白字 -->
     <style name="Widget.Jidan.Button.Action">
         <item name="android:textColor">@color/btn_text_action</item>
         <item name="backgroundTint">@color/btn_bg_action</item>

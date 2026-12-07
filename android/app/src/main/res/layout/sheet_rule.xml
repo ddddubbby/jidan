@@ -416,7 +416,7 @@
                         android:layout_weight="1"
                         android:text="@string/rule_sheet_revert" />
 
-                    <!-- 能存：炭黑底“保存到规则”；今日行情填得存不了：白底炭黑边写明缺什么，点了回到输入框 -->
+                    <!-- 能存：炭黑底“保存到规则”；今日行情填得存不了：凹面底、细线边写明缺什么，点了回到输入框 -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/save"
                         style="@style/Widget.Jidan.Button.Small"

@@ -19,6 +19,7 @@ import com.jidan.receiving.R
 import com.jidan.receiving.appContainer
 import com.jidan.receiving.databinding.FragmentLoginBinding
 import com.jidan.receiving.ui.update.bindUpdateEntry
+import com.jidan.receiving.ui.widgets.showTodo
 import kotlinx.coroutines.launch
 
 class LoginFragment : Fragment() {
@@ -148,9 +149,10 @@ class LoginFragment : Fragment() {
         b.updateEntry.bindUpdateEntry(state.update)
 
         b.action.isEnabled = state.step != LoginStep.BUSY
-        // 按钮始终写“登录”【变更 C-2】；还缺哪一格时画成白底炭黑边（原型 .btn.todo），点了直达那一格
-        b.action.isActivated = state.step == LoginStep.SERVER ||
-            state.step == LoginStep.PHONE || state.step == LoginStep.PASSWORD
+        // 按钮始终写“登录”【变更 C-2】；还缺哪一格时是弱化样式（原型 .btn.todo），点了直达那一格
+        b.action.showTodo(
+            state.step == LoginStep.SERVER || state.step == LoginStep.PHONE || state.step == LoginStep.PASSWORD,
+        )
         b.action.text = when (state.step) {
             LoginStep.BUSY -> getString(R.string.login_busy)
             LoginStep.READY -> getString(

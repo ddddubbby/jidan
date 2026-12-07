@@ -30,6 +30,7 @@ import com.jidan.receiving.ui.weigh.SummaryUiState
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.bindReprint
 import com.jidan.receiving.ui.widgets.fitAmount
+import com.jidan.receiving.ui.widgets.showTodo
 import kotlinx.coroutines.launch
 
 class SummaryFragment : Fragment() {
@@ -216,7 +217,7 @@ class SummaryFragment : Fragment() {
 
         val blockMissing = !state.allowWithoutPrice
         // 还缺一项（没有计价结果、缺基准价、没选规则）：主按钮写明缺什么并高亮，点了去补；齐了才是炭黑底的“提交单据”
-        b.primary.isActivated = q == null || q.noRule || (blockMissing && q.noBasePrice)
+        b.primary.showTodo(q == null || q.noRule || (blockMissing && q.noBasePrice))
         when {
             state.submitting -> {
                 b.primary.isEnabled = false

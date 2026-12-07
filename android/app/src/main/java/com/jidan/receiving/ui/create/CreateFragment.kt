@@ -52,6 +52,7 @@ import com.jidan.receiving.ui.update.bindUpdateEntry
 import com.jidan.receiving.ui.widgets.DeviceCardBinder
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.dp
+import com.jidan.receiving.ui.widgets.showTodo
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
@@ -239,9 +240,9 @@ class CreateFragment : Fragment() {
         renderWarehouseStep(b, state, active)
         renderPriceSheet(state)
 
-        // 还差几步：白底炭黑边（仍可点，点了直达缺的那步）；齐了：炭黑底
+        // 还差几步：弱化样式（仍可点，点了直达缺的那步）；齐了：炭黑底
         b.action.isEnabled = true
-        b.action.isActivated = !state.ready
+        b.action.showTodo(!state.ready)
         b.action.text = if (state.ready) {
             getString(R.string.create_start)
         } else {
@@ -469,8 +470,8 @@ class CreateFragment : Fragment() {
         v.priceError.isVisible = edit.error.isNotBlank()
         v.priceError.text = edit.error
         val check = edit.check
-        // 还缺什么：白底炭黑边、写明缺的，点了光标回到输入框（没取到基准价就是重取）；能存：炭黑底“保存”
-        v.priceSave.isActivated = check !is PriceInput.Ok
+        // 还缺什么：弱化样式、写明缺的，点了光标回到输入框（没取到基准价就是重取）；能存：炭黑底“保存”
+        v.priceSave.showTodo(check !is PriceInput.Ok)
         v.priceSave.isEnabled = !edit.saving && !edit.loading
         v.priceSave.text = when {
             edit.saving -> getString(R.string.price_sheet_saving)
