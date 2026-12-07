@@ -87,7 +87,7 @@ class CreateFragment : Fragment() {
         val b = binding ?: return
         val c = requireContext().appContainer()
 
-        b.subtitle.text = LocalDate.now().format(DAY)
+        b.subtitle.text = LocalDate.now().format(TITLE_DAY)
         b.account.setOnClickListener { confirmLogout() }
         b.action.setOnClickListener { onAction() }
         b.tail.addTextChangedListener(object : TextWatcher {
@@ -852,6 +852,9 @@ class CreateFragment : Fragment() {
 
     private companion object {
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.M.d")
+
+        /** 页标题下的今天：两位月日，与 Web 一致（“2026.12.08”）。 */
+        val TITLE_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd")
 
         /** 定价规则行的名称：500。 */
         val MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
