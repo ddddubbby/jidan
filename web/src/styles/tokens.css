@@ -88,8 +88,10 @@
   --w-narrow: 880px;        /* 窄内容页（基准价、规格、账号、设置）的最大宽度 */
 
   /* ---- 功能性遮罩（准则 V4 的例外）：横向滚动的条、表格、列表在还有内容没露出来的那一边渐隐 16px，
-     提示“还能往这边滚”；滚到头遮罩就撤掉（base.css 的 .fade-x / .fade-y）。只取透明度，颜色不显示 ---- */
+     提示“还能往这边滚”；哪边滚到头，哪边的遮罩就撤掉（base.css 的 .fade-x / .fade-y）。只取透明度，颜色不显示 ---- */
   --fade-end: linear-gradient(to left, transparent, var(--ink) 16px); /* slop-ok: 功能性遮罩，提示右边还有内容 */
+  --fade-start: linear-gradient(to right, transparent, var(--ink) 16px); /* slop-ok: 功能性遮罩，提示左边还有内容 */
+  --fade-both: linear-gradient(to right, transparent, var(--ink) 16px, var(--ink) calc(100% - 16px), transparent); /* slop-ok: 功能性遮罩，滚到中间时两边都还有内容 */
   --fade-bottom: linear-gradient(to top, transparent, var(--ink) 16px); /* slop-ok: 功能性遮罩，提示下面还有内容 */
 
   /* ---- 图标（3.9）：Lucide 的路径，线宽 1.5，用作遮罩，颜色随 currentColor。许可见同目录 Lucide-LICENSE.txt ---- */
