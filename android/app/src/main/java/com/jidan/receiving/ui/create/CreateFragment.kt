@@ -309,7 +309,7 @@ class CreateFragment : Fragment() {
         b.farmerList.isVisible = rows.isNotEmpty()
         val tail = if (state.byName) "" else state.query
         rows.forEachIndexed { i, f ->
-            if (i > 0) b.farmerList.addView(divider())
+            b.farmerList.addView(divider())
             val selected = !showRecent && f.id == state.farmerId
             b.farmerList.addView(
                 listRow(
@@ -397,12 +397,13 @@ class CreateFragment : Fragment() {
                     tagline(getString(if (state.oldBackend) R.string.create_rules_old_backend else R.string.create_no_rules)),
                     0,
                 )
+                b.ruleChoices.addView(divider(), 0)
                 return
             }
             // 与农户、仓库同样的分隔线列表：名称在左（16 / 500），没录基准价的行尾一句琥珀小字
             b.ruleChoices.removeAllViews()
             state.rules.forEachIndexed { i, r ->
-                if (i > 0) b.ruleChoices.addView(divider())
+                b.ruleChoices.addView(divider())
                 b.ruleChoices.addView(
                     listRow(
                         parent = b.ruleChoices,
@@ -555,7 +556,7 @@ class CreateFragment : Fragment() {
             b.warehouseList.removeAllViews()
             val lastId = requireContext().appContainer().prefs.lastWarehouseId
             state.warehouses.forEachIndexed { i, w ->
-                if (i > 0) b.warehouseList.addView(divider())
+                b.warehouseList.addView(divider())
                 b.warehouseList.addView(
                     listRow(
                         parent = b.warehouseList,
@@ -667,8 +668,15 @@ class CreateFragment : Fragment() {
         v.chev.isVisible = state == StepState.DONE
     }
 
+    /**
+     * 步骤卡里列表的细线，每行上面一条（第一条压在标题下）。左右各伸出 12，与 [listRow] 选中、按下的底色同宽
+     * （同 Web `.pick`），线和底色的边对齐；字仍与步骤标题同一左缘。
+     */
     private fun divider(): View = View(requireContext()).apply {
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).also {
+            it.marginStart = -dp(12)
+            it.marginEnd = -dp(12)
+        }
         setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.line))
     }
 
@@ -687,8 +695,8 @@ class CreateFragment : Fragment() {
     // ---------- 列表行、选项按钮 ----------
 
     /**
-     * 步骤卡里的一行：文字与步骤标题、分隔线同一左缘；选中、按下的底色左右各伸出 12，伸进卡片的内边距里，
-     * 字不贴着底色的边（卡片既不裁子视图，也不裁到内边距，见 fragment_create）。
+     * 步骤卡里的一行：文字与步骤标题同一左缘；选中、按下的底色左右各伸出 12，伸进卡片的内边距里，
+     * 字不贴着底色的边，底色的左右边与 [divider] 对齐（卡片既不裁子视图，也不裁到内边距，见 fragment_create）。
      * [sideWarn]：行尾小字是“需要处理但不阻断”的提醒（无基准价），12 号琥珀。
      */
     private fun listRow(
