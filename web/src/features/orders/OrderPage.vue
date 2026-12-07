@@ -319,11 +319,12 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 .side-panel .act .note { margin: 0; text-align: center; }
 /* 好生意返回的失败原因可能很长：完整显示，太长就在框里滚动 */
 .errfull { display: block; max-height: min(180px, 30vh); overflow-y: auto; }
-/* 下一张的农户名可能很长：按钮里省略，鼠标停上去看全名 */
-.nxt { max-width: 100%; gap: 0; white-space: pre; }
+/* 下一张的农户名可能很长：按钮里省略，鼠标停上去看全名。全角冒号自带空白，不再叠按钮的间隙 */
+.btn.nxt { max-width: 100%; gap: 0; }
 .nxtname { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .markrow { display: flex; justify-content: flex-end; margin-top: var(--sp-3); }
-.dialog .calc { margin-top: var(--sp-1); }
+/* 要压过确认框正文段落的 8px 上边距（.dialog .dbody > p），选择器写到同一层 */
+.dialog .dbody > .calc { margin-top: var(--sp-1); }
 @media (max-width: 1099px) {
   .dgrid { grid-template-columns: minmax(0, 1fr); }
   /* 单列时金额卡在最上面：左列金额，右列各项明细自成一列 */
