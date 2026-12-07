@@ -36,6 +36,8 @@
         <item name="android:textColorPrimary">@color/ink</item>
         <item name="android:textColorSecondary">@color/ink_2</item>
         <item name="android:textColorHint">@color/disabled_ink</item>
+        <!-- 选中文字的底：勃艮第红浅底 -->
+        <item name="android:textColorHighlight">@color/accent_bg</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>

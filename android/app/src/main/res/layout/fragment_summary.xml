@@ -65,12 +65,12 @@
             android:orientation="vertical"
             android:padding="@dimen/page_padding">
 
-            <!-- 金额卡（原型 .money-card）：浅灰底、16 圆角；金额缩小以一行放下，“元”小一档 -->
+            <!-- 金额卡（原型 .money-card）：与其他卡片同一种处理（白底、1dp 细线、8 圆角）；金额缩小以一行放下，“元”小一档 -->
             <LinearLayout
                 android:id="@+id/moneyCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_panel"
+                android:background="@drawable/bg_card"
                 android:orientation="vertical"
                 android:paddingStart="16dp"
                 android:paddingTop="16dp"
@@ -162,7 +162,6 @@
                     android:layout_height="wrap_content"
                     android:minHeight="64dp"
                     android:orientation="vertical"
-                    android:paddingHorizontal="2dp"
                     android:paddingVertical="12dp">
 
                     <TextView
@@ -186,7 +185,6 @@
                     android:gravity="center_vertical"
                     android:minHeight="64dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="2dp"
                     android:paddingVertical="12dp">
 
                     <LinearLayout
@@ -232,7 +230,6 @@
                     android:gravity="center_vertical"
                     android:minHeight="64dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="2dp"
                     android:paddingVertical="12dp">
 
                     <LinearLayout
@@ -267,7 +264,6 @@
                     android:layout_height="wrap_content"
                     android:minHeight="64dp"
                     android:orientation="vertical"
-                    android:paddingHorizontal="2dp"
                     android:paddingVertical="12dp">
 
                     <TextView

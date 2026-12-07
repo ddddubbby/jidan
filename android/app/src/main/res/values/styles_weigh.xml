@@ -42,7 +42,7 @@
         <item name="android:paddingVertical">12dp</item>
     </style>
 
-    <!-- 称空箱：能按时是白底描边按钮，不能按时去掉底色，只留浅边与次级灰字 -->
+    <!-- 称空箱：能按时是标准次按钮（白底、控件描边、炭黑字），不能按时不可用灰底、无边、灰字 -->
     <style name="Widget.Jidan.Button.Outlined.Tare">
         <item name="android:textColor">@color/btn_text_tare</item>
         <item name="backgroundTint">@color/btn_bg_tare</item>

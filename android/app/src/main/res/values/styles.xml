@@ -88,8 +88,9 @@
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:includeFontPadding">false</item>
     </style>
-    <!-- 金额 64，字距 -0.02em -->
+    <!-- 金额 64，字距 -0.02em；关键金额用勃艮第红（与 Web 详情页的大金额一致） -->
     <style name="Text.Num.Amount">
+        <item name="android:textColor">@color/accent</item>
         <item name="android:textSize">@dimen/type_amount</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:includeFontPadding">false</item>
@@ -233,7 +234,7 @@
     <style name="Widget.Jidan.Button.Outlined.Small">
         <item name="android:minHeight">@dimen/button_small_height</item>
     </style>
-    <!-- 选项按钮：白底、控件描边；选中勃艮第红底白字（商品、规格、皮重、几箱） -->
+    <!-- 选项按钮：白底、控件描边；选中炭黑底白字（商品、规格、皮重、几箱），与 Web 一致 -->
     <style name="Widget.Jidan.Button.Outlined.Choice">
         <item name="android:textColor">@color/btn_text_choice</item>
         <item name="backgroundTint">@color/btn_bg_choice</item>
@@ -245,7 +246,7 @@
         <item name="strokeColor">@color/btn_stroke_danger</item>
     </style>
 
-    <!-- 文字按钮：安静的次要入口，默认次级灰字；Ink 为炭黑字 -->
+    <!-- 文字按钮：行内的文字操作（再打、换、收起、更换规则、手工加一箱），炭黑字；只有弹层的“关闭”是次级灰（sheets.xml） -->
     <style name="Widget.Jidan.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">@dimen/button_small_height</item>
@@ -256,7 +257,7 @@
         <item name="android:paddingTop">4dp</item>
         <item name="android:paddingBottom">4dp</item>
         <item name="android:textSize">@dimen/type_body</item>
-        <item name="android:textColor">@color/btn_text_quiet</item>
+        <item name="android:textColor">@color/btn_text_ink</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textAllCaps">false</item>
         <item name="backgroundTint">@color/btn_bg_text</item>

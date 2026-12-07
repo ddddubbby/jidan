@@ -23,6 +23,7 @@
     <!-- 弹层标题（20 / 600）与右上角的“关闭”（16 / 500，次级灰） -->
     <style name="Text.SheetTitle" parent="Text.Value" />
     <style name="Widget.Jidan.Button.Text.Close">
+        <item name="android:textColor">@color/btn_text_quiet</item>
         <item name="android:minWidth">64dp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>

@@ -50,11 +50,14 @@
                     android:layout_height="wrap_content"
                     android:text="@string/done_submitted" />
 
+                <!-- 页面底上的标：白底、1dp 细线，看得出边 -->
                 <TextView
                     style="@style/Tagline"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_tagline_line"
+                    android:backgroundTint="@null"
                     android:text="@string/done_pending" />
             </LinearLayout>
 

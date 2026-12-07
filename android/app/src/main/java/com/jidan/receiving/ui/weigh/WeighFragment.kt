@@ -293,12 +293,12 @@ class WeighFragment : Fragment() {
                 ctx,
                 when {
                     state.phase.numberTone() == NumberTone.PALE -> R.color.idle
+                    state.phase.numberTone() == NumberTone.FADED -> R.color.disabled_ink
                     onInk -> R.color.on_accent
                     else -> R.color.ink
                 },
             ),
         )
-        b.weight.alpha = if (state.phase.numberTone() == NumberTone.FADED) 0.3f else 1f
 
         val cand = state.candidates
         b.askRow.isVisible = cand != null

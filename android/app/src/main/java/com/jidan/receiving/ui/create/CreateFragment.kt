@@ -570,7 +570,8 @@ class CreateFragment : Fragment() {
 
     /**
      * 一步的三种样子（原型 .step[data-state]）：
-     * 未做：灰圆标、一行灰标题；进行中：勃艮第红实心圆标、白卡片展开；做完：炭黑圆标打勾、一行“小标签 + 大值 + ›”，点了改。
+     * 未做：灰圆标、一行灰标题；进行中：勃艮第红实心圆标（当前步骤只靠它标出）、白卡片（细线描边）展开；
+     * 做完：炭黑圆标打勾、一行“小标签 + 大值 + ›”，点了改。
      * 圆标的上边距各不相同（14 / 18 / 20dp），竖线从圆标下沿连到下一步圆标，做完的一段是炭黑的。
      */
     private fun styleStep(v: StepViews, index: Int, state: StepState, last: Boolean, prevDone: Boolean) {
@@ -611,7 +612,7 @@ class CreateFragment : Fragment() {
         val lp = v.card.layoutParams as LinearLayout.LayoutParams
         when (state) {
             StepState.ACTIVE -> {
-                v.card.background = ContextCompat.getDrawable(ctx, R.drawable.bg_step_active)
+                v.card.background = ContextCompat.getDrawable(ctx, R.drawable.bg_card)
                 v.card.setPadding(dp(14), dp(16), dp(16), dp(18))
                 lp.topMargin = dp(8)
                 lp.bottomMargin = dp(20)
