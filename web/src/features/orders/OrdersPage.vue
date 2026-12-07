@@ -194,8 +194,8 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
             <td class="r">{{ o.boxCount }}</td>
             <td class="r narrowhide hf"><Num :value="o.avgJin" unit="斤" /></td>
             <td class="r hf">
-              <button v-if="fixOf(o) === 'price'" class="fixlink" @click.stop="fixInRow(o)" @keydown.enter.stop>录入基准价</button>
-              <button v-else-if="fixOf(o) === 'rule'" class="fixlink" @click.stop="fixInRow(o)" @keydown.enter.stop>选择规则</button>
+              <button v-if="fixOf(o) === 'price'" class="link" @click.stop="fixInRow(o)" @keydown.enter.stop>录入基准价</button>
+              <button v-else-if="fixOf(o) === 'rule'" class="link" @click.stop="fixInRow(o)" @keydown.enter.stop>选择规则</button>
               <Num v-else :value="o.price" />
             </td>
             <td class="r">

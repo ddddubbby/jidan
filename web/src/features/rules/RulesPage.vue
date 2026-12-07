@@ -95,7 +95,7 @@ function edit(r: RuleView | null) {
           <td class="r nb">{{ r.coef }} 元</td>
           <td class="r nb">
             <template v-if="marketPrice(r) != null"><span v-if="r.ownPrice != null" class="tag">单独改过</span> {{ marketPrice(r) }} 元</template>
-            <RouterLink v-else class="fixlink" :to="{ path: '/prices', query: { spec: String(r.specId), back: '/rules', backLabel: '定价规则' } }" @click.stop @keydown.enter.stop>录入基准价</RouterLink>
+            <RouterLink v-else class="link" :to="{ path: '/prices', query: { spec: String(r.specId), back: '/rules', backLabel: '定价规则' } }" @click.stop @keydown.enter.stop>录入基准价</RouterLink>
           </td>
           <td class="nb"><span v-if="!r.enabled" class="muted">已停用</span></td>
         </tr>

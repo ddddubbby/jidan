@@ -86,6 +86,12 @@
   /* ---- 布局（3.7）：手机 < 640px，平板 640–1099px，桌面 ≥ 1100px。
      媒体查询里用不了变量，各处写 max-width: 1099px / 639px ---- */
   --side: 224px;
+  --w-narrow: 880px;        /* 窄内容页（基准价、规格、账号、设置）的最大宽度 */
+
+  /* ---- 功能性遮罩（准则 V4 的例外）：横向滚动的条、表格、列表在还有内容没露出来的那一边渐隐 16px，
+     提示“还能往这边滚”；滚到头遮罩就撤掉（base.css 的 .fade-x / .fade-y）。只取透明度，颜色不显示 ---- */
+  --fade-end: linear-gradient(to left, transparent, var(--ink) 16px); /* slop-ok: 功能性遮罩，提示右边还有内容 */
+  --fade-bottom: linear-gradient(to top, transparent, var(--ink) 16px); /* slop-ok: 功能性遮罩，提示下面还有内容 */
 
   /* ---- 图标（3.9）：Lucide 的路径，线宽 1.5，用作遮罩，颜色随 currentColor。许可见同目录 Lucide-LICENSE.txt ---- */
   /* 搜索框里的放大镜画在输入框背景上，遮罩用不了，描边色直接写成 --ink-2 的值 */
@@ -93,6 +99,8 @@
   --ic-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 21-4.34-4.34'/%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3C/svg%3E");
   --ic-chevron-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E");
   --ic-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+  /* 下拉框右侧的 chevron-down 同样画在背景上，描边色写成 --ink-2 的值 */
+  --ic-chevron-down-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366676d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --ic-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   --ic-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
   --ic-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E");
