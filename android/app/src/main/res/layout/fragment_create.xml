@@ -102,6 +102,8 @@
 
                 <LinearLayout
                     android:id="@+id/cardFarmer"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
@@ -147,6 +149,7 @@
 
                     <LinearLayout
                         android:id="@+id/farmerBody"
+                        android:clipChildren="false"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
@@ -311,6 +314,8 @@
 
                 <LinearLayout
                     android:id="@+id/cardRule"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
@@ -416,6 +421,8 @@
 
                 <LinearLayout
                     android:id="@+id/cardWarehouse"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"

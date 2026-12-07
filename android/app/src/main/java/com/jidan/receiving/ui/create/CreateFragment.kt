@@ -686,7 +686,8 @@ class CreateFragment : Fragment() {
     // ---------- 列表行、选项按钮 ----------
 
     /**
-     * 步骤卡里的一行：文字与步骤标题、分隔线同一左缘（不要列表行自带的左右 16）。
+     * 步骤卡里的一行：文字与步骤标题、分隔线同一左缘；选中、按下的底色左右各伸出 12，伸进卡片的内边距里，
+     * 字不贴着底色的边（卡片既不裁子视图，也不裁到内边距，见 fragment_create）。
      * [sideWarn]：行尾小字是“需要处理但不阻断”的提醒（无基准价），12 号琥珀。
      */
     private fun listRow(
@@ -698,7 +699,11 @@ class CreateFragment : Fragment() {
         onClick: () -> Unit,
     ): View {
         val row = ViewListRowBinding.inflate(layoutInflater, parent, false)
-        row.rowRoot.setPaddingRelative(0, row.rowRoot.paddingTop, 0, row.rowRoot.paddingBottom)
+        row.rowRoot.setPaddingRelative(dp(12), row.rowRoot.paddingTop, dp(12), row.rowRoot.paddingBottom)
+        (row.rowRoot.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            marginStart = -dp(12)
+            marginEnd = -dp(12)
+        }
         row.rowMain.text = main
         row.rowSide.isVisible = side != null
         row.rowSide.text = side
