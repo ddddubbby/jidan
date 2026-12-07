@@ -113,7 +113,7 @@ function edit(r: RuleView | null) {
 <style>
 /* 三组筛选（属性、商品、规格）：按钮与搜索框同高；组内间距 8、组与组 24，看得出是三组；离搜索框 16，换行时也是 16。
    手机上每组单独一行，放不下的那一行自己横向滚动，右缘渐隐提示还能往右滚（.fade-x，放得下时没有遮罩） */
-.rfilter { row-gap: var(--sp-4); }
+.bar.rfilter { row-gap: var(--sp-4); } /* 两个类：base.css 的 .bar 后加载，单个类会被它的 gap 盖掉 */
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
 /* 规则名不截断：放不下就折行；状态列只有“已停用”几个字，收到最窄 */
 .t.rulest .name { max-width: none; min-width: 14em; }
