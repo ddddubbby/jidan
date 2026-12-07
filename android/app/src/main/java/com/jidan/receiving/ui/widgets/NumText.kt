@@ -2,6 +2,7 @@ package com.jidan.receiving.ui.widgets
 
 import android.content.Context
 import android.graphics.Typeface
+import android.os.Build
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
@@ -21,14 +22,24 @@ import com.jidan.receiving.R
  * - 只管排版，不动数字：位数、舍入由调用方原样给来；均重取整、箱净重保留小数、金额的写法都不在这里改。
  * - 数字所在的 TextView 用 `Text.Num.*` 样式（Inter，等宽数字，只含数字和少数符号）；单位、汉字、字母用系统字体。
  * - 细缝用发丝空格（大数字）或细空格（行内）两侧各夹一个 WORD JOINER，所以数字和单位不会被换行拆开。
+ * - 负数的减号显示成 U+2212“−”（与加号同宽，Inter 里有），数字本身不变。
  */
 object NumText {
     const val UNIT_SCALE_BIG = 0.62f
     const val UNIT_SCALE_ROW = 0.85f
-    const val UNIT_SP_WEIGHT = 26f
 
     /** 单位在 Web 里是系统字体 500 字重（Inter 只管数字），这里同样用系统的 medium。 */
     private val UNIT_TYPEFACE: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+
+    /**
+     * 文字里要加粗的一段（名称、关键数值）用的 600：与样式里的 `sans-serif-medium` + `textFontWeight 600` 同一个字重，
+     * API 28 以下落到 500；不用 700（字阶只有 400 / 500 / 600 三档）。
+     */
+    val SEMIBOLD: Typeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        Typeface.create(Typeface.SANS_SERIF, 600, false)
+    } else {
+        Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
 
     private const val HAIR = '\u200A'   // 约 0.09em：大数字旁
     private const val THIN = '\u2009'   // 约 0.17em：行内
@@ -38,11 +49,14 @@ object NumText {
         format(context, number, unit, RelativeSizeSpan(UNIT_SCALE_BIG), HAIR)
 
     /**
-     * 称重框里 96 号的净重：单位不跟着数字走 0.62 倍（那样 斤 会有 60 号），固定 26sp（原型 `.weight small`），
+     * 称重框里 96 号的净重：单位不跟着数字走 0.62 倍（那样 斤 会有 60 号），取字阶的特大档 28sp（随系统字号缩放），
      * 灰色、500 字重、细缝、不拆行照旧。
      */
     fun weight(context: Context, number: CharSequence, unit: CharSequence, @ColorRes unitColor: Int = R.color.ink_2): CharSequence =
-        format(context, number, unit, AbsoluteSizeSpan(UNIT_SP_WEIGHT.toInt(), true), HAIR, unitColor)
+        format(
+            context, number, unit,
+            AbsoluteSizeSpan(context.resources.getDimensionPixelSize(R.dimen.text_28)), HAIR, unitColor,
+        )
 
     /** 行内数值，如 `NumText.row(ctx, "46", "斤")`。 */
     fun row(context: Context, number: CharSequence, unit: CharSequence, @ColorRes unitColor: Int = R.color.ink_2): CharSequence =
@@ -56,8 +70,9 @@ object NumText {
         gap: Char,
         @ColorRes unitColor: Int = R.color.ink_2,
     ): CharSequence {
-        if (unit.isEmpty()) return number
-        val out = SpannableStringBuilder(number)
+        val shown = minus(number)
+        if (unit.isEmpty()) return shown
+        val out = SpannableStringBuilder(shown)
         val start = out.length
         // 细缝本身也在“单位”这段里，缝宽随单位字号走
         out.append(TextGlue.WJ).append(gap).append(TextGlue.WJ).append(TextGlue.noBreak(unit.toString()))
@@ -68,6 +83,10 @@ object NumText {
         out.setSpan(TypefaceSpanCompat(UNIT_TYPEFACE), start, end, flags)
         return out
     }
+
+    /** 负数开头的 ASCII 减号换成 U+2212“−”：“-4.00” 显示为 “−4.00”；占位的“--.--”不动。 */
+    fun minus(number: CharSequence): CharSequence =
+        if (number.length > 1 && number[0] == '-' && number[1].isDigit()) "\u2212" + number.subSequence(1, number.length) else number
 
     /** `TypefaceSpan(Typeface)` 要 API 28，这里最低 26。 */
     internal class TypefaceSpanCompat(private val typeface: Typeface) : MetricAffectingSpan() {

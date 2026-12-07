@@ -45,12 +45,10 @@ class LedgerGroupsTest {
     }
 
     @Test
-    fun displayLabelOnlyAddsInvisibleJoiners() {
+    fun displayLabelReadsLikeTheRestOfTheUiAndNeverBreaks() {
         val g = SameWeight.groups(listOf(Jin.of(45.6), Jin.of(45.6))).first()
         assertEquals("45.6斤-2箱", g.label())   // 回传备注用的原文不变
-        val shown = g.displayLabel()
-        assertEquals(g.label(), shown.replace("\u2060", ""))
-        // 能断开的地方都放了连接符：“-”后面、“2”与“箱”之间
-        assertTrue(shown.contains("-\u20602\u2060箱"))
+        // 界面上与其他处同一种写法；所有空格都是不换行空格，整块不会从中间断开
+        assertEquals("45.6\u00A0斤\u00A0×\u00A02\u00A0箱", g.displayLabel())
     }
 }

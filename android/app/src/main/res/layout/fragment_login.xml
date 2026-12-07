@@ -85,6 +85,7 @@
                     android:layout_marginTop="8dp"
                     android:autofillHints="username"
                     android:fontFamily="@font/inter_medium"
+                    android:fontFeatureSettings="tnum"
                     android:importantForAutofill="auto"
                     android:inputType="phone" />
 

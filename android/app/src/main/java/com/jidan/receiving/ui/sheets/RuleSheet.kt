@@ -248,7 +248,7 @@ class RuleSheet : JidanSheet() {
             val end = out.length
             val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             out.setSpan(StrikethroughSpan(), 0, end, flags)
-            out.setSpan(AbsoluteSizeSpan(17, true), 0, end, flags)
+            out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_16)), 0, end, flags)
             out.setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.ink_2)), 0, end, flags)
             ResourcesCompat.getFont(ctx, R.font.inter_medium)?.let {
                 out.setSpan(NumText.TypefaceSpanCompat(it), 0, end, flags)
@@ -258,10 +258,10 @@ class RuleSheet : JidanSheet() {
         return out.append(after)
     }
 
-    /** 不是价的一句话（“保存后重算”“重算中”）：17 号常规字重、灰，不跟数字一样粗。 */
+    /** 不是价的一句话（“保存后重算”“重算中”）：16 号常规字重、灰，不跟数字一样粗。 */
     private fun quiet(text: String): CharSequence = SpannableStringBuilder(text).also {
         val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        it.setSpan(AbsoluteSizeSpan(17, true), 0, it.length, flags)
+        it.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_16)), 0, it.length, flags)
         it.setSpan(ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.ink_2)), 0, it.length, flags)
         it.setSpan(NumText.TypefaceSpanCompat(Typeface.DEFAULT), 0, it.length, flags)
     }
@@ -300,7 +300,7 @@ class RuleSheet : JidanSheet() {
         row.rowMain.text = SpannableStringBuilder(name).append("\n").append(sub).also {
             val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             val start = name.length + 1
-            it.setSpan(AbsoluteSizeSpan(13, true), start, it.length, flags)
+            it.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_12)), start, it.length, flags)
             it.setSpan(ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.ink_2)), start, it.length, flags)
         }
         c.unitPrice?.let {

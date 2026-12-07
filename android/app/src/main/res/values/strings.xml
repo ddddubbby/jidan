@@ -78,7 +78,7 @@
     <string name="summary_subtitle">批次 %1$s · %2$s</string>
     <string name="summary_amount">金额</string>
     <string name="summary_yuan">元</string>
-    <string name="summary_calc">%1$s&#160;元/&#8288;箱 × %2$d&#160;箱</string>
+    <string name="summary_calc">%1$s&#160;元/&#8288;箱&#160;×&#160;%2$d&#160;箱</string>
     <string name="summary_product">商品</string>
     <string name="summary_rule">定价规则</string>
     <string name="summary_rule_unbound">未选</string>
@@ -101,9 +101,9 @@
     <string name="done_pending">待审核</string>
     <string name="done_pending_price">待定价</string>
     <string name="done_again">再收一单</string>
-    <string name="done_ledger_line">%1$s · %2$d&#160;箱共 %3$s&#160;斤</string>
-    <string name="done_sub">均重 %1$s斤 · %2$s&#160;元/&#8288;箱</string>
-    <string name="done_sub_avg_only">均重 %1$s斤</string>
+    <string name="done_ledger_line">%1$s · %2$d&#160;箱&#8288;共&#160;%3$s&#160;斤</string>
+    <string name="done_sub">均重 %1$s&#160;斤 · %2$s&#160;元/&#8288;箱</string>
+    <string name="done_sub_avg_only">均重 %1$s&#160;斤</string>
     <string name="done_batch">批次 %1$s</string>
     <string name="rule_sheet_title">定价规则</string>
     <string name="rule_sheet_pick">选择定价规则</string>
@@ -238,7 +238,7 @@
     <string name="ledger_col_seq">箱序号</string>
     <string name="ledger_col_net">净重</string>
     <string name="ledger_col_label">标签</string>
-    <string name="ledger_row_seq">第%1$d箱</string>
+    <string name="ledger_row_seq">第 %1$d&#160;箱</string>
     <string name="ledger_row_desc">调整第 %1$d 箱</string>
     <string name="ledger_label_pending">待打印</string>
     <string name="ledger_reprint">补打</string>

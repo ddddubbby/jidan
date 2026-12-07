@@ -65,11 +65,17 @@
         <item name="android:textColor">@color/ink_2</item>
         <item name="android:textSize">@dimen/type_caption</item>
     </style>
-    <!-- 完成页的“均重 · 单价”行 -->
+    <!-- 完成页的“均重 · 单价”行；汇总页、称重页顶栏的副标题（批次、规格） -->
     <style name="Text.Num.Lead">
         <item name="android:fontFamily">@font/inter_medium</item>
         <item name="android:textColor">@color/ink_2</item>
         <item name="android:textSize">@dimen/type_body</item>
+    </style>
+    <!-- 输入框上方带数字的字段标签（基准价弹层“规格 · 日期 基准价（元/箱）”）：12 号次级灰，数字 Inter -->
+    <style name="Text.Num.Label">
+        <item name="android:fontFamily">@font/inter_medium</item>
+        <item name="android:textColor">@color/ink_2</item>
+        <item name="android:textSize">@dimen/type_label</item>
     </style>
     <style name="Text.Num.Caption">
         <item name="android:fontFamily">@font/inter_medium</item>

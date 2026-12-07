@@ -133,7 +133,7 @@
 
             <TextView
                 android:id="@+id/batch"
-                style="@style/Text.Caption"
+                style="@style/Text.Num.Caption"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
