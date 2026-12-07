@@ -70,6 +70,63 @@ public final class StockInPayload {
         };
     }
 
+    /**
+     * 发出前的最后一道检查（PUSH-3）：明细单位必须是“箱”、数量等于本单箱数；进货单还要带数量2 = 本单总净重、单位2 = “斤”。
+     * 回传与重新回传都发审核时存下的报文原文，旧版本存下的报文（单位是斤、没有数量2）在这里被挡住，不会发出去。
+     *
+     * @return 不合格的地方；空表示可以发
+     */
+    public static List<String> check(ObjectMapper json, String payload, boolean goodsReceipt, Integer boxCount,
+            BigDecimal netJin) {
+        List<String> bad = new ArrayList<>();
+        com.fasterxml.jackson.databind.JsonNode line;
+        try {
+            line = json.readTree(payload).path(goodsReceipt ? "goodsItems" : "detailList").path(0);
+        } catch (JsonProcessingException | IllegalArgumentException e) {
+            return List.of("报文读不懂");
+        }
+        if (line.isMissingNode()) {
+            return List.of("报文没有明细");
+        }
+        String uom = line.path("transUomName").asText("");
+        if (!BOX.equals(uom)) {
+            bad.add("单位是“" + uom + "”，应为“箱”");
+        }
+        BigDecimal qty = num(line.get("transQty"));
+        if (qty == null || boxCount == null || qty.compareTo(BigDecimal.valueOf(boxCount)) != 0) {
+            bad.add("数量是 " + text(qty) + "，应为本单箱数 " + boxCount);
+        }
+        if (goodsReceipt) {
+            String uom2 = line.path("trans2UomName").asText("");
+            if (!JIN.equals(uom2)) {
+                bad.add("单位2 是“" + uom2 + "”，应为“斤”");
+            }
+            BigDecimal qty2 = num(line.get("trans2Qty"));
+            if (qty2 == null || qty2.signum() <= 0 || netJin == null || qty2.compareTo(netJin) != 0) {
+                bad.add("数量2 是 " + text(qty2) + "，应为本单总净重 " + text(netJin) + " 斤");
+            }
+        }
+        return bad;
+    }
+
+    static final String BOX = "箱";
+    static final String JIN = "斤";
+
+    private static BigDecimal num(com.fasterxml.jackson.databind.JsonNode n) {
+        if (n == null || n.isNull() || n.asText().isBlank()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(n.asText().trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static String text(BigDecimal n) {
+        return n == null ? "空" : n.stripTrailingZeros().toPlainString();
+    }
+
     /** 采购入库单（原有做法）。 */
     public static String build(ObjectMapper json, Input in) {
         Map<String, Object> head = new LinkedHashMap<>();
@@ -122,7 +179,7 @@ public final class StockInPayload {
         line.put("transQty", in.boxCount());
         line.put("transUomName", in.unitName());
         line.put("trans2Qty", in.netJin());
-        line.put("trans2UomName", "斤");
+        line.put("trans2UomName", JIN);
         line.put("price", in.price());
         line.put("taxPct", in.taxPct());
         line.put("amount", in.amount());

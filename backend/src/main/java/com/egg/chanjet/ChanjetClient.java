@@ -44,6 +44,20 @@ public interface ChanjetClient {
      */
     String addGoodsReceipt(String payload);
 
+    /**
+     * 好生意里一张进货单明细的数量与单位（文档“进货单查询”的 {@code goodsItems[0]}：{@code transQty}、{@code transUom}、
+     * {@code trans2Qty}、{@code trans2Uom}）。用于回传后读回核对。
+     */
+    record LineQty(java.math.BigDecimal qty, String uom, java.math.BigDecimal qty2, String uom2) {
+    }
+
+    /**
+     * 按好生意单据 ID 读回进货单的明细数量与单位。
+     *
+     * @throws ChanjetException 读不到或读不懂
+     */
+    LineQty queryGoodsReceipt(String id);
+
     /** 当前对接的账套名，给 Web 显示用。 */
     String bookName();
 }

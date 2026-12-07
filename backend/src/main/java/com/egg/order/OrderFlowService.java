@@ -167,6 +167,13 @@ public class OrderFlowService {
 
     private void pushNow(PurchaseOrder o) {
         boolean receipt = GOODS_RECEIPT.equals(o.pushDoc);
+        List<String> bad = StockInPayload.check(json, o.pushPayload, receipt, o.boxCount, o.totalNetJin);
+        if (!bad.isEmpty()) {
+            log.warn("回传好生意 单据 {} 报文检查没通过，没有发出：{}", o.code, bad);
+            o.pushError = "报文检查没通过，没有发给好生意：" + String.join("；", bad)
+                    + "。这是旧版本审核时生成的报文，退回待审核再审核会按现在的写法重新生成";
+            return;
+        }
         log.info("回传好生意{} 单据 {} 报文：{}", receipt ? "进货单" : "采购入库单", o.code, o.pushPayload);
         try {
             // 改版前审核的单没有 pushDoc，报文本来就是采购入库单
@@ -174,6 +181,9 @@ public class OrderFlowService {
             o.pushError = null;
             o.status = OrderStatus.PUSHED;
             log.info("回传好生意 单据 {} 成功，好生意单据 ID：{}", o.code, o.hsId);
+            if (receipt) {
+                o.pushError = readBack(o);
+            }
         } catch (ChanjetException.NoReply e) {
             log.warn("回传好生意 单据 {} 没有答复：{}", o.code, e.getMessage());
             o.pushError = NO_REPLY_HINT;
@@ -181,6 +191,36 @@ public class OrderFlowService {
             log.warn("回传好生意 单据 {} 失败：{}", o.code, e.getMessage());
             o.pushError = e.getMessage();
         }
+    }
+
+    /**
+     * 回传成功后把进货单读回来，核对好生意实际记下的数量与单位（PUSH-3）。对得上返回 null；对不上或读不回，返回给人看的提示，
+     * 存在已回传单据的 push_error 上（已回传的单不会再自动回传，所以这里只提示，不改状态）。
+     */
+    private String readBack(PurchaseOrder o) {
+        ChanjetClient.LineQty got;
+        try {
+            got = chanjet.queryGoodsReceipt(o.hsId);
+        } catch (ChanjetException e) {
+            log.warn("回传好生意 单据 {} 读回核对失败：{}", o.code, e.getMessage());
+            return "已回传，但没能从好生意读回这张进货单核对数量（" + e.getMessage() + "）。到好生意里看一眼：数量应为 "
+                    + o.boxCount + " 箱，数量2 应为 " + o.totalNetJin.stripTrailingZeros().toPlainString() + " 斤";
+        }
+        boolean ok = "箱".equals(got.uom()) && got.qty() != null && got.qty().compareTo(BigDecimal.valueOf(o.boxCount)) == 0
+                && "斤".equals(got.uom2()) && got.qty2() != null && got.qty2().subtract(o.totalNetJin).abs().compareTo(new BigDecimal("0.01")) <= 0;
+        if (ok) {
+            log.info("回传好生意 单据 {} 读回核对一致：{} 箱、{} 斤", o.code, got.qty(), got.qty2());
+            return null;
+        }
+        String msg = "好生意里这张进货单的数量与本单不符：好生意记的是 " + show(got.qty()) + " " + got.uom() + "、数量2 "
+                + show(got.qty2()) + " " + got.uom2() + "，本单是 " + o.boxCount + " 箱、"
+                + o.totalNetJin.stripTrailingZeros().toPlainString() + " 斤。到好生意里改正或作废这张进货单";
+        log.warn("回传好生意 单据 {} 读回核对不符：{}", o.code, msg);
+        return msg;
+    }
+
+    private static String show(BigDecimal n) {
+        return n == null ? "空" : n.stripTrailingZeros().toPlainString();
     }
 
     // ---------------------------------------------------------------- 退回、标记、作废

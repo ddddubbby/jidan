@@ -127,7 +127,7 @@ const hhmm = (iso?: string) => (iso ?? '').slice(11, 16)
 
 function statusOf(o: OrderRow): [string, string] {
   if (o.status === 'PENDING') return ['待审核', '']
-  if (o.status === 'PUSHED') return ['已回传', 'ok']
+  if (o.status === 'PUSHED') return o.pushError ? ['已回传 · 数量待核对', 'err'] : ['已回传', 'ok']
   if (o.status === 'VOID') return ['已作废', '']
   return o.pushError ? ['已审核 · 回传失败', 'err'] : ['已审核 · 待回传', '']
 }

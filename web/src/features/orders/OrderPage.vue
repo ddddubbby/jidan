@@ -53,7 +53,7 @@ const pill = computed<[string, string]>(() => {
   const o = d.value
   if (!o) return ['', '']
   if (o.status === 'PENDING') return ['待审核', '']
-  if (o.status === 'PUSHED') return ['已回传', 'ok']
+  if (o.status === 'PUSHED') return o.pushError ? ['已回传 · 数量待核对', 'err'] : ['已回传', 'ok']
   if (o.status === 'VOID') return ['已作废', '']
   return o.pushError ? ['已审核 · 回传失败', 'err'] : ['已审核 · 待回传', '']
 })
@@ -220,6 +220,10 @@ const goNext = () => router.push('/orders/' + next.value!.id)
         </div>
         <div v-else-if="status === 'APPROVED'" class="result wait">
           <b>已审核，等待回传{{ docName }}</b>{{ d.approver?.name }} 审核 · 已锁定
+        </div>
+        <div v-else-if="status === 'PUSHED' && d.pushError" class="result err">
+          <b>已回传好生意{{ docName }}，数量与本单不符或没能核对</b><span class="errfull" tabindex="0">{{ d.pushError }}</span><br />
+          <span class="num">单据 {{ d.hsId || '—' }}</span> · {{ d.approver?.name }} 审核 · 已锁定
         </div>
         <div v-else-if="status === 'PUSHED'" class="result ok">
           <b>已回传好生意{{ docName }}</b><span class="num">单据 {{ d.hsId || '—' }}</span><br />{{ d.approver?.name }} 审核 · 已锁定

@@ -37,6 +37,15 @@ public class FakeChanjetClient implements ChanjetClient {
     private final AtomicReference<Failure> failNext = new AtomicReference<>();
     private final List<String> sent = new ArrayList<>();
     private final ObjectMapper json = new ObjectMapper();
+    private final java.util.Map<String, String> byId = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile boolean convertsUnits;
+
+    /**
+     * 打开后，模拟“好生意不认数量2、把数量当成主单位斤、再自己折算出箱”（1 箱 = 45 斤），用来走读回核对不符的提示。
+     */
+    public void convertsUnits(boolean on) {
+        convertsUnits = on;
+    }
 
     /** 文档“采购入库单新增”的必填项（bookid 在路径上，不在这里查）。 */
     static final List<String> REQUIRED_HEAD = List.of("bizDate", "code", "redBlueFlagEnum", "noteTypeEnum", "custVendorCode",
@@ -119,7 +128,29 @@ public class FakeChanjetClient implements ChanjetClient {
         if (!bad.isEmpty()) {
             throw new ChanjetException.Rejected("模拟好生意：报文不符合“" + docName + "新增”文档，" + String.join("、", bad));
         }
-        return idPrefix + nextId.getAndIncrement();
+        String id = idPrefix + nextId.getAndIncrement();
+        byId.put(id, payload);
+        return id;
+    }
+
+    @Override
+    public LineQty queryGoodsReceipt(String id) {
+        String payload = byId.get(id);
+        if (payload == null) {
+            throw new ChanjetException("模拟好生意：没有 ID 为 " + id + " 的进货单");
+        }
+        try {
+            JsonNode line = json.readTree(payload).path("goodsItems").path(0);
+            java.math.BigDecimal qty = line.path("transQty").decimalValue();
+            if (convertsUnits) {
+                return new LineQty(qty, "斤", qty.divide(new java.math.BigDecimal(45), 2, java.math.RoundingMode.HALF_UP), "箱");
+            }
+            return new LineQty(qty, line.path("transUomName").asText(null),
+                    line.hasNonNull("trans2Qty") ? line.get("trans2Qty").decimalValue() : null,
+                    line.path("trans2UomName").asText(null));
+        } catch (JsonProcessingException e) {
+            throw new ChanjetException("模拟好生意：报文读不懂");
+        }
     }
 
     /** 对照“采购入库单新增”文档必填项，返回不合格的地方；空表示合格。 */

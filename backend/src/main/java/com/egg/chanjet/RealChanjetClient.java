@@ -102,6 +102,8 @@ public class RealChanjetClient implements ChanjetClient {
     /** 好生意接口的地址，依据见类注释。档案与入库单后面接账套 ID。 */
     static final String PATH_ADD_STOCK_IN = "/accounting/openapi/cc/purchasestockin/add/";
     static final String PATH_ADD_GOODS_RECEIPT = "/accounting/openapi/cc/goodsreceipt/add/";
+    /** 进货单查询：GET {@code /accounting/openapi/cc/goodsreceipt/query/{id}/{bookid}}（文档 jhd?id=31986）。 */
+    static final String PATH_QUERY_GOODS_RECEIPT = "/accounting/openapi/cc/goodsreceipt/query/";
     static final String PATH_PRODUCTS = "/accounting/openapi/cc/product/list/";
     static final String PATH_PARTIES = "/accounting/openapi/cc/party/custvendor/query/";
     static final String PATH_WAREHOUSES = "/accounting/openapi/cc/warehouse/list/";
@@ -331,6 +333,48 @@ public class RealChanjetClient implements ChanjetClient {
             throw new ChanjetException.NoReply("好生意回复成功但没有给出单据 ID，单据可能已经生成：" + abbreviate(r.body()));
         }
         return id.asText();
+    }
+
+    @Override
+    public LineQty queryGoodsReceipt(String id) {
+        Reply r = call("读回进货单", PATH_QUERY_GOODS_RECEIPT + id + "/" + cfg.bookId(), null, false);
+        JsonNode root = parse(r, "读回进货单");
+        if (r.status() / 100 != 2 || !isSuccess(root) || !codeOk(root, true)) {
+            throw new ChanjetException("读回进货单：" + reason(r));
+        }
+        JsonNode line = root.path("data").path("goodsItems").path(0);
+        if (line.isMissingNode()) {
+            throw new ChanjetException("读回进货单：答复里没有明细（data.goodsItems）：" + abbreviate(r.body()));
+        }
+        return new LineQty(decimal(line.get("transQty")), uomName(line.get("transUom")),
+                decimal(line.get("trans2Qty")), uomName(line.get("trans2Uom")));
+    }
+
+    private static java.math.BigDecimal decimal(JsonNode n) {
+        if (n == null || n.isNull() || n.asText().isBlank()) {
+            return null;
+        }
+        try {
+            return new java.math.BigDecimal(n.asText().trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** 文档示例里单位是字符串（"台"）；万一是对象，取其中的名称。 */
+    private static String uomName(JsonNode n) {
+        if (n == null || n.isNull()) {
+            return null;
+        }
+        if (n.isObject()) {
+            for (String k : List.of("name", "uomName", "unitName")) {
+                if (n.hasNonNull(k)) {
+                    return n.get(k).asText();
+                }
+            }
+            return n.toString();
+        }
+        return n.asText();
     }
 
     @Override
@@ -645,11 +689,13 @@ public class RealChanjetClient implements ChanjetClient {
 
     private Reply send(String what, String path, String body, String token, boolean write) {
         String url = base() + path;
-        HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(cfg.timeout())
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url)).timeout(cfg.timeout())
                 .header("Content-Type", "application/json").header("appKey", cfg.appKey())
-                .header("appSecret", cfg.appSecret()).header("openToken", token)
-                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
-        log.info("好生意请求 {} POST {} appKey={} appSecret={} openToken={} body={}", what, url, mask(cfg.appKey()),
+                .header("appSecret", cfg.appSecret()).header("openToken", token);
+        // body 为 null 是查询接口（GET）
+        HttpRequest req = (body == null ? b.GET() : b.POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)))
+                .build();
+        log.info("好生意请求 {} {} {} appKey={} appSecret={} openToken={} body={}", what, body == null ? "GET" : "POST", url, mask(cfg.appKey()),
                 mask(cfg.appSecret()), mask(token), body);
         try {
             HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
