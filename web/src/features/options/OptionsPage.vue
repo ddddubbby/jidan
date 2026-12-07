@@ -176,7 +176,7 @@ async function fail(mode: FailMode) {
         <p v-else-if="armed" class="note">
           已设置：{{ armed === 'reject' ? '下一次回传会被好生意拒绝' : '下一次回传会没有答复' }}
         </p>
-        <p v-else class="note">用来走“回传失败 → 重新回传 / 退回待审核”和无答复时的提示</p>
+        <p v-else class="note">用来试回传失败后的重新回传、退回待审核，以及没有答复时的提示</p>
       </div>
     </section>
 
