@@ -299,7 +299,8 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 .amt.none { color: var(--disabled-ink); }
 /* 作废单的金额不再算数：次级字加删除线，不用强调色 */
 .side-panel.void .amt { color: var(--ink-2); text-decoration: line-through; text-decoration-thickness: 1px; }
-.side-panel.void .amt .nu { display: inline-block; } /* 单位不划线：行内块不接父级的删除线 */
+/* 单位不划线：行内块不接父级的删除线；行内块也不吃 text-autospace，间距手补成与正常金额一致 */
+.side-panel.void .amt .nu { display: inline-block; margin-left: var(--sp-1); }
 .calc { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .was { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .fixline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
