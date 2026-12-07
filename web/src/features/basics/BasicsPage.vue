@@ -68,12 +68,13 @@ async function flip(run: () => Promise<void>) {
   </div>
   <template v-else-if="!loading">
     <div class="top narrow sect first"><h2>包装规格</h2><div class="acts"><button class="btn" @click="openAdd('spec')">新增规格</button></div></div>
-    <table class="t narrow">
+    <div class="twrap narrow">
+    <table class="t">
       <thead><tr><th>规格名称</th><th class="r">每箱枚数</th><th class="r">标准净含量 W0</th><th>规则</th><th>启用</th></tr></thead>
       <tbody>
         <tr v-for="s in specs" :key="s.id">
           <td>
-            <CellEdit label="规格名称" kind="text" :raw="s.name" :save="(v) => saveSpec(s, { name: v })"><b>{{ s.name }}</b></CellEdit>
+            <CellEdit label="规格名称" kind="text" :raw="s.name" :save="(v) => saveSpec(s, { name: v })"><b class="nb">{{ s.name }}</b></CellEdit>
           </td>
           <td class="r">
             <CellEdit label="每箱枚数" kind="int" :raw="String(s.eggCount)" :save="(v) => saveSpec(s, { eggCount: Number(v) })">{{ s.eggCount }}</CellEdit>
@@ -89,14 +90,16 @@ async function flip(run: () => Promise<void>) {
         <tr v-if="!specs.length"><td colspan="5" class="empty">还没有规格</td></tr>
       </tbody>
     </table>
+    </div>
 
     <div class="top narrow sect"><h2>包装箱皮重</h2><div class="acts"><button class="btn" @click="openAdd('tare')">新增包装箱</button></div></div>
-    <table class="t narrow">
+    <div class="twrap narrow">
+    <table class="t">
       <thead><tr><th>包装箱</th><th class="r">皮重</th><th>启用</th><th>APP 热键</th></tr></thead>
       <tbody>
         <tr v-for="t in tares" :key="t.id">
           <td>
-            <CellEdit label="包装箱名称" kind="text" :raw="t.name" :save="(v) => saveTare(t, { name: v })"><b>{{ t.name }}</b></CellEdit>
+            <CellEdit label="包装箱名称" kind="text" :raw="t.name" :save="(v) => saveTare(t, { name: v })"><b class="nb">{{ t.name }}</b></CellEdit>
           </td>
           <td class="r">
             <CellEdit label="皮重" kind="dec" :raw="String(t.tareJin)" :save="(v) => saveTare(t, { tareJin: Number(v) })">{{ t.tareJin }}斤</CellEdit>
@@ -112,6 +115,7 @@ async function flip(run: () => Promise<void>) {
         <tr v-if="!tares.length"><td colspan="4" class="empty">还没有包装箱</td></tr>
       </tbody>
     </table>
+    </div>
   </template>
 
   <BasicNewDrawer v-if="adding" v-model:open="addOpen" :kind="adding" @created="load" />
