@@ -44,6 +44,8 @@ const back = computed(() => {
 })
 
 const missing = computed(() => rows.value.filter((r) => r.price == null))
+// 状态后面那句补充（只用于显示）：录了价写保存后复位了几条规则，没录写有几张待审核在等
+const noteOf = (r: Row) => (r.price != null ? r.refreshed : waiting.value[r.name] ? `${waiting.value[r.name]} 张待审核在等` : '')
 const canCopy = computed(() => missing.value.some((r) => r.prev != null))
 
 async function load() {
@@ -194,16 +196,13 @@ function backTo() {
           </td>
           <td class="nb">
             <span v-if="r.err" class="inline-err">没存上</span>
-            <template v-else-if="r.price != null">
-              <span class="muted okmark">{{ r.saved ? '已保存' : '已录' }}</span>
-              <span v-if="r.refreshed" class="muted waitnote">{{ r.refreshed }}</span>
-            </template>
-            <template v-else>
-              <span class="stx">未录</span>
-              <span v-if="waiting[r.name]" class="muted waitnote">{{ waiting[r.name] }} 张待审核在等</span>
-            </template>
+            <span v-else-if="r.price != null" class="muted okmark">{{ r.saved ? '已保存' : '已录' }}</span>
+            <span v-else class="stx">未录</span>
+            <span v-if="!r.err && noteOf(r)" class="muted waitnote">{{ noteOf(r) }}</span>
           </td>
         </tr>
+        <!-- 手机上状态格窄：那句补充另起一行、跨整行显示，不拆开“待审核” -->
+        <tr v-if="!r.err && noteOf(r)" class="noterow"><td colspan="5"><span class="muted">{{ noteOf(r) }}</span></td></tr>
         <!-- 报错可能很长：单独占一行显示全文，不挤在窄格子里 -->
         <tr v-if="r.err" class="errrow"><td colspan="5"><span class="inline-err" role="alert">{{ r.err }}</span></td></tr>
         </template>
@@ -223,6 +222,11 @@ function backTo() {
 .t tr.errrow td { height: auto; padding-top: 0; background: var(--err-bg); }
 .spname { min-width: 9em; overflow-wrap: anywhere; }
 .waitnote { margin-left: var(--sp-2); font-size: var(--fs-xs); line-height: var(--lh-xs); }
+.t.prices .noterow { display: none; }
+/* 宽屏上补充行不显示，但它占着“最后一行”：真正的最后一行照样去掉底线、圆好两个角 */
+.t.prices tbody tr:has(+ .noterow:last-child) td { border-bottom: 0; }
+.t.prices tbody tr:has(+ .noterow:last-child) td:first-child { border-bottom-left-radius: calc(var(--r-lg) - 1px); }
+.t.prices tbody tr:has(+ .noterow:last-child) td:last-child { border-bottom-right-radius: calc(var(--r-lg) - 1px); }
 .top .btn.ghost:disabled { background: none; border-color: transparent; }
 /* “后一天”的箭头对齐下面表格的右缘：按钮右侧留白伸到页边外 */
 .top .acts > .btn.ghost:last-child { margin-right: calc(-1 * var(--sp-4)); }
@@ -232,9 +236,12 @@ function backTo() {
   .t.prices .pcol { width: auto; }
   .t.prices .in { width: 96px; }
   .t.prices .spname { min-width: 0; white-space: nowrap; }
-  /* 状态格可以折行：“N 张待审核在等”另起一行，两行均分 */
-  .t.prices td.nb { white-space: normal; }
-  .t.prices .waitnote { display: block; margin-left: 0; text-wrap: balance; }
+  /* 状态格只放“已录 / 未录”；补充的那句挪到下面自己那一行，从规格名的左缘起，一行写完 */
+  .t.prices .waitnote { display: none; }
+  .t.prices .noterow { display: table-row; }
+  .t.prices tbody tr:has(+ .noterow:last-child) td:first-child, .t.prices tbody tr:has(+ .noterow:last-child) td:last-child { border-radius: 0; }
+  .t.prices tr:has(+ .noterow) td { border-bottom: 0; }
+  .t.prices .noterow td { height: auto; padding-top: 0; font-size: var(--fs-xs); line-height: var(--lh-xs); }
   /* 日期切换折到标题下面时，改为“前一天”的箭头对齐标题左缘 */
   .top .acts > .btn.ghost:last-child { margin-right: 0; }
   .top .acts > .btn.ghost:first-child { margin-left: calc(-1 * var(--sp-4)); }

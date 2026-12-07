@@ -77,7 +77,7 @@ function logout() {
 .brand small { display: block; color: var(--ink-2); }
 .nav { display: grid; gap: 2px; }
 .nav button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: var(--h-btn); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm); background: none; text-align: left; color: var(--ink); transition: background-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out); }
-.nav button:hover { background: var(--sunken); }
+@media (hover: hover) { .nav button:hover { background: var(--sunken); } }
 /* 当前页：强调色字、选中行的底 */
 .nav button[aria-current="page"] { background: var(--accent-bg); color: var(--accent); font-weight: var(--fw-label); }
 .nav .grp { margin: var(--sp-4) var(--sp-3) var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
@@ -87,7 +87,7 @@ function logout() {
 .side .me b { display: block; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--ink); }
 .side .me .book { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .side .me button { margin-top: var(--sp-2); padding: 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
-.side .me button:hover { color: var(--ink); text-decoration-color: var(--ink); }
+@media (hover: hover) { .side .me button:hover { color: var(--ink); text-decoration-color: var(--ink); } }
 
 .main { min-width: 0; padding: var(--sp-6) var(--sp-6) var(--sp-7); overflow-x: clip; }
 @media (max-width: 1099px) {

@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { listAccounts, resetPassword, setAccountEnabled, type Account, type WithPassword } from '../../api/accounts'
 import { errorText } from '../../api/http'
 import ConfirmDialog from '../../ui/ConfirmDialog.vue'
+import { dot } from '../../ui/date'
 import { fmtPhone } from '../../ui/phone'
 import { toast } from '../../ui/toast'
 import AccountDrawer from './AccountDrawer.vue'
@@ -92,7 +93,7 @@ async function copy() {
   }
 }
 
-const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
+const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
 </script>
 
 <template>
@@ -112,7 +113,7 @@ const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
         <td class="acname"><b>{{ a.name }}</b></td>
         <td class="num nb">{{ fmtPhone(a.phone ?? '') }}</td>
         <td class="num muted nb narrowhide">{{ when(a.lastLoginAt) }}</td>
-        <td><span class="pill" :class="{ ok: a.enabled }">{{ a.enabled ? '启用' : '已停用' }}</span></td>
+        <td><span v-if="a.enabled" class="stx">启用</span><span v-else class="pill off">已停用</span></td>
         <td class="r nb">
           <span class="acops">
             <button class="link" @click="askReset(a)">重置密码</button>
@@ -151,6 +152,8 @@ const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
 .acname { min-width: 9em; overflow-wrap: anywhere; }
 .acname b { font-weight: var(--fw-label); }
 .acops { display: inline-flex; align-items: center; gap: var(--sp-4); }
+/* 启用是常态，只是次级字；已停用是例外，装成不可用底的标签，一眼分开 */
+.pill.off { border-color: transparent; background: var(--disabled-bg); }
 @media (max-width: 639px) {
   /* 手机上两个操作上下叠放，姓名不再撑宽：整行放得进一屏，操作完整可见 */
   .acname { min-width: 0; }

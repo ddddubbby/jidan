@@ -166,7 +166,7 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
   <div v-else-if="loaded && !rows.length" class="card empty">{{ emptyText }}</div>
   <template v-else-if="loaded">
     <div class="twrap">
-      <table class="t" :class="{ ft: tab === 'failed' && !manualPush }">
+      <table class="t ordt" :class="{ ft: tab === 'failed' && !manualPush }">
         <thead>
           <tr>
             <th>单据</th><th>农户</th><th class="narrowhide">商品规格</th><th class="r">箱数</th>
@@ -183,7 +183,7 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
             @click="open(o)"
             @keydown.enter="open(o)"
           >
-            <td>
+            <td class="cd">
               <span class="num nb">{{ o.code }}</span>
               <span class="sub num">{{ dot(o.bizDate ?? '') }} {{ hhmm(o.createdAt) }} · {{ o.batchNo }}</span>
             </td>
@@ -192,19 +192,19 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
               <span class="sub num">{{ o.vendorPhone ? fmtPhone(o.vendorPhone) : '' }}</span>
             </td>
             <td class="narrowhide"><span class="nb">{{ o.productName }} {{ o.specName }}</span></td>
-            <td class="r">{{ o.boxCount }}</td>
+            <td class="r bx"><Num :value="o.boxCount" unit="箱" /></td>
             <td class="r narrowhide hf"><Num :value="o.avgJin" unit="斤" /></td>
-            <td class="r hf">
+            <td class="r hf pc">
               <button v-if="fixOf(o) === 'price'" class="link" @click.stop="fixInRow(o)" @keydown.enter.stop>录入基准价</button>
               <button v-else-if="fixOf(o) === 'rule'" class="link" @click.stop="fixInRow(o)" @keydown.enter.stop>选择规则</button>
-              <Num v-else :value="o.price" />
+              <template v-else><span class="mx">×&nbsp;</span><Num :value="o.price" /></template>
             </td>
-            <td class="r">
+            <td class="r am">
               <b>{{ o.amount != null ? money(o.amount) : '—' }}</b>
               <span v-if="o.amountChanged && o.submittedAmount != null" class="sub">原 {{ money(o.submittedAmount) }}</span>
             </td>
             <td class="nb narrowhide hf">{{ o.operatorName }}<span v-if="o.source === 'WEB'" class="sub">管理端自建</span></td>
-            <td :class="showError(o) ? 'fill' : 'nb'">
+            <td class="tip" :class="showError(o) ? 'fill' : 'nb'">
               <template v-if="tab === 'pending'">
                 <span v-if="o.manualCount" class="tag">手录 {{ o.manualCount }} 箱</span>
               </template>
@@ -227,3 +227,38 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
   </template>
 </template>
 
+<style>
+/* 宽屏照常是表格。箱数的单位和单价前的乘号只在手机上露出来 */
+.t.ordt .bx .nu, .t.ordt .mx { display: none; }
+@media (max-width: 639px) {
+  /* 手机上每张单排成两行，不再横向滚动：左上单据号、左下日期与批次；右上金额、右下“箱数 × 单价”（缺价时是就地补的链接）。
+     农户与手机号排在单据下面一行，提示标签（手录、回传失败、失败原因、状态）有才另起一行 */
+  .t.ordt, .t.ordt tbody { display: block; }
+  .t.ordt { overflow: hidden; }
+  .t.ordt thead { display: none; }
+  .t.ordt tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "code amt amt" "date bx pc" "who who who" "tip tip tip"; align-items: baseline; column-gap: var(--sp-1); padding: var(--sp-3); border-bottom: var(--hair); }
+  .t.ordt tbody tr:last-child { border-bottom: 0; }
+  .t.ordt tr:focus-visible { outline-offset: calc(-1 * var(--focus-gap) - 2px); }
+  .t.ordt td { height: auto; padding: 0; border: 0; }
+  .t.ordt td.cd { display: contents; }
+  .t.ordt td.cd > .num { grid-area: code; }
+  .t.ordt td.cd > .sub { grid-area: date; min-width: 0; }
+  .t.ordt td.am { grid-area: amt; }
+  .t.ordt td.am .sub { display: inline; margin-left: var(--sp-2); }
+  .t.ordt td.bx, .t.ordt td.pc { font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
+  .t.ordt td.bx { grid-area: bx; }
+  .t.ordt td.pc { grid-area: pc; display: block; }
+  /* 就地补的链接字小，点按范围上下各补 3，凑够 24 高，不改行高 */
+  .t.ordt td.pc .link { display: inline-block; padding: 3px 0; margin: -3px 0; }
+  .t.ordt .bx .nu, .t.ordt .mx { display: inline; }
+  .t.ordt td.name { grid-area: who; display: flex; align-items: baseline; gap: var(--sp-2); max-width: none; margin-top: var(--sp-2); }
+  .t.ordt td.name .nm { min-width: 0; }
+  .t.ordt td.name .sub { flex: none; }
+  .t.ordt td.tip { grid-area: tip; max-width: none; width: auto; margin-top: var(--sp-2); }
+  .t.ordt td.tip:empty { display: none; }
+  @media (hover: hover) {
+    .t.ordt tbody tr.go:hover { background: var(--sunken); }
+    .t.ordt tbody tr.go:hover td { background: none; }
+  }
+}
+</style>

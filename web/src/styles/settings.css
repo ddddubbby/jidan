@@ -10,6 +10,10 @@
 .setmax { max-width: var(--w-narrow); }
 .setcard .setrow + .setrow { margin-top: var(--sp-3); }
 .setrow .gapl { margin-left: var(--sp-3); }
+/* 标签列 + 控件列：每排的控件从同一条竖线起，没有标签的那排标签格留空 */
+.setform { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); }
+/* 说明文字：末行不留孤字；节里的说明可能来自后端选项定义，也一样 */
+.setcard .note { text-wrap: pretty; }
 /* 标签、输入框、单位绑在一起，窄屏换行时整组一起走，不把“税率”和输入框拆开 */
 .inrow { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
 /* 下拉框：普通输入框的样子，右侧一个 chevron-down（tokens.css 的 --ic-chevron-down-muted） */
@@ -18,9 +22,10 @@
 .opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 .opts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .opt { position: relative; display: grid; align-content: start; gap: var(--sp-1); padding: var(--sp-3) calc(var(--sp-3) + 16px + var(--sp-2)) var(--sp-3) var(--sp-4); border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); text-align: left; transition: background-color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out), box-shadow var(--t-hover) var(--ease-out); }
-.opt:hover { background: var(--sunken); }
+@media (hover: hover) { .opt:hover { background: var(--sunken); } }
 .opt b { font-weight: var(--fw-label); }
-.opt span { font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* 卡片说明：顿号隔开的词组（“批次序号”）整个不拆，只在标点和空格处折行，末行不留孤字；万一一个词组比卡片还宽，照样能断 */
+.opt span { font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 .opt[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .opt[aria-checked="true"]::after { content: ""; position: absolute; top: var(--sp-3); right: var(--sp-3); width: 16px; height: 16px; background: var(--ink); -webkit-mask: var(--ic-check) center / contain no-repeat; mask: var(--ic-check) center / contain no-repeat; }
 /* 吸底保存条：纯色底加一条细线，内容滚到条下面时不透出来 */
