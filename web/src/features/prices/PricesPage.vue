@@ -235,6 +235,8 @@ function backTo() {
   /* 状态格可以折行：“N 张待审核在等”另起一行，两行均分 */
   .t.prices td.nb { white-space: normal; }
   .t.prices .waitnote { display: block; margin-left: 0; text-wrap: balance; }
+  /* 日期切换折到标题下面时，改为“前一天”的箭头对齐标题左缘 */
   .top .acts > .btn.ghost:last-child { margin-right: 0; }
+  .top .acts > .btn.ghost:first-child { margin-left: calc(-1 * var(--sp-4)); }
 }
 </style>
