@@ -23,7 +23,7 @@ if [ "$which" = all ] || [ "$which" = web ]; then
   grep -HnE 'inset +-?[0-9.]+px +0 +0|border-left *:|border-inline-start *:' $css | report V1 '色条或内阴影假边框'
   grep -HnE '::?(before|after) *\{[^}]*border-radius: *50%' $css | grep -v 'switch' | report V3 '文字前的装饰圆点'
   grep -HnE 'gradient\(' $css | report V4 '渐变'
-  grep -HnoE 'border-radius: *[0-9.]+px' $css | grep -vE 'border-radius: *(8|12|999)px' | report V5 '圆角不在两档（8px / 12px）之内'
+  grep -HnoE 'border-radius: *[0-9.]+px' $css | grep -vE 'border-radius: *(4|8|999)px' | report V5 '圆角不在两档（4px / 8px）之内'
   grep -HnE 'content: *"[^"]*[^" -~][^"]*"' $css | report V6 'CSS 塞进来的文字'
   emoji $src | report V7 '表情或装饰符号'
   grep -HnE '请先|您|哦|啦|～|！|温馨' $src | report C2/C4 '请先、客套或语气词'
@@ -34,9 +34,9 @@ if [ "$which" = all ] || [ "$which" = app ]; then
   S=$R/values/strings.xml
   grep -HnE '<gradient' "$R"/drawable/*.xml | report V4 '渐变'
   grep -HnoE '(android:[a-zA-Z]*[rR]adius|cornerRadius)="[0-9.]+dp"' "$R"/drawable/*.xml "$R"/layout/*.xml \
-    | grep -vE '"(8|16|999)dp"' | report V5 '圆角不在两档（8dp / 16dp）之内，应引用 radius_small / radius_large'
+    | grep -vE '"(4|8|999)dp"' | report V5 '圆角不在两档（4dp / 8dp）之内，应引用 radius_small / radius_large'
   grep -HnE '<dimen name="[^"]*(radius|corner)[^"]*">[0-9.]+dp' "$R"/values/dimens.xml \
-    | grep -vE '>(8|16|999)dp<' | report V5 '圆角令牌不在两档之内'
+    | grep -vE '>(4|8|999)dp<' | report V5 '圆角令牌不在两档之内'
   emoji "$S" | report V7 '表情或装饰符号'
   grep -HnE '·[^<]*·' "$S" | report C1 '一行里两个以上“·”'
   grep -HnE '>请' "$S" | report C2 '“请”开头'
