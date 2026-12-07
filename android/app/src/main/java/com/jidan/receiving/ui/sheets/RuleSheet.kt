@@ -277,9 +277,9 @@ class RuleSheet : JidanSheet() {
         PriceInput.Blocked.EMPTY, PriceInput.Blocked.UNCHANGED -> R.string.rule_sheet_price_need
     }
 
-    /** 每箱损耗：0 写 0，其余带正负号，如 +0.5 斤、−1 斤。 */
+    /** 每箱损耗：始终带单位，0 写“0 斤”，其余带正负号，如 +0.5 斤、−1 斤。 */
     private fun lossLabel(loss: Double): CharSequence =
-        lossText(loss)?.let { TextGlue.withUnit(it.removeSuffix(" 斤"), "斤") } ?: getString(R.string.rule_sheet_no_loss)
+        TextGlue.withUnit(lossText(loss)?.removeSuffix(" 斤") ?: "0", "斤")
 
     /** 包装箱一行：名称，右边皮重；这条规则现在（或草稿里）用的那个是选中态（浅底、名称 600、行尾对勾）。点了换成它。 */
     private fun boxRow(box: TareBoxDto, selected: Boolean, parent: ViewGroup): View {
@@ -297,6 +297,8 @@ class RuleSheet : JidanSheet() {
     /** 候选规则一行（原型 .row-btn）：名称、打包内容与“每斤尾差”；右边是换上后的本单收购价。点了这张单就换成它。 */
     private fun candidateRow(c: RuleCandidate, busy: Boolean, parent: ViewGroup): View {
         val row = ViewListRowBinding.inflate(layoutInflater, parent, false)
+        // 与弹层正文同一左右缘（不要列表行自带的左右 16）；这里没有选中的浅底，按下的浅灰铺满整行
+        row.rowRoot.setPaddingRelative(0, row.rowRoot.paddingTop, 0, row.rowRoot.paddingBottom)
         val name = c.rule.name
         val sub = buildString {
             append(packText(c.rule))

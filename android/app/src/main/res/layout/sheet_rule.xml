@@ -189,13 +189,17 @@
                             android:breakStrategy="balanced"
                             android:gravity="end" />
 
+                        <!-- 字的右缘对齐上面各行的值：右内边距为 0、字靠右；点按区仍至少 48 见方 -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/boxChange"
                             style="@style/Widget.Jidan.Button.Text"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
-                            android:fontFamily="sans-serif-medium" />
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="end|center_vertical"
+                            android:minWidth="@dimen/touch_min"
+                            android:paddingRight="0dp" />
                     </LinearLayout>
 
                     <TextView
@@ -314,25 +318,34 @@
                             android:labelFor="@id/priceInput"
                             android:text="@string/rule_sheet_price" />
 
-                        <EditText
-                            android:id="@+id/priceInput"
-                            style="@style/Input"
-                            android:layout_width="144dp"
+                        <!-- 输入框和单位占步进器那一列的宽（48 + 8 + 96 + 8 + 48）：输入框左缘对齐上面减号按钮的左缘 -->
+                        <LinearLayout
+                            android:layout_width="208dp"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/inter_medium"
-                            android:fontFeatureSettings="tnum"
-                            android:gravity="end|center_vertical"
-                            android:hint="@string/rule_sheet_price_hint"
-                            android:imeOptions="actionDone"
-                            android:inputType="numberDecimal"
-                            android:selectAllOnFocus="true" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            style="@style/Text.Num.Sub"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="@string/rule_sheet_price_unit" />
+                            <EditText
+                                android:id="@+id/priceInput"
+                                style="@style/Input"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/inter_medium"
+                                android:fontFeatureSettings="tnum"
+                                android:gravity="end|center_vertical"
+                                android:hint="@string/rule_sheet_price_hint"
+                                android:imeOptions="actionDone"
+                                android:inputType="numberDecimal"
+                                android:selectAllOnFocus="true" />
+
+                            <TextView
+                                style="@style/Text.Num.Sub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:text="@string/rule_sheet_price_unit" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <LinearLayout

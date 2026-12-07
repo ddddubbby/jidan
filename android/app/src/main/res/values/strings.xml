@@ -116,7 +116,6 @@
     <string name="rule_sheet_loss">每箱损耗</string>
     <string name="rule_sheet_loss_down">减少损耗</string>
     <string name="rule_sheet_loss_up">增加损耗</string>
-    <string name="rule_sheet_no_loss">0</string>
     <string name="rule_sheet_preview">本单收购价</string>
     <string name="rule_sheet_revert">还原</string>
     <string name="rule_sheet_save">保存到规则</string>
