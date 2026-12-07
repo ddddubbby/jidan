@@ -234,7 +234,8 @@ async function fail(mode: FailMode) {
 
 
 <style>
-.setcard .btn[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+/* 已设置的失败开关和其他取值类选项一样：炭黑底白字 */
+.setcard .btn[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-accent); }
 .chanjet p { margin: 0; }
 .chanjet .result { margin: 0; }
 .chanjet-ticket, .chanjet-fail { margin-top: var(--sp-3); }
