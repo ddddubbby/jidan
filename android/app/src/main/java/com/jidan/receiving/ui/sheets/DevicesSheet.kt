@@ -198,7 +198,7 @@ class DevicesSheet : JidanSheet() {
         row.rowMain.text = "${d.model} ··${shortDeviceId(d.id)}"
         row.rowSide.isVisible = true
         row.rowSide.text = "连接"
-        row.rowSide.setTextColor(resources.getColor(R.color.ok_ink, null))
+        row.rowSide.setTextColor(resources.getColor(R.color.ink, null))
         row.rowSide.setTypeface(row.rowSide.typeface, android.graphics.Typeface.BOLD)
         (row.rowRoot as LinearLayout).addView(signalBars(d.rssiBars.coerceIn(1, 3)), 0)
         row.rowRoot.setOnClickListener {

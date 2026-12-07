@@ -3,7 +3,7 @@ package com.jidan.receiving.ui.weigh
 import com.jidan.receiving.core.Box
 import com.jidan.receiving.core.WeighPhase
 
-/** 称重框的底色（原型 `.scale[data-state]`）：灰＝平常，绿＝刚记完，黄＝待拿下或要选几箱，红＝负零点。 */
+/** 称重框的底色（原型 `.scale[data-state]`）：白＝平常，炭黑＝刚记完，暖卡其＝待拿下或要选几箱，红＝负零点。 */
 enum class CardTone { IDLE, OK, WARN, ERR }
 
 fun WeighPhase.cardTone(): CardTone = when (this) {
@@ -52,7 +52,7 @@ fun recordedLabel(boxes: List<Box>, eventText: String): String {
 }
 
 /**
- * 这条提示是否还要单独显示一行：正常记录的反馈就是称重框变绿加提示音，不再另写一句（原型 record()）；
+ * 这条提示是否还要单独显示一行：正常记录的反馈就是称重框变炭黑加提示音，不再另写一句（原型 record()）；
  * 点了“重称”时称重框里已有一行“重称 第 N 箱 · 原 …”，也不重复。其余（重称完成、删除、改箱数）照常显示。
  */
 fun showEventLine(text: String): Boolean =

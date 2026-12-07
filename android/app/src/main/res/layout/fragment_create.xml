@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对照 lab/app-sim.html screenCreate：竖向步骤条，当前步展开成浅绿卡片，做完的收成一行，设备卡片压在页底 -->
+<!-- 对照 lab/app-sim.html screenCreate：竖向步骤条，当前步展开成白卡片，做完的收成一行，设备卡片压在页底 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="@color/bg"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -76,7 +76,7 @@
                 android:layout_marginBottom="8dp"
                 android:background="@drawable/bg_update_chip"
                 android:padding="12dp"
-                android:textColor="@color/ok_ink"
+                android:textColor="@color/ink"
                 android:visibility="gone" />
 
             <!-- 农户 -->
@@ -161,7 +161,7 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/findSwitch"
-                                style="@style/Widget.Jidan.Button.Text.Accent"
+                                style="@style/Widget.Jidan.Button.Text.Ink"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="-12dp"
@@ -172,14 +172,14 @@
                             android:id="@+id/nameInput"
                             style="@style/Input"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/input_large_height"
+                            android:layout_height="@dimen/input_height"
                             android:layout_marginTop="8dp"
                             android:hint="@string/create_name_hint"
                             android:imeOptions="actionSearch"
                             android:importantForAutofill="no"
                             android:inputType="text"
                             android:maxLines="1"
-                            android:textSize="@dimen/text_17"
+                            android:textSize="@dimen/text_16"
                             android:visibility="gone" />
 
                         <!-- 手机尾号：4 个格子，一眼看出只要 4 位；输入框透明地盖在格子上，点哪格都在输 -->
@@ -204,7 +204,7 @@
                                     android:background="@drawable/bg_otp_cell"
                                     android:gravity="center"
                                     android:includeFontPadding="false"
-                                    android:textSize="30sp" />
+                                    android:textSize="@dimen/text_28" />
 
                                 <TextView
                                     android:id="@+id/cell1"
@@ -216,7 +216,7 @@
                                     android:background="@drawable/bg_otp_cell"
                                     android:gravity="center"
                                     android:includeFontPadding="false"
-                                    android:textSize="30sp" />
+                                    android:textSize="@dimen/text_28" />
 
                                 <TextView
                                     android:id="@+id/cell2"
@@ -228,7 +228,7 @@
                                     android:background="@drawable/bg_otp_cell"
                                     android:gravity="center"
                                     android:includeFontPadding="false"
-                                    android:textSize="30sp" />
+                                    android:textSize="@dimen/text_28" />
 
                                 <TextView
                                     android:id="@+id/cell3"
@@ -240,7 +240,7 @@
                                     android:background="@drawable/bg_otp_cell"
                                     android:gravity="center"
                                     android:includeFontPadding="false"
-                                    android:textSize="30sp" />
+                                    android:textSize="@dimen/text_28" />
                             </LinearLayout>
 
                             <EditText
@@ -278,8 +278,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:background="@drawable/bg_card"
-                            android:clipToOutline="true"
+                            android:divider="@drawable/bg_hairline"
+                            android:showDividers="beginning"
                             android:orientation="vertical"
                             android:visibility="gone" />
                     </LinearLayout>
@@ -452,8 +452,8 @@
                         android:id="@+id/warehouseList"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_card"
-                        android:clipToOutline="true"
+                        android:divider="@drawable/bg_hairline"
+                        android:showDividers="beginning"
                         android:orientation="vertical"
                         android:visibility="gone" />
 
@@ -502,12 +502,12 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 页脚主操作：“还差 N 步”（白底绿边，点了直达缺的那步）/“开始收蛋”（绿底） -->
+    <!-- 页脚主操作：“还差 N 步”（白底炭黑边，点了直达缺的那步）/“开始收蛋”（炭黑底） -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/action"
         style="@style/Widget.Jidan.Button.Action"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/button_large_height"
+        android:layout_height="@dimen/button_height"
         android:layout_marginStart="20dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"

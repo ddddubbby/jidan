@@ -51,6 +51,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:minHeight="56dp"
-            android:textSize="@dimen/text_17" />
+            android:textSize="@dimen/text_16" />
     </LinearLayout>
 </LinearLayout>

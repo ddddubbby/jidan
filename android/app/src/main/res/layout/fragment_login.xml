@@ -3,7 +3,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="@color/bg"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -63,11 +63,11 @@
                     android:id="@+id/serverUrl"
                     style="@style/Input"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/input_large_height"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="6dp"
                     android:hint="@string/login_server_hint"
                     android:inputType="textUri"
-                    android:textSize="@dimen/text_17" />
+                    android:textSize="@dimen/text_16" />
 
                 <TextView
                     style="@style/Text.FieldLabel"
@@ -81,7 +81,7 @@
                     android:id="@+id/phone"
                     style="@style/Input"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/input_large_height"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="6dp"
                     android:autofillHints="username"
                     android:fontFamily="@font/inter_medium"
@@ -105,7 +105,7 @@
                         android:id="@+id/password"
                         style="@style/Input"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/input_large_height"
+                        android:layout_height="@dimen/input_height"
                         android:autofillHints="password"
                         android:importantForAutofill="auto"
                         android:inputType="textPassword"
@@ -142,7 +142,7 @@
                 android:layout_marginTop="16dp"
                 android:background="@drawable/bg_update_chip"
                 android:padding="12dp"
-                android:textColor="@color/ok_ink"
+                android:textColor="@color/ink"
                 android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
@@ -159,6 +159,6 @@
             android:id="@+id/action"
             style="@style/Widget.Jidan.Button.Action"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/button_large_height" />
+            android:layout_height="@dimen/button_height" />
     </FrameLayout>
 </LinearLayout>

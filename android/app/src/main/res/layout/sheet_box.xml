@@ -40,7 +40,7 @@
                         style="@style/Text.Num.Title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textSize="@dimen/text_34" />
+                        android:textSize="@dimen/text_28" />
 
                     <TextView
                         android:id="@+id/boxManual"
@@ -85,7 +85,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/reweigh"
-                        style="@style/Widget.Jidan.Button.Dark"
+                        style="@style/Widget.Jidan.Button"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="52dp"
@@ -108,7 +108,7 @@
                         android:layout_marginTop="10dp"
                         android:minHeight="52dp"
                         android:text="@string/box_delete"
-                        android:textSize="@dimen/text_17" />
+                        android:textSize="@dimen/text_16" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -170,7 +170,7 @@
                         android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:minHeight="56dp"
-                        android:textSize="@dimen/text_17"
+                        android:textSize="@dimen/text_16"
                         android:text="@string/box_save" />
                 </LinearLayout>
             </LinearLayout>

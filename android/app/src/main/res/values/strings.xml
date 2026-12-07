@@ -28,9 +28,9 @@
     <string name="create_rules_loading">正在获取…</string>
     <string name="create_no_base_price">无基准价</string>
     <!-- FB-1：选好规则后的今日基准价，点了改服务器当日这个规格的基准价 -->
-    <string name="create_market">今日基准价 %1$s&#160;元/箱</string>
+    <string name="create_market">今日基准价 %1$s&#160;元/&#8288;箱</string>
     <string name="create_market_none">无基准价</string>
-    <string name="create_market_rule">本规则今日单独改为 %1$s&#160;元/箱</string>
+    <string name="create_market_rule">本规则今日单独改为 %1$s&#160;元/&#8288;箱</string>
     <string name="create_market_edit">改价</string>
     <string name="create_market_enter">录入</string>
     <string name="price_sheet_title">今日基准价</string>

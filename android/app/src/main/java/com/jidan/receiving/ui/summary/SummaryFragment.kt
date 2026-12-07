@@ -212,7 +212,7 @@ class SummaryFragment : Fragment() {
         }
 
         val blockMissing = !state.allowWithoutPrice
-        // 还缺一项（没有计价结果、缺基准价、没选规则）：主按钮写明缺什么并高亮，点了去补；齐了才是绿底的“提交单据”
+        // 还缺一项（没有计价结果、缺基准价、没选规则）：主按钮写明缺什么并高亮，点了去补；齐了才是炭黑底的“提交单据”
         b.primary.isActivated = q == null || q.noRule || (blockMissing && q.noBasePrice)
         when {
             state.submitting -> {

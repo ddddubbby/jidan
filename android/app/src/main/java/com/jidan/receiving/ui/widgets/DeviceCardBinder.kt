@@ -193,7 +193,7 @@ object DeviceCardBinder {
         binding.lineModel.text = if (pairedId.isNullOrBlank()) "" else deviceModelText(modelKey, pairedId)
         binding.lineStatus.text = statusText
         val ink = when (tone) {
-            StatusTone.OK -> R.color.ok_ink
+            StatusTone.OK -> R.color.ink
             StatusTone.WARN -> R.color.warn_ink
             StatusTone.ERR -> R.color.err_ink
             StatusTone.BUSY -> R.color.ink_2

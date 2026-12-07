@@ -41,7 +41,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/keepWeighing"
-                style="@style/Widget.Jidan.Button.Dark"
+                style="@style/Widget.Jidan.Button"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="5dp"

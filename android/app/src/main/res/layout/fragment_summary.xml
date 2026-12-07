@@ -5,7 +5,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="@color/bg"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -29,7 +29,7 @@
             android:fontFamily="sans-serif-medium"
             android:text="@string/summary_back"
             android:textColor="@color/ink"
-            android:textSize="@dimen/text_17" />
+            android:textSize="@dimen/text_16" />
 
         <TextView
             android:id="@+id/title"
@@ -342,7 +342,7 @@
         android:paddingEnd="@dimen/page_padding"
         android:paddingBottom="@dimen/page_padding">
 
-        <!-- 缺什么时（activated）白底绿边绿字，仍可点，点了去补那一项；齐了才是绿底白字的“提交单据” -->
+        <!-- 缺什么时（activated）白底炭黑边炭黑字，仍可点，点了去补那一项；齐了才是炭黑底白字的“提交单据” -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/primary"
             style="@style/Widget.Jidan.Button.Action"

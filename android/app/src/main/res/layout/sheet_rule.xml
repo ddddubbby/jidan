@@ -164,7 +164,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- 包装箱：名称与皮重，右边“换”；点了在下面列出启用的包装箱，这条规则现在用的那个绿底 -->
+                    <!-- 包装箱：名称与皮重，右边“换”；点了在下面列出启用的包装箱，这条规则现在用的那个是选中态 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -245,8 +245,7 @@
                             android:minWidth="0dp"
                             android:padding="0dp"
                             android:text="−"
-                            android:textSize="24sp"
-                            app:cornerRadius="@dimen/radius_small" />
+                            android:textSize="@dimen/text_20" />
 
                         <TextView
                             android:id="@+id/coefValue"
@@ -266,8 +265,7 @@
                             android:minWidth="0dp"
                             android:padding="0dp"
                             android:text="+"
-                            android:textSize="24sp"
-                            app:cornerRadius="@dimen/radius_small" />
+                            android:textSize="@dimen/text_20" />
                     </LinearLayout>
 
                     <!-- 每箱损耗：− 0 斤 +，正数加、负数减，打包在规则里（附录 E R-1 行） -->
@@ -298,8 +296,7 @@
                             android:minWidth="0dp"
                             android:padding="0dp"
                             android:text="−"
-                            android:textSize="24sp"
-                            app:cornerRadius="@dimen/radius_small" />
+                            android:textSize="@dimen/text_20" />
 
                         <TextView
                             android:id="@+id/lossValue"
@@ -319,8 +316,7 @@
                             android:minWidth="0dp"
                             android:padding="0dp"
                             android:text="+"
-                            android:textSize="24sp"
-                            app:cornerRadius="@dimen/radius_small" />
+                            android:textSize="@dimen/text_20" />
                     </LinearLayout>
 
                     <!-- 今日行情：这条规则今日的行情价（0.2.2-1.2），空着就跟随同规格的基准价；下面一行写今日基准价。
@@ -445,7 +441,7 @@
                         android:layout_weight="1"
                         android:text="@string/rule_sheet_revert" />
 
-                    <!-- 能存：绿底“保存到规则”；今日行情填得存不了：白底绿边写明缺什么，点了回到输入框 -->
+                    <!-- 能存：炭黑底“保存到规则”；今日行情填得存不了：白底炭黑边写明缺什么，点了回到输入框 -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/save"
                         style="@style/Widget.Jidan.Button.Small"

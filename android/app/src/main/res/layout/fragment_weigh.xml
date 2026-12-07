@@ -3,7 +3,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="@color/bg"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -23,12 +23,12 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- 返回键 44×44 的点按范围，字形 28 号；上下左右负边距让字形与标题对齐（原型 .back） -->
+            <!-- 返回键 48×48 的点按范围，字形 28 号；上下左右负边距让字形与标题对齐（原型 .back） -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/back"
                 style="@style/Widget.Jidan.Button.Text"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="@dimen/touch_min"
+                android:layout_height="@dimen/touch_min"
                 android:layout_marginStart="-12dp"
                 android:layout_marginEnd="4dp"
                 android:contentDescription="@string/weigh_back_desc"
@@ -89,7 +89,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@color/surface"
+        android:background="@color/bg"
         android:fillViewport="true">
 
         <LinearLayout
@@ -159,7 +159,7 @@
                     android:layout_marginBottom="8dp"
                     android:minHeight="64dp"
                     android:text="@string/weigh_change_rule"
-                    android:textSize="@dimen/text_19"
+                    android:textSize="@dimen/text_20"
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
@@ -199,7 +199,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/weigh_scale_off"
-                    android:textColor="@color/ok_ink" />
+                    android:textColor="@color/ink" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/scaleCardAction"
@@ -208,7 +208,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:minHeight="64dp"
-                    android:textSize="@dimen/text_19" />
+                    android:textSize="@dimen/text_20" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/scaleCardManual"
@@ -284,8 +284,8 @@
                     <View
                         android:id="@+id/tareDivider"
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/divider_soft" />
+                        android:layout_height="@dimen/stroke_hairline"
+                        android:background="@color/panel_line" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -295,6 +295,7 @@
                         android:orientation="horizontal">
 
                         <TextView
+                            android:id="@+id/tareKey"
                             style="@style/Text.RowKey"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -308,7 +309,7 @@
                             android:layout_marginHorizontal="10dp"
                             android:layout_weight="1" />
 
-                        <!-- 下发到秤了没有：已下发（绿）、下发中 / 待下发（灰）、下发失败（红）；皮重由 APP 扣时不显示 -->
+                        <!-- 下发到秤了没有：已下发（炭黑）、下发中 / 待下发（灰）、下发失败（红）；皮重由 APP 扣时不显示 -->
                         <TextView
                             android:id="@+id/tareSync"
                             style="@style/Chip"
@@ -354,8 +355,8 @@
 
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/divider_soft" />
+                        android:layout_height="@dimen/stroke_hairline"
+                        android:background="@color/panel_line" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -433,7 +434,7 @@
                             style="@style/Text.Num"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textSize="@dimen/text_17" />
+                            android:textSize="@dimen/text_16" />
 
                         <TextView
                             android:id="@+id/avg"
@@ -444,10 +445,10 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/openLedger"
-                        style="@style/Widget.Jidan.Button.Text.Accent"
+                        style="@style/Widget.Jidan.Button.Text.Ink"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:minHeight="@dimen/button_compact_height"
+                        android:minHeight="@dimen/touch_min"
                         android:text="@string/weigh_open_ledger"
                         android:visibility="gone" />
                 </LinearLayout>

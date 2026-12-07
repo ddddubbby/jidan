@@ -43,8 +43,8 @@
                 style="@style/Text.Num"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/inter_bold"
-                android:textSize="26sp"
+                android:fontFamily="@font/inter_semibold"
+                android:textSize="@dimen/text_28"
                 android:visibility="gone" />
 
             <TextView

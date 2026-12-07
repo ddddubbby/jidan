@@ -263,7 +263,8 @@ class WeighFragment : Fragment() {
             ContextCompat.getColor(
                 ctx,
                 when (state.phase) {
-                    WeighPhase.RECORDED, WeighPhase.READY -> R.color.ok_ink
+                    WeighPhase.RECORDED -> R.color.on_accent
+                    WeighPhase.READY -> R.color.ink
                     WeighPhase.ASK, WeighPhase.HOLD -> R.color.warn_ink
                     WeighPhase.NEGATIVE_ZERO -> R.color.err_ink
                     else -> R.color.ink_2
@@ -276,14 +277,26 @@ class WeighFragment : Fragment() {
             CardTone.IDLE -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale)
             CardTone.ERR -> b.scalePanel.background = errScaleBackground()
         }
+        val onInk = state.phase.cardTone() == CardTone.OK
+        val label = ContextCompat.getColor(ctx, if (onInk) R.color.on_accent else R.color.ink_2)
+        b.netLabel.setTextColor(label)
+        b.tareKey.setTextColor(label)
+        b.tareText.setTextColor(ContextCompat.getColor(ctx, if (onInk) R.color.on_accent else R.color.ink))
         if (alarms(shownPhase, state.phase)) Feedback.warn(ctx)
         shownPhase = state.phase
         vm.takeSpeech(state)?.let { text ->
             if (state.voice) (voice ?: Voice(ctx).also { voice = it }).say(text)
         }
-        b.weight.text = NumText.weight(ctx, state.displayNet?.format2() ?: "0.00", "斤")
+        b.weight.text = NumText.weight(ctx, state.displayNet?.format2() ?: "0.00", "斤", if (onInk) R.color.on_accent else R.color.ink_2)
         b.weight.setTextColor(
-            ContextCompat.getColor(ctx, if (state.phase.numberTone() == NumberTone.PALE) R.color.idle else R.color.ink),
+            ContextCompat.getColor(
+                ctx,
+                when {
+                    state.phase.numberTone() == NumberTone.PALE -> R.color.idle
+                    onInk -> R.color.on_accent
+                    else -> R.color.ink
+                },
+            ),
         )
         b.weight.alpha = if (state.phase.numberTone() == NumberTone.FADED) 0.3f else 1f
 
@@ -341,7 +354,7 @@ class WeighFragment : Fragment() {
         b.recordBtn.isEnabled = state.canPressRecord
 
         val prevEvent = b.event.text?.toString().orEmpty()
-        // 正常记录的反馈是称重框变绿、提示音，不另写一行；重称、删除、改箱数才写（原型 record()）。
+        // 正常记录的反馈是称重框变炭黑、提示音，不另写一行；重称、删除、改箱数才写（原型 record()）。
         // 文字照常放进去，下面靠它判断这一条是不是新的，新的才响提示音
         b.event.text = state.eventText
         b.event.isVisible = showEventLine(state.eventText)
@@ -397,11 +410,12 @@ class WeighFragment : Fragment() {
     /** 皮重这一行：“2号包装箱 2斤”；一次放 k 箱时写“× k = 合计”（原型 live()）。没选时留白（皮重卡片在上面）。 */
     private fun tareText(ctx: android.content.Context, state: WeighUiState): CharSequence {
         val t = state.tare ?: return "—"
+        val unitColor = if (state.phase.cardTone() == CardTone.OK) R.color.on_accent else R.color.ink_2
         val out = SpannableStringBuilder(t.name).append(' ')
-        out.append(NumText.row(ctx, t.unit.format(), "斤"))
+        out.append(NumText.row(ctx, t.unit.format(), "斤", unitColor))
         if (state.k > 1) {
             out.append(" × ${state.k} = ")
-            out.append(NumText.row(ctx, Jin(t.unit.cents * state.k).format(), "斤"))
+            out.append(NumText.row(ctx, Jin(t.unit.cents * state.k).format(), "斤", unitColor))
         }
         return out
     }
@@ -462,7 +476,7 @@ class WeighFragment : Fragment() {
     private fun countText(ctx: android.content.Context, count: Int): CharSequence {
         val out = SpannableString(count.toString())
         out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.type_count)), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        ResourcesCompat.getFont(ctx, R.font.inter_bold)?.let {
+        ResourcesCompat.getFont(ctx, R.font.inter_semibold)?.let {
             out.setSpan(NumText.TypefaceSpanCompat(it), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         return out
@@ -501,7 +515,7 @@ class WeighFragment : Fragment() {
     /**
      * 秤没连上或断开：称重框位置换成连接卡片，只给当前该做的一个连接操作和“手工加一箱”（原型 screenWeigh）。
      * 卡片出现时称重框里的读数、按钮都藏起来；皮重行（0.2.2-2.2）和正在重称的提示行留着，后者免得取消不掉。
-     * 断开（连上过又断了）整卡变红，没连过的是平常的绿色步骤卡。
+     * 断开（连上过又断了）整卡变红，没连过的是平常的步骤卡。
      */
     private fun renderScaleCard(state: WeighUiState) {
         val b = binding ?: return
@@ -516,7 +530,7 @@ class WeighFragment : Fragment() {
         if (!card) return
         b.scaleCard.setBackgroundResource(if (state.scaleLost) R.drawable.bg_card_lost else R.drawable.bg_step_active)
         b.scaleCardTitle.setTextColor(
-            ContextCompat.getColor(requireContext(), if (state.scaleLost) R.color.err_ink else R.color.ok_ink),
+            ContextCompat.getColor(requireContext(), if (state.scaleLost) R.color.err_ink else R.color.ink),
         )
         b.scaleCardTitle.text = getString(if (state.scaleLost) R.string.weigh_scale_lost else R.string.weigh_scale_off)
         val link = c.linkKeeper.scaleLink
@@ -553,7 +567,7 @@ class WeighFragment : Fragment() {
         val ctx = requireContext()
         return (ContextCompat.getDrawable(ctx, R.drawable.bg_scale)!!.mutate() as GradientDrawable).apply {
             setColor(ContextCompat.getColor(ctx, R.color.err_bg))
-            setStroke(resources.getDimensionPixelSize(R.dimen.stroke_panel), ContextCompat.getColor(ctx, R.color.err_ink))
+            setStroke(resources.getDimensionPixelSize(R.dimen.stroke_hairline), ContextCompat.getColor(ctx, R.color.err_ink))
         }
     }
 

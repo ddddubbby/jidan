@@ -135,7 +135,7 @@ class RuleSheet : JidanSheet() {
             b.boundActions.isVisible = !state.dirty
             b.revert.isEnabled = !state.busy
             val blocked = state.blocked
-            // 还缺什么：白底绿边写明，点了回到输入框；能存：绿底“保存到规则”
+            // 还缺什么：白底炭黑边写明，点了回到输入框；能存：炭黑底“保存到规则”
             b.save.isActivated = blocked != null
             b.save.isEnabled = !state.busy
             b.save.text = when {
@@ -277,7 +277,7 @@ class RuleSheet : JidanSheet() {
     private fun lossLabel(loss: Double): CharSequence =
         lossText(loss)?.let { TextGlue.withUnit(it.removeSuffix(" 斤"), "斤") } ?: getString(R.string.rule_sheet_no_loss)
 
-    /** 包装箱一行：名称，右边皮重；这条规则现在（或草稿里）用的那个绿底。点了换成它。 */
+    /** 包装箱一行：名称，右边皮重；这条规则现在（或草稿里）用的那个是选中态。点了换成它。 */
     private fun boxRow(box: TareBoxDto, selected: Boolean, parent: ViewGroup): View {
         val row = ViewListRowBinding.inflate(layoutInflater, parent, false)
         row.rowMain.text = box.name

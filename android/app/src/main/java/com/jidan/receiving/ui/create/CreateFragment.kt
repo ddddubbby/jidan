@@ -225,7 +225,7 @@ class CreateFragment : Fragment() {
         renderWarehouseStep(b, state, active)
         renderPriceSheet(state)
 
-        // 还差几步：白底绿边（仍可点，点了直达缺的那步）；齐了：绿底
+        // 还差几步：白底炭黑边（仍可点，点了直达缺的那步）；齐了：炭黑底
         b.action.isEnabled = true
         b.action.isActivated = !state.ready
         b.action.text = if (state.ready) {
@@ -453,7 +453,7 @@ class CreateFragment : Fragment() {
         v.priceError.isVisible = edit.error.isNotBlank()
         v.priceError.text = edit.error
         val check = edit.check
-        // 还缺什么：白底绿边、写明缺的，点了光标回到输入框（没取到基准价就是重取）；能存：绿底“保存”
+        // 还缺什么：白底炭黑边、写明缺的，点了光标回到输入框（没取到基准价就是重取）；能存：炭黑底“保存”
         v.priceSave.isActivated = check !is PriceInput.Ok
         v.priceSave.isEnabled = !edit.saving && !edit.loading
         v.priceSave.text = when {
@@ -570,8 +570,8 @@ class CreateFragment : Fragment() {
 
     /**
      * 一步的三种样子（原型 .step[data-state]）：
-     * 未做：灰圆标、一行灰标题；进行中：绿实心圆标、浅绿卡片展开；做完：绿圆标打勾、一行“小标签 + 大值 + ›”，点了改。
-     * 圆标的上边距各不相同（14 / 18 / 20dp），竖线从圆标下沿连到下一步圆标，做完的一段是绿的。
+     * 未做：灰圆标、一行灰标题；进行中：勃艮第红实心圆标、白卡片展开；做完：炭黑圆标打勾、一行“小标签 + 大值 + ›”，点了改。
+     * 圆标的上边距各不相同（14 / 18 / 20dp），竖线从圆标下沿连到下一步圆标，做完的一段是炭黑的。
      */
     private fun styleStep(v: StepViews, index: Int, state: StepState, last: Boolean, prevDone: Boolean) {
         val ctx = requireContext()
@@ -583,23 +583,27 @@ class CreateFragment : Fragment() {
         }
         (r.railCircle.layoutParams as FrameLayout.LayoutParams).topMargin = dp(circleTop)
         r.railCircle.setBackgroundResource(
-            if (state == StepState.TODO) R.drawable.bg_step_num_todo else R.drawable.bg_step_num_on,
+            when (state) {
+                StepState.TODO -> R.drawable.bg_step_num_todo
+                StepState.ACTIVE -> R.drawable.bg_step_num_on
+                StepState.DONE -> R.drawable.bg_step_num_done
+            },
         )
         r.railCircle.requestLayout()
         r.railNum.text = (index + 1).toString()
         r.railNum.isVisible = state != StepState.DONE
         r.railNum.setTextColor(
-            ContextCompat.getColor(ctx, if (state == StepState.TODO) R.color.ink_3 else R.color.on_accent),
+            ContextCompat.getColor(ctx, if (state == StepState.TODO) R.color.ink_2 else R.color.on_accent),
         )
         r.railCheck.isVisible = state == StepState.DONE
 
         r.railLineTop.isVisible = index > 0
         r.railLineTop.layoutParams.height = dp(circleTop)
-        r.railLineTop.setBackgroundColor(ContextCompat.getColor(ctx, if (prevDone) R.color.accent else R.color.line))
+        r.railLineTop.setBackgroundColor(ContextCompat.getColor(ctx, if (prevDone) R.color.ink else R.color.line))
         r.railLineBottom.isVisible = !last
         (r.railLineBottom.layoutParams as FrameLayout.LayoutParams).topMargin = dp(circleTop + 32)
         r.railLineBottom.setBackgroundColor(
-            ContextCompat.getColor(ctx, if (state == StepState.DONE) R.color.accent else R.color.line),
+            ContextCompat.getColor(ctx, if (state == StepState.DONE) R.color.ink else R.color.line),
         )
         r.railLineTop.requestLayout()
         r.railLineBottom.requestLayout()
@@ -734,7 +738,7 @@ class CreateFragment : Fragment() {
             val tone = when {
                 item.selected -> R.color.on_accent
                 item.warn -> R.color.warn_ink
-                else -> R.color.ok_ink
+                else -> R.color.ink_2
             }
             text.setSpan(RelativeSizeSpan(13f / 17f), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             text.setSpan(
@@ -769,7 +773,7 @@ class CreateFragment : Fragment() {
         out.setSpan(StyleSpan(Typeface.NORMAL), start, end, flags)
         val color = if (bold) R.color.ink else R.color.ink_2
         out.setSpan(ForegroundColorSpan(ContextCompat.getColor(requireContext(), color)), start, end, flags)
-        val font = ResourcesCompat.getFont(requireContext(), if (bold) R.font.inter_bold else R.font.inter_medium)
+        val font = ResourcesCompat.getFont(requireContext(), if (bold) R.font.inter_semibold else R.font.inter_medium)
         if (font != null) out.setSpan(NumText.TypefaceSpanCompat(font), start, end, flags)
     }
 

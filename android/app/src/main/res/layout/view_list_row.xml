@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 列表里的一行（原型 .row-btn）：左边名称与副行，右边可选的一句小字；选中时绿底 -->
+<!-- 列表里的一行（原型 .row-btn）：左边名称与副行，右边可选的一句小字；选中时勃艮第红浅底 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rowRoot"
     android:layout_width="match_parent"

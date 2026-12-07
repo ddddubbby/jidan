@@ -1,40 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 设计令牌，取自 lab/app-sim.html 的 :root，与 Web 同一套（开发规格 9.5） -->
+<!-- 设计令牌（颜色），与 Web 同一套：doc/产品需求/UI重构需求与设计规范-完整版.md 第 3.1 节。不设成功色，“已连接、已记录、就绪”用炭黑表达。 -->
 <resources>
-    <color name="bg">#eceee9</color>
+    <color name="bg">#f3f1ef</color>
     <color name="surface">#ffffff</color>
-    <color name="sunken">#f4f5f2</color>
-    <color name="ink">#14181a</color>
-    <color name="ink_2">#4a5357</color>
-    <!-- 次级文字（标签、单位）：Web 的 ink-3，原型里以字面量 #6b7471 出现 -->
-    <color name="ink_3">#6b7471</color>
-    <color name="line">#d5d9d3</color>
-    <color name="edge">#8b9590</color>
-    <color name="accent">#0b6b3a</color>
-    <color name="accent_press">#095a31</color>
-    <color name="ok_bg">#e1f2e6</color>
-    <color name="ok_ink">#0a5a31</color>
-    <color name="warn_bg">#fff1cf</color>
-    <color name="warn_ink">#734600</color>
-    <!-- 提示类元素（标签、提示条、补打按钮）的底色：中性灰，不用米黄（业务方 2026-11-17 决定，与 Web 一致）；米黄 warn_bg 只留给称重框“待拿下 / 几箱？”这类作业状态 -->
-    <color name="hint_bg">@color/sunken</color>
-    <color name="err_bg">#fde4e1</color>
-    <color name="err_ink">#9c1f18</color>
+    <color name="sunken">#f7f7f5</color>
+    <color name="ink">#3b3c43</color>
+    <color name="ink_press">#2b2c31</color>
+    <color name="ink_2">#66676d</color>
+    <color name="line">#e3e0dc</color>
+    <color name="edge">#9a9a9e</color>
+    <color name="accent">#7f0019</color>
+    <color name="accent_press">#66000f</color>
+    <color name="accent_bg">#f5ebec</color>
+    <color name="err_ink">#cc2418</color>
+    <color name="err_bg">#fdecea</color>
+    <color name="warn_ink">#6b4e16</color>
+    <color name="warn_bg">#f1e9da</color>
+    <color name="disabled_bg">#e7e5e1</color>
+    <color name="disabled_ink">#9a9a9e</color>
     <color name="on_accent">#ffffff</color>
 
-    <!-- 原型里直接写字面量的几个灰绿色：右箭头与未做步骤的描边、待称重的灰数字、不可用按钮底、抓手 -->
-    <color name="faint">#a3aba6</color>
-    <color name="idle">#9aa29e</color>
-    <color name="disabled_bg">#e3e6e1</color>
-    <color name="grab">#c9cec8</color>
-    <color name="card_tint">#f3f9f5</color>
-    <!-- 建单步骤：未做步骤的标题灰（原型 .scr-create .step-title）、焦点光晕（强调色 18%） -->
-    <color name="step_todo">#7a837f</color>
-    <color name="glow">#2e0b6b3a</color>
-    <color name="scrim">#730a0e10</color>
-    <color name="ripple">#1f14181a</color>
-    <!-- 称重页（原型 .scale-row 的分隔线 ink 8%、空位行的灰条） -->
-    <color name="divider_soft">#1414181a</color>
-    <color name="slot">#eef0ec</color>
-    <color name="row_grp">#fbfcfa</color>
+    <!-- 由上面派生的用途名 -->
+    <!-- 提示类元素（标签、提示条）的底：中性，不用暖卡其；暖卡其只给“待拿下 / 几箱？”这类作业状态 -->
+    <color name="hint_bg">@color/sunken</color>
+    <!-- 空秤、读数未稳定时的大数字，没称过时的统计 -->
+    <color name="idle">@color/disabled_ink</color>
+    <!-- 弹层把手、电量格的空格 -->
+    <color name="grab">@color/line</color>
+    <!-- 最近几箱的空位条 -->
+    <color name="slot">@color/bg</color>
+    <!-- 称重框里的分隔线：炭黑 12%，白底上是一条细线，炭黑底（已记录）上隐去 -->
+    <color name="panel_line">#1f3b3c43</color>
+    <!-- 按下叠加：炭黑 8% -->
+    <color name="ripple">#143b3c43</color>
 </resources>
