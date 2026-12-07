@@ -5,6 +5,7 @@ import { getArchive, getArchiveStatus, syncArchive, type ArchivePage, type Archi
 import { getChanjetStatus, type ChanjetStatus } from '../../api/chanjet'
 import { errorText } from '../../api/http'
 import { getMeta } from '../../api/nav'
+import { dot } from '../../ui/date'
 import { fmtPhone } from '../../ui/phone'
 import { toast } from '../../ui/toast'
 import '../../styles/settings.css'
@@ -98,7 +99,7 @@ onMounted(() => {
 })
 
 const everSynced = computed(() => !!status.value?.lastSyncedAt)
-const lastSync = computed(() => (status.value?.lastSyncedAt ? status.value.lastSyncedAt.replace('T', ' ').slice(0, 16) : ''))
+const lastSync = computed(() => (status.value?.lastSyncedAt ? dot(status.value.lastSyncedAt.replace('T', ' ').slice(0, 16)) : ''))
 const pages = computed(() => Math.max(1, Math.ceil((data.value?.total ?? 0) / (data.value?.pageSize || 20))))
 const isVendors = computed(() => tab.value === 'vendors')
 const isProducts = computed(() => tab.value === 'products')
