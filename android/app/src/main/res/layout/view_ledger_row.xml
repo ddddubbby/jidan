@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 流水表里的一行（原型 .log tr）：第 N 箱 / 净重（手录、原读数、皮重）/ 标签状态；整行可点，进单箱弹层 -->
+<!-- 流水表里的一行（原型 .log tr）：第 N 箱 / 净重（手录、原读数、皮重）/ 标签状态；整行可点，进单箱弹层。
+     序号列宽由 LedgerSheet 按“第 888 箱”量好、各行与表头同宽；标签列固定 116，净重列吃掉中间的余量，三列各行同一左缘 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/ledgerRow"
@@ -17,7 +18,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:maxLines="1"
-        android:minWidth="76dp"
         android:paddingEnd="4dp" />
 
     <LinearLayout

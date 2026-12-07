@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -55,6 +56,7 @@ import com.jidan.receiving.ui.widgets.TextGlue
 import com.jidan.receiving.ui.widgets.bindChip
 import com.jidan.receiving.ui.widgets.bindEventTone
 import com.jidan.receiving.ui.widgets.bindReprint
+import com.jidan.receiving.ui.widgets.columnWidth
 import com.jidan.receiving.ui.widgets.dp
 import com.jidan.receiving.ui.widgets.printerChip
 import com.jidan.receiving.ui.widgets.scaleChip
@@ -487,14 +489,18 @@ class WeighFragment : Fragment() {
     private fun boxRow(parent: ViewGroup, box: Box, state: WeighUiState, warnable: Boolean): View {
         val r = ViewBoxRowBinding.inflate(layoutInflater, parent, false)
         val ctx = requireContext()
+        val unprinted = getString(R.string.weigh_mark_unprinted)
+        // 序号列按三位数量、“未打印”那一格按它自己量：每行同宽，净重列吃掉中间的余量，右边的标记槽各行同一左缘
+        r.boxSeq.width = r.boxSeq.columnWidth(getString(R.string.weigh_box, 888))
+        r.boxMarkCell.minimumWidth = r.boxMark.columnWidth(unprinted)
         r.boxSeq.text = getString(R.string.weigh_box, box.seq)
         r.boxNet.text = NumText.row(ctx, box.net.format(), "斤")
-        r.boxManual.isVisible = box.manual
+        r.boxManual.isInvisible = !box.manual
         val mark = printMark(state.printEnabled, warnable, box)
         r.boxCheck.isVisible = mark == PrintMark.DONE
         r.boxMark.isVisible = mark == PrintMark.PENDING
         if (mark == PrintMark.PENDING) {
-            r.boxMark.text = getString(R.string.weigh_mark_unprinted)
+            r.boxMark.text = unprinted
             r.boxMark.setTextColor(ContextCompat.getColor(ctx, R.color.warn_ink))
         }
         r.boxRow.contentDescription = getString(R.string.weigh_box_adjust, box.seq)

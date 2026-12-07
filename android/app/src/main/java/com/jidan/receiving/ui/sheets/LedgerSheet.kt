@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -23,6 +24,7 @@ import com.jidan.receiving.ui.weigh.ReceivingViewModel
 import com.jidan.receiving.ui.weigh.WeighUiState
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.TextGlue
+import com.jidan.receiving.ui.widgets.columnWidth
 import kotlinx.coroutines.launch
 
 class LedgerSheet : JidanSheet() {
@@ -95,10 +97,17 @@ class LedgerSheet : JidanSheet() {
         // 不用打印时（print.enabled = off）整列标签都不出现
         b.colLabel.isVisible = state.printEnabled
         b.rows.removeAllViews()
-        state.boxes.forEach { box -> b.rows.addView(row(b.rows, box, state, sameTare)) }
+        val rows = state.boxes.map { box -> row(b.rows, box, state, sameTare) }
+        // 序号列按三位数量，表头与每行同宽：上百箱时净重列也不随序号位数左右挪
+        rows.firstOrNull()?.let { first ->
+            val seqWidth = first.ledgerSeq.columnWidth(getString(R.string.ledger_row_seq, 888))
+            b.colSeq.updateLayoutParams { width = seqWidth }
+            rows.forEach { it.ledgerSeq.width = seqWidth }
+        }
+        rows.forEach { b.rows.addView(it.root) }
     }
 
-    private fun row(parent: ViewGroup, box: Box, state: WeighUiState, sameTare: Boolean): View {
+    private fun row(parent: ViewGroup, box: Box, state: WeighUiState, sameTare: Boolean): ViewLedgerRowBinding {
         val r = ViewLedgerRowBinding.inflate(layoutInflater, parent, false)
         val ctx = requireContext()
         r.ledgerSeq.text = getString(R.string.ledger_row_seq, box.seq)
@@ -122,7 +131,7 @@ class LedgerSheet : JidanSheet() {
             }
         }
         bindLabelCell(r, box, state)
-        return r.root
+        return r
     }
 
     /**

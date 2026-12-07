@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 最近几箱里的一行（原型 .box-row）：第 N 箱 / 净重 / 手录、打印标记 / 箭头；整行可点，进单箱弹层 -->
+<!-- 最近几箱里的一行（原型 .box-row）：第 N 箱 / 净重 / 手录、打印标记、箭头；整行可点，进单箱弹层。
+     三列各行同宽：序号列按“第 888 箱”量（WeighFragment），净重列吃掉中间的余量，右边的标记槽固定宽、靠右。
+     标记槽里“手录”不手录时也占着位置，“未打印”和对勾共用一格、靠右，所以每行这一组的左缘都一样 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/boxRow"
@@ -21,56 +23,68 @@
         style="@style/Text.Num.Sub"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="12dp"
-        android:maxLines="1"
-        android:minWidth="72dp" />
+        android:layout_marginEnd="8dp"
+        android:maxLines="1" />
 
-    <!-- 净重从序号列后的同一位置起；手录、打印标记靠右，排在箭头前面，几行上下对齐 -->
     <TextView
         android:id="@+id/boxNet"
         style="@style/Text.Num.Strong"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
-
-    <View
         android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:maxLines="1" />
 
-    <TextView
-        android:id="@+id/boxManual"
-        style="@style/Text.Mtag"
+    <LinearLayout
+        android:id="@+id/boxMarks"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:text="@string/weigh_manual_tag"
-        android:visibility="gone" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/boxMark"
-        style="@style/Text.Caption"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:fontFamily="sans-serif-medium"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/boxManual"
+            style="@style/Text.Mtag"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/weigh_manual_tag"
+            android:visibility="invisible" />
 
-    <!-- 已打印：Lucide check，次级灰 -->
-    <ImageView
-        android:id="@+id/boxCheck"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginStart="8dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_check"
-        android:visibility="gone"
-        app:tint="@color/ink_2" />
+        <!-- “未打印”与已打印的对勾共用这一格：宽度按“未打印”量，内容靠右 -->
+        <FrameLayout
+            android:id="@+id/boxMarkCell"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp">
 
-    <ImageView
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_chevron_right" />
+            <TextView
+                android:id="@+id/boxMark"
+                style="@style/Text.Caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:visibility="gone" />
+
+            <!-- 已打印：Lucide check，次级灰 -->
+            <ImageView
+                android:id="@+id/boxCheck"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="end|center_vertical"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_check"
+                android:visibility="gone"
+                app:tint="@color/ink_2" />
+        </FrameLayout>
+
+        <!-- 箭头图形在 20dp 的框里左右各空出约 7.5：框贴着行的右内边距，看上去离卡片右缘与左边的 16 相当 -->
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="4dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevron_right" />
+    </LinearLayout>
 </LinearLayout>

@@ -74,7 +74,9 @@
                 android:orientation="horizontal"
                 android:paddingVertical="8dp">
 
+                <!-- 宽度由代码设成与各行序号列相同（按“第 888 箱”量），净重表头与各行净重同一左缘 -->
                 <TextView
+                    android:id="@+id/colSeq"
                     style="@style/Text.FieldLabel"
                     android:layout_width="76dp"
                     android:layout_height="wrap_content"
