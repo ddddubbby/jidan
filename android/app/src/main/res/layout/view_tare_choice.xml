@@ -6,8 +6,8 @@
     android:layout_height="wrap_content"
     android:layout_weight="1"
     android:minHeight="48dp"
-    android:paddingLeft="10dp"
-    android:paddingTop="6dp"
-    android:paddingRight="10dp"
-    android:paddingBottom="6dp"
+    android:paddingLeft="12dp"
+    android:paddingTop="8dp"
+    android:paddingRight="12dp"
+    android:paddingBottom="8dp"
     android:textSize="@dimen/text_16" />

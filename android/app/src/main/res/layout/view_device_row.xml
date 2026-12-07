@@ -60,7 +60,7 @@
                 style="@style/Tagline.Warn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="12dp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -76,7 +76,7 @@
             style="@style/Widget.Jidan.Button.Outlined.Small"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:text="@string/devices_test_print"
             android:visibility="gone" />
 

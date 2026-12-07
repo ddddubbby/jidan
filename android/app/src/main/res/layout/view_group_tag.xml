@@ -6,4 +6,4 @@
     android:layout_height="wrap_content"
     android:fontFamily="@font/inter_semibold"
     android:fontFeatureSettings="tnum"
-    android:paddingVertical="3dp" />
+    android:paddingVertical="4dp" />

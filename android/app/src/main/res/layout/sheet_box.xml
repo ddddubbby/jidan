@@ -19,7 +19,7 @@
             android:orientation="vertical"
             android:paddingStart="@dimen/page_padding"
             android:paddingEnd="@dimen/page_padding"
-            android:paddingBottom="20dp">
+            android:paddingBottom="24dp">
 
             <LinearLayout
                 android:id="@+id/detail"
@@ -47,7 +47,7 @@
                         style="@style/Text.Mtag"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="12dp"
                         android:text="@string/weigh_manual_tag"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -96,7 +96,7 @@
                         style="@style/Widget.Jidan.Button.Outlined"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:minHeight="52dp"
                         android:text="@string/box_manual" />
 
@@ -105,7 +105,7 @@
                         style="@style/Widget.Jidan.Button.Text.Danger"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:minHeight="52dp"
                         android:text="@string/box_delete"
                         android:textSize="@dimen/text_16" />
@@ -140,7 +140,7 @@
                     style="@style/Input"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:fontFamily="@font/inter_medium"
                     android:fontFeatureSettings="tnum"
                     android:imeOptions="actionDone"
@@ -150,7 +150,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="16dp"
                     android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
@@ -158,7 +158,7 @@
                         style="@style/Widget.Jidan.Button.Outlined"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="5dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:text="@string/box_cancel" />
 
@@ -167,7 +167,7 @@
                         style="@style/Widget.Jidan.Button.Action"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
                         android:minHeight="56dp"
                         android:textSize="@dimen/text_16"

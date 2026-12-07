@@ -19,14 +19,14 @@
             android:gravity="center_vertical"
             android:orientation="vertical"
             android:paddingHorizontal="24dp"
-            android:paddingTop="40dp"
-            android:paddingBottom="64dp">
+            android:paddingTop="48dp"
+            android:paddingBottom="48dp">
 
             <!-- 品牌：蛋形 40×50 + “收蛋” 26 号加粗、字距 0.04em -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="36dp"
+                android:layout_marginBottom="32dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -64,7 +64,7 @@
                     style="@style/Input"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/input_height"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:hint="@string/login_server_hint"
                     android:inputType="textUri"
                     android:textSize="@dimen/text_16" />
@@ -73,7 +73,7 @@
                     style="@style/Text.FieldLabel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="16dp"
                     android:labelFor="@id/phone"
                     android:text="@string/login_phone" />
 
@@ -82,7 +82,7 @@
                     style="@style/Input"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/input_height"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:autofillHints="username"
                     android:fontFamily="@font/inter_medium"
                     android:importantForAutofill="auto"
@@ -92,14 +92,14 @@
                     style="@style/Text.FieldLabel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="16dp"
                     android:labelFor="@id/password"
                     android:text="@string/login_password" />
 
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp">
+                    android:layout_marginTop="8dp">
 
                     <EditText
                         android:id="@+id/password"
@@ -116,10 +116,10 @@
                         android:layout_width="@dimen/button_small_height"
                         android:layout_height="@dimen/button_small_height"
                         android:layout_gravity="end|center_vertical"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginEnd="8dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/login_show_password"
-                        android:padding="10dp"
+                        android:padding="12dp"
                         android:src="@drawable/ic_eye" />
                 </FrameLayout>
             </LinearLayout>
