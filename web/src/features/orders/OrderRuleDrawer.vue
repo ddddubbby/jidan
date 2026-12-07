@@ -149,12 +149,12 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 
     <div v-else class="rl-grid">
       <template v-if="current">
-        <p class="muted rl-note0">{{ packText(current) }}<span v-if="!current.enabled" class="tag" style="margin-left: 6px">已停用</span></p>
+        <p class="muted rl-note0">{{ packText(current) }}<span v-if="!current.enabled" class="tag">已停用</span></p>
         <div class="rl-two">
           <div class="field">
             <span>每斤尾差（元）</span>
             <div class="stepper">
-              <button aria-label="调低尾差" :disabled="busy" @click="stepCoef(-0.1)">−</button>
+              <button aria-label="调低尾差" :disabled="busy" @click="stepCoef(-0.1)"><i class="ic ic-minus" aria-hidden="true"></i></button>
               <input
                 :value="coef ?? current.coef"
                 class="in num"
@@ -164,13 +164,13 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
                 aria-label="每斤尾差"
                 @input="coef = ($event.target as HTMLInputElement).value"
               />
-              <button aria-label="调高尾差" :disabled="busy" @click="stepCoef(0.1)">+</button>
+              <button aria-label="调高尾差" :disabled="busy" @click="stepCoef(0.1)"><i class="ic ic-plus" aria-hidden="true"></i></button>
             </div>
           </div>
           <div class="field">
             <span>每箱损耗（斤）</span>
             <div class="stepper">
-              <button aria-label="减少损耗" :disabled="busy" @click="stepLoss(-0.5)">−</button>
+              <button aria-label="减少损耗" :disabled="busy" @click="stepLoss(-0.5)"><i class="ic ic-minus" aria-hidden="true"></i></button>
               <input
                 :value="loss ?? current.lossJin"
                 class="in num"
@@ -180,7 +180,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
                 aria-label="每箱损耗"
                 @input="loss = ($event.target as HTMLInputElement).value"
               />
-              <button aria-label="增加损耗" :disabled="busy" @click="stepLoss(0.5)">+</button>
+              <button aria-label="增加损耗" :disabled="busy" @click="stepLoss(0.5)"><i class="ic ic-plus" aria-hidden="true"></i></button>
             </div>
           </div>
         </div>
@@ -199,7 +199,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 
       <div>
         <span class="lbl2">{{ current ? '换成别的规则' : '选择收购规则' }}</span>
-        <input v-if="rules.length > 6" v-model="q" class="in" placeholder="规则、商品、规格或包装箱" autocomplete="off" aria-label="筛选规则" style="margin-top: 6px" />
+        <input v-if="rules.length > 6" v-model="q" class="in" placeholder="规则、商品、规格或包装箱" autocomplete="off" aria-label="筛选规则" />
         <div v-if="others.length" class="rl-pick">
           <button v-for="r in others" :key="r.id" :disabled="busy" @click="choose(r)">
             <span><b>{{ r.name }}</b><span class="muted rl-sub">{{ packText(r) }}，每斤尾差 {{ num(r.coef) }} 元</span></span>
@@ -207,8 +207,8 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
           </button>
         </div>
         <template v-else>
-          <p class="muted" style="margin: 6px 0 0">{{ q.trim() ? '没有匹配的规则' : current ? '没有别的可用规则' : '还没有可用的收购规则' }}</p>
-          <RouterLink v-if="!current && !q.trim()" class="btn todo" style="margin-top: 10px" to="/rules" @click="open = false">去定价规则页新建</RouterLink>
+          <p class="muted rl-empty">{{ q.trim() ? '没有匹配的规则' : current ? '没有别的可用规则' : '还没有可用的收购规则' }}</p>
+          <RouterLink v-if="!current && !q.trim()" class="btn todo rl-go" to="/rules" @click="open = false">去定价规则页新建</RouterLink>
         </template>
       </div>
     </div>
@@ -221,19 +221,25 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 </template>
 
 <style>
-.rl-grid { display: grid; gap: 16px; }
-.rl-note { margin: -6px 0 0; font-size: 13px; }
-.rl-note0 { margin: 0; font-size: 14px; }
-.rl-two { display: flex; flex-wrap: wrap; gap: 16px; }
-.rl-rows { display: grid; gap: 2px; }
-.rl-rows > div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.rl-sub { display: block; font-size: 13px; }
-.rl-pick { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
-.rl-pick button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; }
+.rl-grid { display: grid; gap: var(--sp-5); }
+.rl-grid > div > .in { margin-top: var(--sp-2); }
+.rl-note { margin: calc(-1 * var(--sp-3)) 0 0; font-size: var(--fs-xs); line-height: var(--lh-xs); }
+.rl-note0 { margin: 0; }
+.rl-note0 .tag { margin-left: var(--sp-2); }
+.rl-two { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-5); }
+.rl-rows { display: grid; }
+.rl-rows > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: var(--hair); font-variant-numeric: tabular-nums; }
+.rl-sub { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); }
+.rl-pick { margin-top: var(--sp-2); border: var(--hair); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
+.rl-pick button { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); width: 100%; min-height: 56px; padding: var(--sp-2) var(--sp-3); border: 0; border-bottom: var(--hair); background: var(--surface); text-align: left; transition: background-color var(--t-hover) var(--ease-out); }
 .rl-pick button:last-child { border-bottom: 0; }
 .rl-pick button:hover:not(:disabled) { background: var(--sunken); }
-.preview { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border-radius: 8px; background: var(--sunken); font-variant-numeric: tabular-nums; }
-.preview b { font-size: 19px; }
-.preview s { color: var(--ink-3); }
-.lbl2 { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.rl-pick b { font-weight: var(--fw-label); }
+.rl-empty { margin: var(--sp-2) 0 0; }
+.rl-go { margin-top: var(--sp-3); }
+.preview { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: var(--hair); border-radius: var(--r-lg); background: var(--sunken); font-variant-numeric: tabular-nums; }
+.preview b { font-size: var(--fs-lg); line-height: var(--lh-lg); }
+.preview s { color: var(--ink-2); }
+.lbl2 { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { .rl-pick button { transition: none !important; } }
 </style>

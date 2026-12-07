@@ -115,7 +115,7 @@ function focusStep(k: StepKey) {
   const el = document.getElementById('st-' + k)
   el?.scrollIntoView({ block: 'center' })
   if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    el.animate([{ boxShadow: '0 0 0 0 rgba(11,107,58,.45)' }, { boxShadow: '0 0 0 10px rgba(11,107,58,0)' }], { duration: 500, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+    el.animate([{ boxShadow: '0 0 0 0 var(--pulse)' }, { boxShadow: '0 0 0 10px transparent' }], { duration: 500, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   }
   if (k === 'farmer') qEl.value?.focus()
   else if (k === 'boxes') boxTable.value?.focus()
@@ -284,15 +284,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <button class="crumb" @click="router.push('/orders')">‹ 采购入库单</button>
+  <button class="crumb" @click="router.push('/orders')"><i class="ic ic-back" aria-hidden="true"></i>采购入库单</button>
   <div class="top"><div><h1>新建入库单</h1></div></div>
 
   <div v-if="loadErr" class="card empty">加载失败：{{ loadErr }}</div>
   <div v-else class="nw-grid">
     <div class="nw-steps">
       <!-- 1 农户 -->
-      <section id="st-farmer" class="card nw-step" :class="stepState('farmer')">
-        <div class="lbl"><i>{{ stepMark('farmer') }}</i>农户</div>
+      <section id="st-farmer" class="nw-step" :class="stepState('farmer')">
+        <div class="lbl"><i><span v-if="stepState('farmer') === 'done'" class="ic ic-check" aria-hidden="true"></span><template v-else>{{ stepMark('farmer') }}</template></i>农户</div>
         <div>
           <div v-if="vendor" class="setrow">
             <b class="nw-big">{{ vendor.name }}</b>
@@ -320,8 +320,8 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- 2 定价规则：按名称选，商品、规格、包装箱、每箱损耗都在规则里 -->
-      <section id="st-rule" class="card nw-step" :class="stepState('rule')">
-        <div class="lbl"><i>{{ stepMark('rule') }}</i>定价规则</div>
+      <section id="st-rule" class="nw-step" :class="stepState('rule')">
+        <div class="lbl"><i><span v-if="stepState('rule') === 'done'" class="ic ic-check" aria-hidden="true"></span><template v-else>{{ stepMark('rule') }}</template></i>定价规则</div>
         <div>
           <div v-if="rule" class="setrow">
             <b class="nw-big">{{ rule.name }}</b>
@@ -340,7 +340,7 @@ onBeforeUnmount(() => {
             </div>
             <div v-else-if="rules.length" class="pick"><button disabled>没有匹配的规则</button></div>
             <template v-else>
-              <p class="muted" style="margin: 0 0 8px">没有启用的收购规则</p>
+              <p class="muted nw-none">没有启用的收购规则</p>
               <RouterLink class="btn todo" to="/rules">去新建收购规则</RouterLink>
             </template>
           </template>
@@ -348,8 +348,8 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- 4 仓库与日期 -->
-      <section id="st-warehouse" class="card nw-step" :class="stepState('warehouse')">
-        <div class="lbl"><i>{{ stepMark('warehouse') }}</i>仓库与日期</div>
+      <section id="st-warehouse" class="nw-step" :class="stepState('warehouse')">
+        <div class="lbl"><i><span v-if="stepState('warehouse') === 'done'" class="ic ic-check" aria-hidden="true"></span><template v-else>{{ stepMark('warehouse') }}</template></i>仓库与日期</div>
         <div class="setrow">
           <div class="seg">
             <button v-for="w in warehouses" :key="w.id" :aria-pressed="warehouseId === w.id" :disabled="ruleId == null" @click="pickWarehouse(w.id)">{{ w.name }}</button>
@@ -359,8 +359,8 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- 5 逐箱净重 -->
-      <section id="st-boxes" class="card nw-step" :class="stepState('boxes')">
-        <div class="lbl"><i>{{ stepMark('boxes') }}</i>逐箱净重</div>
+      <section id="st-boxes" class="nw-step" :class="stepState('boxes')">
+        <div class="lbl"><i><span v-if="stepState('boxes') === 'done'" class="ic ic-check" aria-hidden="true"></span><template v-else>{{ stepMark('boxes') }}</template></i>逐箱净重</div>
         <div>
           <template v-if="warehouseId != null">
             <div v-if="boxes.length" class="nw-sum">
@@ -380,19 +380,19 @@ onBeforeUnmount(() => {
         <p class="nw-formula">{{ formula }}</p>
       </template>
       <template v-else-if="result && noBase">
-        <div class="nw-amt" style="color: var(--ink-3)">—</div>
+        <div class="nw-amt none">—</div>
         <div class="nw-fixline">
           <span class="tag">无 {{ dot(date) }} 基准价</span>
           <button class="btn sm fix" @click="fixPrice">录入</button>
         </div>
       </template>
-      <div v-else class="nw-amt" style="color: var(--ink-3)">—</div>
+      <div v-else class="nw-amt none">—</div>
       <p v-if="quoteErr" class="inline-err" role="alert">{{ quoteErr }}</p>
 
       <div class="act">
         <button class="btn lg" :class="primary.kind" :disabled="primary.disabled" @click="primary.go">{{ primary.text }}</button>
-        <p v-if="saveErr" class="inline-err" role="alert" tabindex="0" style="margin: 0">{{ saveErr }}</p>
-        <p v-if="boxes.length && warehouseId != null && !active" class="muted" style="margin: 0; font-size: 13px">
+        <p v-if="saveErr" class="inline-err" role="alert" tabindex="0">{{ saveErr }}</p>
+        <p v-if="boxes.length && warehouseId != null && !active" class="note">
           {{ warehouseName }} · {{ dot(date) }} 收购
         </p>
       </div>
@@ -401,46 +401,68 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.nw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-.nw-steps { display: grid; gap: 14px; min-width: 0; }
-.nw-step { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: 16px; padding: 16px 20px; }
-.nw-step .lbl { padding-top: 8px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.nw-step .lbl i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; border: 2px solid #a3aba6; color: var(--ink-3); }
-.nw-step.done .lbl i, .nw-step.active .lbl i { background: var(--accent); border-color: var(--accent); color: #fff; }
-.nw-step.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.nw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-5); align-items: start; }
+/* 四步在同一张纸上，用细线分开；当前一步用选中行的底和强调色序号，没轮到的淡下去 */
+.nw-steps { display: grid; min-width: 0; background: var(--surface); border: var(--hair); border-radius: var(--r-lg); }
+.nw-step { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: var(--sp-4); padding: var(--sp-5); border-top: var(--hair); transition: background-color var(--t-state) var(--ease-out), opacity var(--t-state) var(--ease-out); }
+.nw-step:first-child { border-top: 0; border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0; }
+.nw-step:last-child { border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); }
+.nw-step .lbl { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--h-input); font-weight: var(--fw-title); }
+.nw-step .lbl i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid var(--edge); border-radius: 50%; font-style: normal; font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
+.nw-step .lbl i .ic { width: 14px; height: 14px; }
+.nw-step.done .lbl i { background: var(--ink); border-color: var(--ink); color: var(--on-accent); }
+.nw-step.active { background: var(--accent-bg); }
+.nw-step.active .lbl { color: var(--accent); }
+.nw-step.active .lbl i { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .nw-step.todo { opacity: .55; }
-.nw-big { font-size: 17px; }
+.nw-big { font-size: var(--fs-md); line-height: var(--lh-md); }
+.nw-none { margin: 0 0 var(--sp-2); }
 .nw-combo { position: relative; max-width: 420px; }
-.nw-combo .pick { position: absolute; left: 0; right: 0; top: 46px; z-index: 5; box-shadow: 0 10px 24px rgba(0,0,0,.1); }
-.pick { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; max-height: 260px; overflow-y: auto; background: var(--surface); }
-.pick button { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; }
+.nw-combo .pick { position: absolute; left: 0; right: 0; top: calc(var(--h-input) + var(--sp-1)); z-index: var(--z-drawer); margin: 0; box-shadow: var(--shadow-float); }
+.pick { margin-top: var(--sp-2); border: var(--hair); border-radius: var(--r-lg); max-height: 260px; overflow-y: auto; background: var(--surface); }
+.pick button { display: flex; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: var(--h-btn); padding: var(--sp-2) var(--sp-3); border: 0; border-bottom: var(--hair); background: var(--surface); text-align: left; transition: background-color var(--t-hover) var(--ease-out); }
 .pick button:last-child { border-bottom: 0; }
+.pick button:disabled { color: var(--ink-2); cursor: default; }
 .pick button .tag { align-self: center; }
 .pick button .num { flex: none; white-space: nowrap; }
 .pick button:hover:not(:disabled) { background: var(--sunken); }
-.nw-pack { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; }
+.pick b { font-weight: var(--fw-label); }
+.nw-pack { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .pick button > span:first-child { min-width: 0; }
-.nw-sum { margin-bottom: 10px; }
-.nw-side { position: sticky; top: 24px; padding: 20px; }
-.nw-side .k { font-size: 15px; font-weight: 600; color: var(--ink-2); }
-.nw-amt { margin: 4px 0 2px; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.nw-calc { font-size: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.nw-formula { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.nw-fixline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.nw-side .act { display: grid; gap: 8px; margin-top: 18px; }
+.nw-sum { margin-bottom: var(--sp-3); }
+.nw-sum b { font-weight: var(--fw-label); }
+.nw-steps .twrap { border: var(--hair); }
+.nw-steps .t.boxes { border: 0; }
+.nw-side { position: sticky; top: var(--sp-5); padding: var(--sp-5); }
+.nw-side .k { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
+.nw-amt { margin: var(--sp-1) 0; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-title); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nw-amt.none { color: var(--disabled-ink); }
+.nw-calc { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.nw-formula { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.nw-fixline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
+.nw-side > .inline-err { margin-top: var(--sp-2); }
+.nw-side .act { display: grid; gap: var(--sp-2); margin-top: var(--sp-5); }
 .nw-side .act .btn { width: 100%; white-space: normal; text-align: center; }
+.nw-side .act .note { margin: 0; text-align: center; }
 /* 提交失败的原因可能很长：框内滚动，不把按钮顶出窗口 */
 .nw-side .act .inline-err { max-height: 9em; overflow-y: auto; }
-@media (max-width: 1100px) {
+@media (max-width: 1099px) {
   .nw-grid { grid-template-columns: minmax(0, 1fr); }
   .nw-side { position: static; order: -1; }
   /* 单列时金额卡在最上面，逐箱录入在下面：保存按钮固定在窗口底边，录上百箱也够得着 */
-  .nw-side .act { position: fixed; left: var(--side); right: 0; bottom: 0; z-index: 5; margin: 0; padding: 12px 20px; justify-items: end; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -8px 16px -8px rgba(0,0,0,.14); }
+  .nw-side .act { position: fixed; left: var(--side); right: 0; bottom: 0; z-index: var(--z-sticky); margin: 0; padding: var(--sp-3) var(--sp-5); justify-items: end; background: var(--surface); border-top: var(--hair); }
   .nw-side .act .btn { width: min(100%, 420px); }
   .nw-side .act p { max-width: 100%; text-align: right; }
   .nw-side .act .inline-err { max-height: 4.6em; }
+  .nw-steps { margin-bottom: calc(2 * var(--sp-7)); }
 }
 @media (max-width: 720px) {
-  .nw-step { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .nw-step { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-4); }
+  .nw-step .lbl { min-height: 0; }
 }
+@media (max-width: 639px) {
+  .nw-side { padding: var(--sp-4); }
+  .nw-side .act { left: 0; padding: var(--sp-3) var(--sp-4); }
+}
+@media (prefers-reduced-motion: reduce) { .nw-step, .pick button { transition: none !important; } }
 </style>

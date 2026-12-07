@@ -205,7 +205,7 @@ async function addBoxes() {
             <td class="num muted seqc">第 {{ nextSeq }} 箱</td>
             <td></td>
             <td colspan="4">
-              <span class="setrow" style="gap: 8px">
+              <span class="setrow tight">
                 <input
                   ref="addEl"
                   v-model="add"
@@ -244,11 +244,12 @@ async function addBoxes() {
 </template>
 
 <style>
-.boxes .orig { display: block; font-size: 12px; color: var(--ink-2); }
-.boxbar { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; }
-.groups { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
-.groups span { padding: 2px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--sunken); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.mfilter { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
-.mfilter:hover { background: var(--sunken); }
-.mfilter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.boxes .orig { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
+.boxbar { display: flex; align-items: flex-start; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
+.groups { flex: 1; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
+.groups span { padding: 1px var(--sp-2); border: var(--hair); border-radius: var(--r-sm); background: var(--sunken); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
+.mfilter { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--h-btn-xs); padding: 0 var(--sp-3); border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); white-space: nowrap; transition: background-color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out); }
+.mfilter:hover { border-color: var(--ink); }
+.mfilter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-accent); }
+.boxes td .tag { margin-left: var(--sp-2); }
 </style>

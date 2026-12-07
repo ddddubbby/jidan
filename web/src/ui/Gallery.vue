@@ -26,7 +26,7 @@ function saveW0(close: () => void) {
 <template>
   <div class="top"><div><h1>组件走查</h1><p>开发服务器专用，不进正式构建</p></div></div>
 
-  <div class="card" style="padding: 20px; display: grid; gap: 22px">
+  <div class="card gallery">
     <section>
       <h3>就地编辑</h3>
       <p>
@@ -63,11 +63,15 @@ function saveW0(close: () => void) {
   </Drawer>
 
   <ConfirmDialog v-model:open="approve" title="审核并回传好生意？" confirm-text="审核并回传" @confirm="toast('已确认')">
-    <div class="amt">1,840.00<small> 元</small></div>
-    <p class="muted" style="margin: 14px 0 0; font-size: 13px">回传到「示例账套」，之后单据锁定</p>
+    <div class="amt">1,840.00<span class="nu">元</span></div>
+    <p class="note">回传到「示例账套」，之后单据锁定</p>
   </ConfirmDialog>
 
   <ConfirmDialog v-model:open="pw" title="已新增张师傅" confirm-text="完成" hide-cancel>
-    <p class="muted" style="margin: 6px 0 0">只显示这一次</p>
+    <p>只显示这一次</p>
   </ConfirmDialog>
 </template>
+
+<style>
+.gallery { display: grid; gap: var(--sp-5); padding: var(--sp-5); }
+</style>

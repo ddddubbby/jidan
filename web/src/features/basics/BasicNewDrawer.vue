@@ -65,11 +65,11 @@ async function submit() {
       </label>
       <label v-if="isSpec" class="field">
         <span>每箱枚数</span>
-        <input ref="countEl" v-model="count" class="in numin" inputmode="numeric" style="width: 160px" autocomplete="off" />
+        <input ref="countEl" v-model="count" class="in numin w-md" inputmode="numeric" autocomplete="off" />
       </label>
       <label class="field">
         <span>{{ isSpec ? '标准净含量（斤/箱）' : '皮重（斤）' }}</span>
-        <input ref="valEl" v-model="val" class="in numin" inputmode="decimal" style="width: 160px" autocomplete="off" />
+        <input ref="valEl" v-model="val" class="in numin w-md" inputmode="decimal" autocomplete="off" />
       </label>
       <div v-if="err" class="inline-err">{{ err }}</div>
       <button type="submit" hidden></button>
@@ -81,6 +81,3 @@ async function submit() {
   </Drawer>
 </template>
 
-<style>
-.formgrid { display: grid; gap: 16px; }
-</style>

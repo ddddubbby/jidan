@@ -117,13 +117,10 @@ async function flip(run: () => Promise<void>) {
   <BasicNewDrawer v-if="adding" v-model:open="addOpen" :kind="adding" @created="load" />
 </template>
 
+
 <style>
-.top.sect { margin: 28px 0 10px; }
+.top.sect { margin: var(--sp-6) 0 var(--sp-3); align-items: center; }
 .top.sect.first { margin-top: 0; }
-.top.sect h2 { font-size: 19px; }
-.result { margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 15px; }
-.result.ok { background: var(--ok-bg); color: var(--ok-ink); }
-.result.err { background: var(--err-bg); color: var(--err-ink); }
-.result b { display: block; }
-.t td .ie b { font-weight: 600; }
+.top.sect h2 { font-size: var(--fs-md); line-height: var(--lh-md); }
+.t td .ie b { font-weight: var(--fw-label); }
 </style>

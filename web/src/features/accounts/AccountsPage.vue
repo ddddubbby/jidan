@@ -121,7 +121,7 @@ const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
       <tr v-if="loaded && !accounts.length">
         <td colspan="5" class="empty">
           还没有磅秤员账号
-          <div style="margin-top: 12px"><button class="btn primary" @click="drawer = true">新增磅秤员</button></div>
+          <div class="acts"><button class="btn primary" @click="drawer = true">新增磅秤员</button></div>
         </td>
       </tr>
     </tbody>
@@ -130,22 +130,24 @@ const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
   <AccountDrawer v-model:open="drawer" :accounts="accounts" @created="onCreated" />
 
   <ConfirmDialog v-model:open="resetOpen" :title="`重置${resetting?.name ?? ''}的密码？`" confirm-text="重置密码" tone="dark" @confirm="doReset">
-    <p class="muted" style="margin: 10px 0 0">{{ resetting?.name }}正在用的 APP 会退出登录，旧密码不能再用</p>
+    <p>{{ resetting?.name }}正在用的 APP 会退出登录，旧密码不能再用</p>
   </ConfirmDialog>
 
   <ConfirmDialog v-model:open="pwOpen" :title="shown?.title ?? ''" confirm-text="完成" hide-cancel>
-    <p class="muted" style="margin: 6px 0 0">{{ shown?.name }} · <span class="num">{{ fmtPhone(shown?.phone ?? '') }}</span></p>
+    <p>{{ shown?.name }} · <span class="num">{{ fmtPhone(shown?.phone ?? '') }}</span></p>
     <div class="pwshow">
       <b data-testid="initial-password">{{ shown?.password }}</b>
       <button class="btn sm" @click="copy">{{ copyState === 'ok' ? '已复制' : copyState === 'fail' ? '复制失败，手动抄下' : '复制' }}</button>
     </div>
-    <p class="muted" style="margin: 10px 0 0; font-size: 13px">只显示这一次</p>
+    <p class="note">只显示这一次</p>
   </ConfirmDialog>
 </template>
+
 
 <style>
 /* 姓名可能很长：在格子里换行，但不窄到一行一个字；窄屏时最近登录先让位 */
 .acname { min-width: 9em; overflow-wrap: anywhere; }
-.pwshow { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; flex-wrap: wrap; }
-.pwshow b { font-size: 34px; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+.acname b { font-weight: var(--fw-label); }
+.pwshow { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-4) 0 0; flex-wrap: wrap; }
+.pwshow b { font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 </style>

@@ -77,10 +77,10 @@ function edit(r: RuleView | null) {
       <button :aria-pressed="specId === 'all'" @click="specId = 'all'">全部规格</button>
       <button v-for="s in specs" :key="s.id" :aria-pressed="specId === s.id" @click="specId = s.id">{{ s.name }}</button>
     </div>
-    <input v-model="q" class="search" placeholder="规则、商品、规格或包装箱" aria-label="搜索规则" style="width: 240px" />
+    <input v-model="q" class="search short" placeholder="规则、商品、规格或包装箱" aria-label="搜索规则" />
   </div>
 
-  <p v-if="error" class="inline-err" role="alert">{{ error }}<button class="btn sm" style="margin-left: 10px" @click="load()">重试</button></p>
+  <p v-if="error" class="inline-err" role="alert">{{ error }}<button class="btn sm" @click="load()">重试</button></p>
 
   <div v-if="rules.length" class="twrap">
     <table class="t">

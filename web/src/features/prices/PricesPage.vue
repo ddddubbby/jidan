@@ -146,13 +146,13 @@ function backTo() {
 </script>
 
 <template>
-  <button v-if="back" class="btn backbtn" @click="backTo">‹ 回到{{ back.label }}</button>
+  <button v-if="back" class="crumb" @click="backTo"><i class="ic ic-back" aria-hidden="true"></i>回到{{ back.label }}</button>
   <div class="top narrow">
     <div><h1>每日基准价</h1></div>
     <div class="acts">
-      <button class="btn ghost" @click="go(-1)">‹ 前一天</button>
+      <button class="btn ghost" @click="go(-1)"><i class="ic ic-back" aria-hidden="true"></i>前一天</button>
       <span class="num pdate">{{ dot(date) }}{{ date === today() ? ' · 今天' : '' }}</span>
-      <button class="btn ghost" :disabled="isToday" @click="go(1)">后一天 ›</button>
+      <button class="btn ghost" :disabled="isToday" @click="go(1)">后一天<i class="ic ic-next" aria-hidden="true"></i></button>
     </div>
   </div>
 
@@ -169,7 +169,7 @@ function backTo() {
 
     <table class="t narrow">
       <thead>
-        <tr><th>规格</th><th class="r">标准净含量</th><th class="r">前一天</th><th style="width: 180px">基准价（元/箱）</th><th>状态</th></tr>
+        <tr><th>规格</th><th class="r">标准净含量</th><th class="r">前一天</th><th class="pcol">基准价（元/箱）</th><th>状态</th></tr>
       </thead>
       <tbody>
         <template v-for="r in rows" :key="r.specId">
@@ -205,22 +205,20 @@ function backTo() {
         <!-- 报错可能很长：单独占一行显示全文，不挤在窄格子里 -->
         <tr v-if="r.err" class="errrow"><td colspan="5"><span class="inline-err" role="alert">{{ r.err }}</span></td></tr>
         </template>
-        <tr v-if="!rows.length"><td colspan="5" class="empty">没有启用的规格 <button class="btn sm" style="margin-left: 10px" @click="router.push('/basics')">去新增规格</button></td></tr>
+        <tr v-if="!rows.length"><td colspan="5" class="empty">没有启用的规格 <button class="btn sm" @click="router.push('/basics')">去新增规格</button></td></tr>
       </tbody>
     </table>
   </template>
 </template>
 
+
 <style>
-.pdate { font-weight: 600; min-width: 112px; text-align: center; }
-.okmark { font-weight: 600; }
+.pdate { min-width: 112px; font-weight: var(--fw-title); text-align: center; }
+.okmark { font-weight: var(--fw-label); }
+.pcol { width: 180px; }
 .t tr.errfirst td { border-bottom: 0; }
-.t tr.errrow td { padding-top: 0; background: var(--err-bg); }
+.t tr.errrow td { height: auto; padding-top: 0; background: var(--err-bg); }
 .spname { min-width: 9em; overflow-wrap: anywhere; }
-.waitnote { margin-left: 8px; font-size: 13px; }
-.backbtn { margin: -6px 0 10px; }
-.result { margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 15px; }
-.result.ok { background: var(--ok-bg); color: var(--ok-ink); }
-.result.err { background: var(--err-bg); color: var(--err-ink); }
-.result b { display: block; }
+.waitnote { margin-left: var(--sp-2); font-size: var(--fs-xs); line-height: var(--lh-xs); }
+.top .btn.ghost:disabled { background: none; border-color: transparent; }
 </style>

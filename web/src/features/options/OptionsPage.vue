@@ -140,43 +140,43 @@ async function fail(mode: FailMode) {
     </div>
   </div>
 
-  <div v-if="error" class="result err" role="alert" style="max-width: 880px">
+  <div v-if="error" class="result err setmax" role="alert">
     {{ error }} <button class="btn sm" @click="load">重试</button>
   </div>
 
   <div v-if="loaded && !error" class="setgrid">
-    <section v-if="meta" class="setcard" data-testid="chanjet-card">
+    <section v-if="meta" class="setcard chanjet" data-testid="chanjet-card">
       <h3>
         好生意
         <span v-if="isDemo" class="tag demo-tag" data-testid="demo-tag">演示模式</span>
         <span v-else class="tag">真实</span>
       </h3>
-      <p class="muted" style="margin: 0">
+      <p class="muted">
         <template v-if="isDemo">对接的是模拟好生意：档案与回传都是演示数据，不会写入真实账套。</template>
         <template v-else>对接真实好生意。</template>
         账套：{{ meta.bookName }}
       </p>
-      <div v-if="chanjet?.tokenMode === 'ticket'" id="chanjet-ticket" data-testid="chanjet-ticket" style="margin-top: 10px">
-        <p v-if="chanjet.ticketFresh" class="muted" style="margin: 0">
+      <div v-if="chanjet?.tokenMode === 'ticket'" id="chanjet-ticket" class="chanjet-ticket" data-testid="chanjet-ticket">
+        <p v-if="chanjet.ticketFresh" class="muted">
           Token 安全级别“高”：appTicket 最近收到 {{ agoText(chanjet.ticketAt) }}
         </p>
-        <div v-else class="result err" role="alert" style="margin: 0">
+        <div v-else class="result err" role="alert">
           <b>{{ chanjet.ticketAt ? 'appTicket 已过期（最近收到 ' + agoText(chanjet.ticketAt) + '）' : '还没收到开放平台推送的 appTicket' }}</b>
           开放平台里自建应用的消息接收地址要指向 <code>https://本站域名/api/chanjet/ticket</code>，消息加解密密钥要与 CHANJET_ENCRYPT_KEY 一致。
           <template v-if="chanjet.ready">库里的 token 还能用，暂时不影响同步与回传。</template>
-          <button class="btn sm" style="margin-left: 8px" @click="load">刷新</button>
+          <button class="btn sm" @click="load">刷新</button>
         </div>
       </div>
-      <div v-if="isDemo" style="margin-top: 14px">
+      <div v-if="isDemo" class="chanjet-fail">
         <div class="setrow">
           <button class="btn" :aria-pressed="armed === 'reject'" @click="fail('reject')">让下一次回传被拒绝</button>
           <button class="btn" :aria-pressed="armed === 'no-reply'" @click="fail('no-reply')">让下一次回传无答复</button>
         </div>
-        <p v-if="failMsg" class="inline-err" role="alert" style="margin: 8px 0 0">{{ failMsg }}</p>
-        <p v-else-if="armed" class="muted" style="margin: 8px 0 0; font-size: 13px">
+        <p v-if="failMsg" class="inline-err" role="alert">{{ failMsg }}</p>
+        <p v-else-if="armed" class="note">
           已设置：{{ armed === 'reject' ? '下一次回传会被好生意拒绝' : '下一次回传会没有答复' }}
         </p>
-        <p v-else class="muted" style="margin: 8px 0 0; font-size: 13px">用来走“回传失败 → 重新回传 / 退回待审核”和无答复时的提示</p>
+        <p v-else class="note">用来走“回传失败 → 重新回传 / 退回待审核”和无答复时的提示</p>
       </div>
     </section>
 
@@ -228,26 +228,33 @@ async function fail(mode: FailMode) {
   </div>
 
   <ConfirmDialog v-model:open="restoreAll" title="全部还原为默认值？" confirm-text="全部还原" tone="dark" @confirm="doRestoreAll">
-    <p class="muted" style="margin: 10px 0 0">{{ changedKeys.length }} 项选项会回到默认值，下一次建单生效</p>
+    <p>{{ changedKeys.length }} 项选项会回到默认值，下一次建单生效</p>
   </ConfirmDialog>
 </template>
 
+
 <style>
-.setcard .btn[aria-pressed="true"] { border-color: var(--ink); background: var(--sunken); box-shadow: inset 0 0 0 1px var(--ink); }
-.opt-only { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
-.demo-tag { margin-left: 8px; font-size: 13px; vertical-align: 2px; }
+.setcard .btn[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.chanjet p { margin: 0; }
+.chanjet .result { margin: 0; }
+.chanjet-ticket, .chanjet-fail { margin-top: var(--sp-3); }
+.chanjet-fail .inline-err, .chanjet-fail .note { margin-top: var(--sp-2); }
+.opt-only { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.opt-only input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+.demo-tag { margin-left: var(--sp-2); }
 .optlist { display: grid; }
-.optrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 14px 0; border-top: 1px solid var(--line); }
-.optrow:first-child { border-top: 0; padding-top: 4px; }
+.optrow { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-5); padding: var(--sp-4) 0; border-top: var(--hair); }
+.optrow:first-child { border-top: 0; padding-top: 0; }
 .optinfo { min-width: 0; flex: 1; }
-.optname { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.optkey { font-size: 12px; color: var(--ink-3); }
-.opthint { margin: 2px 0 0; font-size: 13px; }
-.optctl { display: grid; justify-items: end; gap: 6px; flex: none; max-width: 52%; }
+.optname { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.optname b { font-weight: var(--fw-label); }
+.optkey { color: var(--ink-2); }
+.opthint { margin: 2px 0 0; font-size: var(--fs-xs); line-height: var(--lh-xs); }
+.optctl { display: grid; justify-items: end; gap: var(--sp-2); flex: none; max-width: 52%; }
 .optctl .seg { justify-content: flex-end; }
-.optnum { width: 120px; height: 38px; }
+.in.optnum { width: 120px; }
 @media (max-width: 900px) {
-  .optrow { flex-direction: column; gap: 8px; }
+  .optrow { flex-direction: column; gap: var(--sp-2); }
   .optctl { justify-items: start; max-width: none; }
   .optctl .seg { justify-content: flex-start; }
 }

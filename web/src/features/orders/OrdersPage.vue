@@ -217,15 +217,11 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
     <div class="pager">
       <span>共 {{ total }} 张</span>
       <template v-if="pages > 1">
-        <button class="btn sm" :disabled="page <= 1" @click="goPage(page - 1)">‹ 上一页</button>
+        <button class="btn sm" :disabled="page <= 1" @click="goPage(page - 1)"><i class="ic ic-back" aria-hidden="true"></i>上一页</button>
         <span class="num">{{ page }} / {{ pages }}</span>
-        <button class="btn sm" :disabled="page >= pages" @click="goPage(page + 1)">下一页 ›</button>
+        <button class="btn sm" :disabled="page >= pages" @click="goPage(page + 1)">下一页<i class="ic ic-next" aria-hidden="true"></i></button>
       </template>
     </div>
   </template>
 </template>
 
-<style>
-.pager { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 12px; color: var(--ink-2); }
-.tag + .tag { margin-left: 4px; }
-</style>

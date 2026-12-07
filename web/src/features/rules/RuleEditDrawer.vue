@@ -134,7 +134,7 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
       <label class="field"><span>规则名称</span>
         <input ref="nameInput" v-model="form.name" class="in" :class="{ bad: conflict }" autocomplete="off" maxlength="100" />
       </label>
-      <div v-if="conflict" class="conflict" role="alert" style="margin-top: -8px">已有同名规则「{{ conflict.ruleName }}」</div>
+      <div v-if="conflict" class="conflict" role="alert">已有同名规则「{{ conflict.ruleName }}」</div>
 
       <div class="setrow">
         <button class="switch" role="switch" :aria-checked="form.enabled" aria-label="启用这条规则" @click="form.enabled = !form.enabled"></button>
@@ -171,19 +171,19 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
 
       <div class="field"><span>每箱损耗（斤）</span>
         <div class="stepper">
-          <button aria-label="减少损耗" @click="stepLoss(-0.5)">−</button>
+          <button aria-label="减少损耗" @click="stepLoss(-0.5)"><i class="ic ic-minus" aria-hidden="true"></i></button>
           <input ref="lossInput" v-model="form.lossJin" class="in num" :class="{ bad: form.lossJin !== '' && !lossOk }" inputmode="decimal" autocomplete="off" aria-label="每箱损耗" />
-          <button aria-label="增加损耗" @click="stepLoss(0.5)">+</button>
+          <button aria-label="增加损耗" @click="stepLoss(0.5)"><i class="ic ic-plus" aria-hidden="true"></i></button>
         </div>
       </div>
 
       <label class="field"><span>每斤尾差（元）</span>
-        <input ref="coefInput" v-model="form.coef" class="in numin" :class="{ bad: form.coef !== '' && !coefOk }" inputmode="decimal" autocomplete="off" style="width: 160px" />
+        <input ref="coefInput" v-model="form.coef" class="in numin w-md" :class="{ bad: form.coef !== '' && !coefOk }" inputmode="decimal" autocomplete="off" />
       </label>
 
       <div class="field"><span>今日行情价（元/箱）</span>
         <div class="setrow">
-          <input ref="ownInput" v-model="form.ownPrice" class="in numin" :class="{ bad: !ownOk }" inputmode="decimal" autocomplete="off" :placeholder="followText" aria-label="今日行情价" style="width: 200px" />
+          <input ref="ownInput" v-model="form.ownPrice" class="in numin w-lg" :class="{ bad: !ownOk }" inputmode="decimal" autocomplete="off" :placeholder="followText" aria-label="今日行情价" />
           <button v-if="ownText !== ''" class="btn ghost sm" @click="form.ownPrice = ''">改回跟随基准价</button>
         </div>
       </div>
@@ -198,9 +198,9 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
   </Drawer>
 </template>
 
+
 <style>
 /* 规则抽屉（原型“规则抽屉”一段） */
-.formgrid { display: grid; gap: 16px; }
-.setrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.conflict { padding: 10px 12px; border-radius: 8px; background: var(--err-bg); color: var(--err-ink); font-size: 13px; font-weight: 600; }
+.conflict { margin-top: calc(-1 * var(--sp-2)); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--err-bg); color: var(--err); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); }
+.formgrid > .btn.todo { justify-self: start; }
 </style>

@@ -82,11 +82,11 @@ function next() {
   </div>
 </template>
 
+
 <style>
-.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-.login .card { width: min(400px, 100%); padding: 32px; }
-.login .brand { padding: 0 0 24px; }
-.login .inline-err { margin: -6px 0 0; min-height: 20px; }
-.formgrid { display: grid; gap: 16px; }
+.login { min-height: 100vh; display: grid; place-items: center; padding: var(--sp-5); }
+.login .card { width: min(380px, 100%); padding: var(--sp-6); }
+.login .brand { padding: 0 0 var(--sp-6); }
+.login .inline-err { min-height: var(--lh-sm); margin-top: calc(-1 * var(--sp-2)); }
 .formgrid .btn.lg { width: 100%; }
 </style>

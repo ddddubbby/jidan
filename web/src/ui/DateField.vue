@@ -34,7 +34,7 @@ function commit() {
 </template>
 
 <style>
-.datefield { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.datefield { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .pop .datefield, .pop .seg { flex-wrap: nowrap; }
-.datefield .in { width: 132px; height: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+.datefield .in { width: 132px; height: var(--h-btn-sm); text-align: center; font-variant-numeric: tabular-nums; }
 </style>

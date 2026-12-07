@@ -63,7 +63,7 @@ async function save() {
         <span>手机号（登录名）</span>
         <input ref="phoneEl" v-model="phone" class="in num" :class="{ bad: step === 'dup' }" inputmode="numeric" autocomplete="off" @input="onPhone" />
       </label>
-      <p v-if="step === 'dup'" class="inline-err" role="alert" style="margin: -8px 0 0">这个手机号已有账号</p>
+      <p v-if="step === 'dup'" class="inline-err" role="alert">这个手机号已有账号</p>
       <p v-if="error" class="inline-err" role="alert">{{ error }}</p>
     </form>
     <template #foot>

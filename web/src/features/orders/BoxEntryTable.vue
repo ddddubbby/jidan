@@ -130,7 +130,7 @@ defineExpose({ focus: () => addEl.value?.focus() })
       <tr class="addrow">
         <td class="num muted seqc">第 {{ boxes.length + 1 }} 箱</td>
         <td colspan="2">
-          <span class="setrow" style="gap: 8px">
+          <span class="setrow tight">
             <input
               ref="addEl"
               v-model="add"
@@ -156,7 +156,7 @@ defineExpose({ focus: () => addEl.value?.focus() })
               placeholder="46.5&#10;45.8&#10;46"
               @paste="onPasteBox"
             ></textarea>
-            <button class="btn sm" style="margin-top: 8px" :disabled="!pasteText.trim()" @click="commitPaste(pasteText)">加入这些箱</button>
+            <button class="btn sm pastego" :disabled="!pasteText.trim()" @click="commitPaste(pasteText)">加入这些箱</button>
           </template>
         </td>
       </tr>
@@ -165,14 +165,18 @@ defineExpose({ focus: () => addEl.value?.focus() })
 </template>
 
 <style>
-.t.boxes td { padding: 4px 12px; height: 46px; }
-.boxes .seqc { width: 96px; white-space: nowrap; }
-.netbtn { padding: 4px 8px; margin-left: -8px; border: 0; border-radius: 8px; background: none; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: underline dashed #b3bab5; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-.netbtn:hover { background: var(--sunken); }
-.boxes .edin { height: 34px; width: 110px; }
-.boxes .del { opacity: 0; color: var(--ink-2); }
+.t.boxes td { height: var(--h-row); padding: var(--sp-1) var(--sp-3); }
+.boxes .seqc { width: 96px; white-space: nowrap; color: var(--ink-2); }
+.netbtn { padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); border: 0; border-radius: var(--r-sm); background: none; font-weight: var(--fw-title); font-variant-numeric: tabular-nums; text-decoration: underline dashed var(--edge); text-decoration-thickness: 1px; text-underline-offset: 5px; transition: background-color var(--t-hover) var(--ease-out); }
+.netbtn:hover { background: var(--sunken); text-decoration-color: var(--ink); }
+.boxes .edin { height: var(--h-btn-sm); width: 110px; }
+.boxes .del { opacity: 0; color: var(--ink-2); transition: opacity var(--t-hover) var(--ease-out); }
 .boxes tr:hover .del, .boxes tr:focus-within .del { opacity: 1; }
-.addrow td { background: #fafbf9; }
-.boxes .addrow input.in { height: 36px; width: 200px; }
-.pastebox { display: block; width: 100%; min-height: 96px; margin-top: 8px; padding: 10px 12px; border: 1.5px dashed var(--edge); border-radius: 8px; background: var(--surface); resize: vertical; font-variant-numeric: tabular-nums; }
+@media (hover: none) { .boxes .del { opacity: 1; } }
+.addrow td { background: var(--sunken); }
+.boxes .addrow input.in { width: 200px; height: var(--h-btn-sm); }
+.setrow.tight { gap: var(--sp-2); }
+.pastebox { display: block; width: 100%; min-height: 96px; margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px dashed var(--edge); border-radius: var(--r-sm); background: var(--surface); resize: vertical; font-variant-numeric: tabular-nums; }
+.pastego { margin-top: var(--sp-2); }
+@media (prefers-reduced-motion: reduce) { .netbtn, .boxes .del { transition: none !important; } }
 </style>

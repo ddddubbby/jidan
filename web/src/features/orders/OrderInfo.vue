@@ -73,7 +73,7 @@ async function commitDate(iso: string, close: () => void) {
 </script>
 
 <template>
-  <div class="card info">
+  <div class="info">
     <div class="cell">
       <span class="k">农户（供应商）</span>
       <span class="v">
@@ -154,22 +154,27 @@ async function commitDate(iso: string, close: () => void) {
 </template>
 
 <style>
-.dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-.info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.info > .cell { position: relative; padding: 14px 18px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; text-align: left; }
-.info > .cell:nth-child(4n) { border-right: 0; }
-.info > .cell:nth-last-child(-n+4) { border-bottom: 0; }
-.cell .k { display: block; font-size: 13px; color: var(--ink-2); }
-.cell .v { display: block; margin-top: 2px; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
-.cell .v.small { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sec-title { margin: 22px 0 10px; font-size: 17px; font-weight: 700; }
-.pnote { margin-top: 6px; font-size: 13px; }
-@media (max-width: 1100px) {
-  .dgrid { grid-template-columns: minmax(0, 1fr); }
+/* 单据表头：四列“标签在上、值在下”，不画格子线；下面一条细线接商品行 */
+.info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1) 0; padding: var(--sp-4) var(--sp-3); }
+.info > .cell { min-width: 0; padding: var(--sp-2) var(--sp-3); text-align: left; }
+.cell .k { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
+.cell .v { display: block; margin-top: 2px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-label); overflow-wrap: anywhere; }
+.cell .v.small { font-size: var(--fs-sm); line-height: var(--lh-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sec-title { margin: 0; padding: var(--sp-4) var(--sp-5) var(--sp-3); border-top: var(--hair); font-size: var(--fs-md); line-height: var(--lh-md); }
+.pop .pnote { margin-top: var(--sp-2); font-size: var(--fs-xs); line-height: var(--lh-xs); }
+/* 商品行表格并进单据这张纸，不再单独描边 */
+.sheet .twrap { border-radius: 0; }
+.sheet .t { border: 0; border-radius: 0; }
+.sheet table.t thead th { border-top: var(--hair); border-radius: 0; }
+.sheet .t th:first-child, .sheet .t td:first-child { padding-left: var(--sp-5); }
+.sheet .t th:last-child, .sheet .t td:last-child { padding-right: var(--sp-5); }
+.sheet table.t tbody tr:last-child td { border-radius: 0; }
+@media (max-width: 639px) {
   .info { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .info > .cell:nth-child(4n) { border-right: 1px solid var(--line); }
-  .info > .cell:nth-child(2n) { border-right: 0; }
-  .info > .cell:nth-last-child(-n+4) { border-bottom: 1px solid var(--line); }
-  .info > .cell:nth-last-child(-n+2) { border-bottom: 0; }
+}
+@media (max-width: 1099px) {
+  .sec-title { padding-inline: var(--sp-4); }
+  .sheet .t th:first-child, .sheet .t td:first-child { padding-left: var(--sp-4); }
+  .sheet .t th:last-child, .sheet .t td:last-child { padding-right: var(--sp-4); }
 }
 </style>
