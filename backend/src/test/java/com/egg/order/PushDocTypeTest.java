@@ -72,7 +72,7 @@ class PushDocTypeTest {
 
         Product p = new Product();
         p.hsCode = "SP0001";
-        p.unitName = "箱";
+        p.unitName = "斤"; // 好生意里粉蛋的主计量单位是斤，回传仍要按箱
         Vendor v = new Vendor();
         v.hsCode = "GYS0001";
         Warehouse w = new Warehouse();
@@ -96,7 +96,8 @@ class PushDocTypeTest {
         assertThat(f.status()).isEqualTo(OrderStatus.PUSHED);
         assertThat(f.hsId()).startsWith("FAKE-").doesNotStartWith("FAKE-JHD-");
         assertThat(order.pushDoc).isEqualTo("stockin");
-        assertThat(order.pushPayload).contains("\"detailList\"").doesNotContain("goodsItems");
+        assertThat(order.pushPayload).contains("\"detailList\"").doesNotContain("goodsItems")
+                .contains("\"transUomName\":\"箱\"");
     }
 
     @Test
@@ -115,6 +116,11 @@ class PushDocTypeTest {
         assertThat(line.get("amount").decimalValue()).isEqualByComparingTo("160");
         assertThat(line.get("productCode").asText()).isEqualTo("SP0001");
         assertThat(line.get("inventoryLotNo").asText()).isEqualTo("SG20261203-1");
+        assertThat(line.get("transQty").asInt()).isEqualTo(1);
+        assertThat(line.get("transUomName").asText()).isEqualTo("箱");
+        assertThat(line.get("price").decimalValue()).isEqualByComparingTo("160");
+        assertThat(line.get("trans2Qty").decimalValue()).isEqualByComparingTo("46.5");
+        assertThat(line.get("trans2UomName").asText()).isEqualTo("斤");
     }
 
     @Test

@@ -28,6 +28,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * {@code isFreeGift}、{@code transQty}、{@code transUomName}、{@code price}、{@code amount}。表头仓库、税率、备注选填，照采购入库单一样带上。
  * {@code isFreeGift} 文档表格写 string，示例写数字 0，这里照示例发 0（不是赠品）。
  * <p>
+ * 双单位（业务方 2026-12-07 定）：进货单同时上报箱和斤，不让好生意自己换算。数量 {@code transQty} = 箱数、
+ * {@code transUomName} = “箱”、单价 {@code price} 按箱；数量2 {@code trans2Qty} = 实际总净重、{@code trans2UomName} = “斤”。
+ * {@code trans2Qty}、{@code trans2UomName} 不在文档的字段表里，只出现在请求示例的明细里（示例 {@code "trans2Qty": 2, "trans2UomName": "套"}），
+ * 照示例写。“采购入库单新增”的明细没有这两个字段，只传箱。
+ * <p>
  * 批号：两份文档的明细都有选填的 {@code inventoryLotNo}（“批号”）。好生意里开了批次管理的商品不带批号会被拒绝
  * （实测答复“批号不能为空（openApi.e9000）”），所以默认带上本单的批次号（v7 5.5，如 SG20261202-1），由选项 push.lot-no 控制。
  * <p>
@@ -41,11 +46,13 @@ public final class StockInPayload {
      * @param comments 备注；{@code null} 表示不带备注（选项 push.remark = off），报文里不出现这个字段
      * @param price    收购价格（元/箱）
      * @param amount   采购金额
+     * @param unitName 计量单位，固定“箱”（v7 7.1）；数量 boxCount 与单价 price 都按它
+     * @param netJin   本单总净重（斤，逐箱净重之和），进货单作为数量2 / 单位2“斤”一起上报
      * @param lotNo    批号（明细 inventoryLotNo），取本单批次号；{@code null} 表示不带（选项 push.lot-no = off）
      */
     public record Input(LocalDate bizDate, String code, String noteType, String vendorCode, String warehouseCode,
             String comments, String productCode, int boxCount, String unitName, BigDecimal price, BigDecimal taxPct,
-            BigDecimal amount, String lotNo) {
+            BigDecimal amount, String lotNo, BigDecimal netJin) {
     }
 
     private StockInPayload() {
@@ -114,6 +121,8 @@ public final class StockInPayload {
         line.put("isFreeGift", 0);
         line.put("transQty", in.boxCount());
         line.put("transUomName", in.unitName());
+        line.put("trans2Qty", in.netJin());
+        line.put("trans2UomName", "斤");
         line.put("price", in.price());
         line.put("taxPct", in.taxPct());
         line.put("amount", in.amount());
