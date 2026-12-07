@@ -3,6 +3,6 @@
     <item android:state_enabled="false" android:color="@color/disabled_bg" />
     <item android:state_activated="true" android:state_pressed="true" android:color="@color/sunken" />
     <item android:state_activated="true" android:color="@color/surface" />
-    <item android:state_pressed="true" android:color="@color/accent_press" />
-    <item android:color="@color/accent" />
+    <item android:state_pressed="true" android:color="@color/ink_press" />
+    <item android:color="@color/ink" />
 </selector>

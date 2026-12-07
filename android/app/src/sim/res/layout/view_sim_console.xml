@@ -31,7 +31,7 @@
                 android:layout_weight="1"
                 android:text="@string/sim_place_one"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/placeThree"
@@ -41,7 +41,7 @@
                 android:layout_weight="1"
                 android:text="@string/sim_place_three"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
         </LinearLayout>
 
         <LinearLayout
@@ -57,7 +57,7 @@
                 android:layout_weight="1"
                 android:text="@string/sim_place_empty"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/remove"
@@ -67,7 +67,7 @@
                 android:layout_weight="1"
                 android:text="@string/sim_remove"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -104,7 +104,7 @@
                 android:layout_weight="1"
                 android:text="@string/sim_no_paper"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/openCover"
@@ -114,7 +114,7 @@
                 android:layout_weight="1"
                 android:text="@string/sim_open_cover"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/printerOk"
@@ -124,7 +124,7 @@
                 android:layout_weight="1"
                 android:text="@string/sim_printer_ok"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
         </LinearLayout>
 
         <TextView

@@ -23,7 +23,7 @@
         style="@style/Text.Num.Caption"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="10dp"
+        android:layout_marginHorizontal="12dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1" />
@@ -34,11 +34,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:maxLines="1"
-        android:textSize="@dimen/text_15" />
+        android:textSize="@dimen/text_14" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/lineAction"
-        style="@style/Widget.Jidan.Button.Text.Accent"
+        style="@style/Widget.Jidan.Button.Text.Ink"
         android:layout_width="wrap_content"
         android:layout_height="@dimen/button_small_height"
         android:layout_marginStart="4dp"

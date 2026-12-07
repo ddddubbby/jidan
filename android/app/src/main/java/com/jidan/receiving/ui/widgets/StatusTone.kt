@@ -11,10 +11,10 @@ import com.jidan.receiving.device.PrinterIssue
 
 /**
  * 状态的四种语气（原型 .chip / .chip.warn / .chip.err / .chip.busy 与 .dev-line .st）：
- * 正常绿、要注意黄、坏了红、还在连灰。红只给真出了故障的（断开、连不上）；没连过、还在连不是故障。
+ * 正常炭黑、要注意琥珀、坏了红、还在连灰。红只给真出了故障的（断开、连不上）；没连过、还在连不是故障。
  */
 enum class StatusTone(@ColorRes val ink: Int, @ColorRes val bg: Int) {
-    OK(R.color.ok_ink, R.color.ok_bg),
+    OK(R.color.ink, R.color.surface),
     WARN(R.color.warn_ink, R.color.hint_bg),
     ERR(R.color.err_ink, R.color.err_bg),
     BUSY(R.color.ink_2, R.color.sunken),
@@ -32,7 +32,7 @@ fun scaleChip(status: LinkStatus, batteryLow: Boolean, lost: Boolean = false): S
     else -> StatusChip("秤未连接", StatusTone.ERR)
 }
 
-/** 原型 live()：打印机就绪（绿）、连接中（灰）、没连或缺纸开盖过热（黄）。打印机问题不拦称重（v7 APP-01），所以不用红。 */
+/** 原型 live()：打印机就绪（炭黑）、连接中（灰）、没连或缺纸开盖过热（琥珀）。打印机问题不拦称重（v7 APP-01），所以不用红。 */
 fun printerChip(status: LinkStatus, issue: PrinterIssue): StatusChip = when (status) {
     LinkStatus.CONNECTING -> StatusChip("打印机连接中", StatusTone.BUSY)
     LinkStatus.CONNECTED -> when (issue) {
@@ -56,13 +56,13 @@ fun TextView.bindChip(chip: StatusChip) {
 fun TextView.bindEventTone(tone: StatusTone?) {
     val ctx = context
     val ink = when (tone) {
-        StatusTone.OK -> R.color.ok_ink
+        StatusTone.OK -> R.color.ink
         StatusTone.WARN -> R.color.warn_ink
         StatusTone.ERR -> R.color.err_ink
         else -> R.color.ink_2
     }
     val bg = when (tone) {
-        StatusTone.OK -> R.color.ok_bg
+        StatusTone.OK -> R.color.surface
         StatusTone.WARN -> R.color.hint_bg
         StatusTone.ERR -> R.color.err_bg
         else -> R.color.sunken

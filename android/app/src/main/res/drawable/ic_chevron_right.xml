@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 右箭头：可点进去的行（灰，原型 .chev） -->
+<!-- 右箭头：可点进去的行。Lucide chevron-right（ISC，许可证见 res/raw/lucide_license.txt），线宽 1.5 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,9 +7,9 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M9,5 L16,12 L9,19"
-        android:strokeColor="@color/faint"
+        android:pathData="M9,18 L15,12 L9,6"
+        android:strokeColor="@color/edge"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="2" />
+        android:strokeWidth="1.5" />
 </vector>

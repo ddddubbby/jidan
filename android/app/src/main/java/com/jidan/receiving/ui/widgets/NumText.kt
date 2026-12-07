@@ -9,11 +9,12 @@ import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.MetricAffectingSpan
 import android.text.style.RelativeSizeSpan
+import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import com.jidan.receiving.R
 
 /**
- * 独占一个位置的“数字 + 单位”：单位缩小、变灰（ink-3）、500 字重，与数字之间一条细缝，不用普通空格。
+ * 独占一个位置的“数字 + 单位”：单位缩小、变灰（ink-2；炭黑底上由调用方换成白）、500 字重，与数字之间一条细缝，不用普通空格。
  * 与 Web 同一套数字排版（开发规格附录 E，F4-3）。
  *
  * - 大数字（称重、金额）单位取 [UNIT_SCALE_BIG]（约 0.62 倍），行内数值取 [UNIT_SCALE_ROW]（约 0.85 倍）。
@@ -40,12 +41,12 @@ object NumText {
      * 称重框里 96 号的净重：单位不跟着数字走 0.62 倍（那样 斤 会有 60 号），固定 26sp（原型 `.weight small`），
      * 灰色、500 字重、细缝、不拆行照旧。
      */
-    fun weight(context: Context, number: CharSequence, unit: CharSequence): CharSequence =
-        format(context, number, unit, AbsoluteSizeSpan(UNIT_SP_WEIGHT.toInt(), true), HAIR)
+    fun weight(context: Context, number: CharSequence, unit: CharSequence, @ColorRes unitColor: Int = R.color.ink_2): CharSequence =
+        format(context, number, unit, AbsoluteSizeSpan(UNIT_SP_WEIGHT.toInt(), true), HAIR, unitColor)
 
     /** 行内数值，如 `NumText.row(ctx, "46", "斤")`。 */
-    fun row(context: Context, number: CharSequence, unit: CharSequence): CharSequence =
-        format(context, number, unit, RelativeSizeSpan(UNIT_SCALE_ROW), THIN)
+    fun row(context: Context, number: CharSequence, unit: CharSequence, @ColorRes unitColor: Int = R.color.ink_2): CharSequence =
+        format(context, number, unit, RelativeSizeSpan(UNIT_SCALE_ROW), THIN, unitColor)
 
     private fun format(
         context: Context,
@@ -53,6 +54,7 @@ object NumText {
         unit: CharSequence,
         sizeSpan: Any,
         gap: Char,
+        @ColorRes unitColor: Int = R.color.ink_2,
     ): CharSequence {
         if (unit.isEmpty()) return number
         val out = SpannableStringBuilder(number)
@@ -62,7 +64,7 @@ object NumText {
         val end = out.length
         val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         out.setSpan(sizeSpan, start, end, flags)
-        out.setSpan(ForegroundColorSpan(ContextCompat.getColor(context, R.color.ink_3)), start, end, flags)
+        out.setSpan(ForegroundColorSpan(ContextCompat.getColor(context, unitColor)), start, end, flags)
         out.setSpan(TypefaceSpanCompat(UNIT_TYPEFACE), start, end, flags)
         return out
     }

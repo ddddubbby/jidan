@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对勾：建单步骤圆标与完成页（白色，圆头） -->
+<!-- 对勾：建单步骤圆标与完成页（白色）。Lucide check（ISC，许可证见 res/raw/lucide_license.txt），线宽 1.5 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,9 +7,9 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M5,12.5 L10,17.5 L19,7"
+        android:pathData="M20,6 L9,17 L4,12"
         android:strokeColor="@color/on_accent"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="2.8" />
+        android:strokeWidth="1.5" />
 </vector>

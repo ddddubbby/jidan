@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 称重框待拿下 / 几箱？：黄底、琥珀边（原型 .scale[data-state="hold"|"ask"]） -->
+<!-- 称重框待拿下 / 几箱？：暖卡其底、1dp 琥珀描边 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/warn_bg" />
-    <stroke android:width="@dimen/stroke_panel" android:color="@color/warn_ink" />
+    <stroke android:width="@dimen/stroke_hairline" android:color="@color/warn_ink" />
     <corners android:radius="@dimen/radius_large" />
 </shape>
