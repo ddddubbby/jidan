@@ -120,7 +120,7 @@
                 android:textSize="@dimen/text_16"
                 app:icon="@drawable/ic_chevron_right"
                 app:iconGravity="textEnd"
-                app:iconPadding="2dp"
+                app:iconPadding="4dp"
                 app:iconSize="20dp"
                 app:iconTint="@null" />
 

@@ -36,8 +36,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="12dp"
-                app:chipSpacingHorizontal="6dp"
-                app:chipSpacingVertical="6dp" />
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="8dp" />
 
             <!-- 重量种类超过 8 种：先列 6 种，点开看全部（原型 sheetLog） -->
             <com.google.android.material.button.MaterialButton
@@ -78,7 +78,6 @@
                     style="@style/Text.FieldLabel"
                     android:layout_width="76dp"
                     android:layout_height="wrap_content"
-                    android:paddingStart="4dp"
                     android:text="@string/ledger_col_seq" />
 
                 <TextView
@@ -94,7 +93,8 @@
                     style="@style/Text.FieldLabel"
                     android:layout_width="116dp"
                     android:layout_height="wrap_content"
-                    android:paddingStart="4dp"
+                    android:gravity="end"
+                    android:paddingEnd="16dp"
                     android:text="@string/ledger_col_label" />
             </LinearLayout>
 

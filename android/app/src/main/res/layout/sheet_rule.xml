@@ -174,12 +174,11 @@
                         android:paddingTop="12dp">
 
                         <TextView
-                            style="@style/Text.Row"
+                            style="@style/Text.RuleKey"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="12dp"
-                            android:text="@string/rule_sheet_box"
-                            android:textColor="@color/ink_2" />
+                            android:text="@string/rule_sheet_box" />
 
                         <TextView
                             android:id="@+id/boxValue"
@@ -217,7 +216,7 @@
                         android:showDividers="middle"
                         android:visibility="gone" />
 
-                    <!-- 每斤尾差：− 1 元 +（原型 .stepper，按钮 48，数字 22 粗） -->
+                    <!-- 每斤尾差：− 1 元 +（原型 .stepper，按钮 48、Lucide minus / plus；中间的数固定 96 宽，两行按钮上下对齐） -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -226,46 +225,35 @@
                         android:paddingVertical="12dp">
 
                         <TextView
-                            style="@style/Text.Row"
+                            style="@style/Text.RuleKey"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="12dp"
                             android:layout_weight="1"
-                            android:text="@string/rule_sheet_coef"
-                            android:textColor="@color/ink_2" />
+                            android:text="@string/rule_sheet_coef" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/coefMinus"
-                            style="@style/Widget.Jidan.Button.Outlined.Small"
+                            style="@style/Widget.Jidan.Button.Outlined.Stepper"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:contentDescription="@string/rule_sheet_coef_down"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            android:minWidth="0dp"
-                            android:padding="0dp"
-                            android:text="−"
-                            android:textSize="@dimen/text_20" />
+                            app:icon="@drawable/ic_minus" />
 
                         <TextView
                             android:id="@+id/coefValue"
                             style="@style/Text.Num.Stepper"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="12dp" />
+                            android:layout_width="96dp"
+                            android:layout_height="48dp"
+                            android:layout_marginHorizontal="8dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/coefPlus"
-                            style="@style/Widget.Jidan.Button.Outlined.Small"
+                            style="@style/Widget.Jidan.Button.Outlined.Stepper"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:contentDescription="@string/rule_sheet_coef_up"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            android:minWidth="0dp"
-                            android:padding="0dp"
-                            android:text="+"
-                            android:textSize="@dimen/text_20" />
+                            app:icon="@drawable/ic_plus" />
                     </LinearLayout>
 
                     <!-- 每箱损耗：− 0 斤 +，正数加、负数减，打包在规则里（附录 E R-1 行） -->
@@ -277,46 +265,35 @@
                         android:paddingBottom="12dp">
 
                         <TextView
-                            style="@style/Text.Row"
+                            style="@style/Text.RuleKey"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="12dp"
                             android:layout_weight="1"
-                            android:text="@string/rule_sheet_loss"
-                            android:textColor="@color/ink_2" />
+                            android:text="@string/rule_sheet_loss" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/lossMinus"
-                            style="@style/Widget.Jidan.Button.Outlined.Small"
+                            style="@style/Widget.Jidan.Button.Outlined.Stepper"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:contentDescription="@string/rule_sheet_loss_down"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            android:minWidth="0dp"
-                            android:padding="0dp"
-                            android:text="−"
-                            android:textSize="@dimen/text_20" />
+                            app:icon="@drawable/ic_minus" />
 
                         <TextView
                             android:id="@+id/lossValue"
                             style="@style/Text.Num.Stepper"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="12dp" />
+                            android:layout_width="96dp"
+                            android:layout_height="48dp"
+                            android:layout_marginHorizontal="8dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/lossPlus"
-                            style="@style/Widget.Jidan.Button.Outlined.Small"
+                            style="@style/Widget.Jidan.Button.Outlined.Stepper"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:contentDescription="@string/rule_sheet_loss_up"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            android:minWidth="0dp"
-                            android:padding="0dp"
-                            android:text="+"
-                            android:textSize="@dimen/text_20" />
+                            app:icon="@drawable/ic_plus" />
                     </LinearLayout>
 
                     <!-- 今日行情：这条规则今日的行情价（0.2.2-1.2），空着就跟随同规格的基准价；下面一行写今日基准价。
@@ -329,14 +306,13 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            style="@style/Text.Row"
+                            style="@style/Text.RuleKey"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="12dp"
                             android:layout_weight="1"
                             android:labelFor="@id/priceInput"
-                            android:text="@string/rule_sheet_price"
-                            android:textColor="@color/ink_2" />
+                            android:text="@string/rule_sheet_price" />
 
                         <EditText
                             android:id="@+id/priceInput"
@@ -399,12 +375,11 @@
                     android:visibility="gone">
 
                     <TextView
-                        style="@style/Text.Row"
+                        style="@style/Text.RuleKey"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/rule_sheet_preview"
-                        android:textColor="@color/ink_2" />
+                        android:text="@string/rule_sheet_preview" />
 
                     <TextView
                         android:id="@+id/previewPrice"

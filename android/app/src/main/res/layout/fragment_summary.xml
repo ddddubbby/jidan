@@ -82,7 +82,7 @@
                     android:id="@+id/amountRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
                     android:layout_marginBottom="4dp"
                     android:baselineAligned="true"
                     android:orientation="horizontal">
@@ -204,7 +204,7 @@
                             style="@style/Text.Num.Caption"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="4dp"
                             android:visibility="gone" />
                     </LinearLayout>
 

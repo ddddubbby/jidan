@@ -277,10 +277,12 @@ class RuleSheet : JidanSheet() {
     private fun lossLabel(loss: Double): CharSequence =
         lossText(loss)?.let { TextGlue.withUnit(it.removeSuffix(" 斤"), "斤") } ?: getString(R.string.rule_sheet_no_loss)
 
-    /** 包装箱一行：名称，右边皮重；这条规则现在（或草稿里）用的那个是选中态。点了换成它。 */
+    /** 包装箱一行：名称，右边皮重；这条规则现在（或草稿里）用的那个是选中态（浅底、名称 600、行尾对勾）。点了换成它。 */
     private fun boxRow(box: TareBoxDto, selected: Boolean, parent: ViewGroup): View {
         val row = ViewListRowBinding.inflate(layoutInflater, parent, false)
         row.rowMain.text = box.name
+        if (selected) row.rowMain.typeface = NumText.SEMIBOLD
+        row.rowCheck.isVisible = selected
         row.rowSide.isVisible = true
         row.rowSide.text = TextGlue.withUnit(formatNum(box.tareJin), "斤")
         row.rowRoot.isSelected = selected

@@ -41,12 +41,25 @@
         <item name="android:gravity">end</item>
         <item name="android:breakStrategy">balanced</item>
     </style>
-    <!-- 尾差步进器中间的数字：20 / 600，至少 64 宽 -->
+    <!-- 步进器中间的数字：20 / 600，宽度由布局固定；放不下时缩小，不换行、不截断 -->
     <style name="Text.Num.Stepper">
         <item name="android:textSize">@dimen/type_section</item>
-        <item name="android:minWidth">64dp</item>
         <item name="android:gravity">center</item>
         <item name="android:maxLines">1</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">@dimen/text_12</item>
+        <item name="android:autoSizeMaxTextSize">@dimen/type_section</item>
+    </style>
+    <!-- 步进器的减、加：48 见方的描边按钮，只有 20dp 的 Lucide 图标，不可点时图标随字色变灰 -->
+    <style name="Widget.Jidan.Button.Outlined.Stepper" parent="Widget.Jidan.Button.Outlined.Small">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconTint">@color/btn_text_ink</item>
     </style>
     <!-- 本单收购价：20 / 600，单位用 NumText 缩小 -->
     <style name="Text.Num.Preview">
