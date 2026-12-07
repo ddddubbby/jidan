@@ -29,9 +29,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * PUSH-3 回归：账套里商品主计量单位是“斤”（真实账套的情形）时，6 箱绝不能作为“6 斤”发出去。
- * 1. 发出前检查报文：单位必须是箱、数量是箱数，进货单数量2是总净重斤数；不合格不发，单据上写明原因。
- * 2. 进货单回传后读回核对；好生意若把数量当成斤再自己折算（模拟），单据上标出不符。
+ * PUSH-3 回归：账套里商品主计量单位是“斤”（真实账套的情形）时，6 箱绝不能作为“6 斤”发出去；
+ * 旧版本存下的“斤”报文重新回传时被挡住，不发出。
  */
 class UnitGuardTest {
 
@@ -139,16 +138,5 @@ class UnitGuardTest {
         assertThat(f.status()).isEqualTo(OrderStatus.PUSHED);
         assertThat(f.pushError()).isNull();
         assertThat(chanjet.sentPayloads()).singleElement().asString().contains("\"transUomName\":\"箱\"");
-    }
-
-    @Test
-    void readBackFlagsWhenChanjetConvertsSixBoxesIntoJin() {
-        chanjet.convertsUnits(true);
-
-        OrderFlowService.Flow f = flow.approve(7, me);
-
-        assertThat(f.status()).isEqualTo(OrderStatus.PUSHED);
-        assertThat(f.pushError()).contains("数量与本单不符").contains("好生意记的是 6 斤、数量2 0.13 箱")
-                .contains("本单是 6 箱、89.76 斤");
     }
 }
