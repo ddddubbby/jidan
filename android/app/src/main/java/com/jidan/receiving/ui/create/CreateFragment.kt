@@ -430,7 +430,7 @@ class CreateFragment : Fragment() {
 
     /**
      * 改价弹层跟着 [PriceEdit] 走：有就开着并刷新，没有就关。保存中不能关，免得失败的原话没处看。
-     * 打开时先取服务器当日与最新价：取到之前按钮写“正在取基准价”，没取到写“重新获取基准价”，日期也等取到再写。
+     * 打开时先取服务器当日与最新价：取到之前按钮写“正在获取基准价”，没取到写“重新获取基准价”，日期也等取到再写。
      */
     private fun renderPriceSheet(state: CreateUiState) {
         val edit = state.priceEdit
