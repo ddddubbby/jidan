@@ -408,6 +408,8 @@ class WeighFragment : Fragment() {
     private fun renderTareCard(b: FragmentWeighBinding, state: WeighUiState) {
         val card = state.tareCard
         b.tareCard.isVisible = card != TareCard.NONE
+        // 称空箱展开的卡紧贴在皮重行下面；规则没有包装箱时它是称重框上面挡着的那一步（0.2.2-2.1），留在上面
+        if (card != TareCard.NONE) placeTareCard(b, below = card == TareCard.EMPTY_BOX)
         b.noBoxTitle.isVisible = card == TareCard.MISSING_BOX
         b.changeRule.isVisible = card == TareCard.MISSING_BOX
         val open = card == TareCard.EMPTY_BOX
@@ -420,6 +422,17 @@ class WeighFragment : Fragment() {
         b.tareReading.text = EmptyBoxTare.reading(state.emptyBox)
             .replace(Regex("-(?=\\d)"), "\u2212")
             .replace(" 斤", "${TextGlue.NBSP}斤")
+    }
+
+    private fun placeTareCard(b: FragmentWeighBinding, below: Boolean) {
+        val page = b.tareCard.parent as ViewGroup
+        if ((page.indexOfChild(b.tareCard) > page.indexOfChild(b.scalePanel)) == below) return
+        page.removeView(b.tareCard)
+        page.addView(b.tareCard, page.indexOfChild(b.scalePanel) + if (below) 1 else 0)
+        (b.tareCard.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            topMargin = if (below) dp(8) else 0
+            bottomMargin = if (below) 0 else dp(16)
+        }
     }
 
     /** 皮重后面跟着的下发状态（FB-5）：皮重由 APP 扣、不下发时不显示。 */
