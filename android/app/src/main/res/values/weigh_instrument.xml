@@ -1,0 +1,12 @@
+<resources>
+    <dimen name="weigh_body_round">16dp</dimen> <!-- UI-4 仪表机身专用 -->
+    <string name="weigh_stable_lamp_on">● 稳定</string>
+    <string name="weigh_stable_lamp_off">○ 稳定</string>
+    <style name="WeighStat.Window">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:layout_marginHorizontal">2dp</item>
+        <item name="android:background">@drawable/bg_weigh_window</item>
+    </style>
+</resources>

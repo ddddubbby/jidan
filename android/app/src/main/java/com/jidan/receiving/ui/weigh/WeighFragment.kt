@@ -1,5 +1,14 @@
 package com.jidan.receiving.ui.weigh
 
+import android.animation.ValueAnimator
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.drawable.GradientDrawable
+import android.text.style.ImageSpan
+import android.text.style.ReplacementSpan
+import android.view.animation.PathInterpolator
+import android.widget.TextView
 import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
@@ -217,18 +226,78 @@ class WeighFragment : Fragment() {
         }
     }
 
+    private var backlight: ValueAnimator? = null
+    private var targetColor: Int? = null
+    private val easing = PathInterpolator(.23f, 1f, .32f, 1f)
+
+    private fun iconText(label: String, icon: Int): CharSequence {
+        val drawable = requireNotNull(ContextCompat.getDrawable(requireContext(), icon))
+        drawable.setBounds(0, 0, drawable.intrinsicWidth, drawable.intrinsicHeight)
+        return SpannableString(label).apply {
+            setSpan(ImageSpan(drawable), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
+    private fun deviceIcon(view: TextView, chip: StatusChip, normal: Int, alert: Int) {
+        if (view.contentDescription == chip.text) return
+        view.contentDescription = chip.text
+        view.bindChip(chip)
+        val busy = chip.tone == StatusTone.BUSY
+        view.text = when (chip.tone) {
+            StatusTone.OK -> iconText(chip.text, normal)
+            StatusTone.BUSY -> iconText(chip.text, R.drawable.ic_weigh_spin)
+            else -> SpannableStringBuilder(iconText("!", alert)).append(" ").append(chip.text)
+        }
+        spin(view, busy)
+    }
+
+    private fun spin(view: View, busy: Boolean) {
+        view.clearAnimation()
+        if (busy && ValueAnimator.areAnimatorsEnabled()) {
+            view.startAnimation(android.view.animation.RotateAnimation(0f, 360f,
+                android.view.animation.Animation.RELATIVE_TO_SELF, .5f,
+                android.view.animation.Animation.RELATIVE_TO_SELF, .5f).apply {
+                duration = 900
+                repeatCount = android.view.animation.Animation.INFINITE
+                interpolator = android.view.animation.LinearInterpolator()
+            })
+        }
+    }
+
+    private fun illuminate(view: View, tone: CardTone) {
+        val color = ContextCompat.getColor(view.context, liveBackground(tone))
+        if (color == targetColor) return
+        val previous = targetColor
+        val start = backlight?.animatedValue as? Int ?: previous ?: color
+        backlight?.cancel()
+        targetColor = color
+        val window = view.background.mutate() as GradientDrawable
+        if (previous == null || !ValueAnimator.areAnimatorsEnabled()) {
+            backlight = null
+            window.setColor(color)
+            return
+        }
+        backlight = ValueAnimator.ofArgb(start, color).apply {
+            duration = if (tone == CardTone.OK) 120 else 200
+            interpolator = easing
+            addUpdateListener { window.setColor(it.animatedValue as Int) }
+            start()
+        }
+    }
+
     private fun renderChips() {
         val b = binding ?: return
         val c = requireContext().appContainer()
         val state = vm.ui.value
-        b.chipScale.bindChip(
+        deviceIcon(b.chipScale,
             scaleChip(
                 status = c.scale.linkStatus.value,
                 batteryLow = c.scale.batteryLow.value,
                 lost = state.scaleLost,
-            ),
+            ), R.drawable.ic_weigh_scale, R.drawable.ic_weigh_scale_alert,
         )
-        b.chipPrinter.bindChip(printerChip(c.printer.linkStatus.value, c.printer.printerStatus.value))
+        deviceIcon(b.chipPrinter, printerChip(c.printer.linkStatus.value, c.printer.printerStatus.value),
+            R.drawable.ic_weigh_printer, R.drawable.ic_weigh_printer_alert)
     }
 
     private fun render(state: WeighUiState) {
@@ -236,13 +305,19 @@ class WeighFragment : Fragment() {
         val ctx = requireContext()
         b.title.text = state.farmerName
         // 规格、批次号各自不许从中间断开（原型 .nb）
-        b.subtitle.setParts(
-            buildString {
-                append(state.productName)
-                if (state.specName.isNotBlank()) append(' ').append(TextGlue.noBreak(state.specName))
-            },
-            state.batchNo.takeIf { it.isNotBlank() }?.let { NumText.batch(ctx, it) },
-        )
+        fun tag(value: String, icon: Int): CharSequence? = value.takeIf { it.isNotBlank() }?.let {
+            SpannableStringBuilder(iconText(" ", icon)).append(" ").append(it)
+        }
+        val batch = state.batchNo.takeIf { it.isNotBlank() }?.let {
+            SpannableString(NumText.batch(ctx, it)).apply {
+                setSpan(ForegroundColorSpan(ctx.getColor(R.color.ink_2)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        b.subtitle.setJoined(listOf(
+            DotLine.SPACE to tag(state.productName, R.drawable.ic_weigh_egg),
+            DotLine.SPACE to tag(state.specName, R.drawable.ic_weigh_box),
+            DotLine.SPACE to batch,
+        ))
         renderChips()
 
         // 没取到最新设置、或还在取：不显示称重框，不能称重；失败时按钮直达重试。秤没连上时称重框仍在，左栏是连接操作
@@ -281,9 +356,9 @@ class WeighFragment : Fragment() {
                 },
             ),
         )
-        // 只有左栏随阶段换底色（已记录炭黑白字），右栏和皮重行不变；秤没连上时左栏放连接操作，白底
+        // 主窗背光随阶段切换；断开连接时主窗显示连接操作。
         val tone = if (state.showScaleCard) CardTone.IDLE else state.phase.cardTone()
-        b.scaleLive.backgroundTintList = ContextCompat.getColorStateList(ctx, liveBackground(tone))
+        illuminate(b.scaleLive, tone)
         val onInk = tone == CardTone.OK
         b.netLabel.setTextColor(ContextCompat.getColor(ctx, if (onInk) R.color.on_accent else R.color.ink_2))
         if (alarms(shownPhase, state.phase)) Feedback.warn(ctx)
@@ -291,27 +366,31 @@ class WeighFragment : Fragment() {
         vm.takeSpeech(state)?.let { text ->
             if (state.voice) (voice ?: Voice(ctx).also { voice = it }).say(text)
         }
-        b.weight.text = NumText.weight(ctx, state.displayNet?.format2() ?: "0.00", "斤", if (onInk) R.color.on_accent else R.color.ink_2)
-        b.weight.setTextColor(
-            ContextCompat.getColor(
-                ctx,
-                when {
-                    state.phase.numberTone() == NumberTone.PALE -> R.color.idle
-                    onInk -> R.color.on_accent
-                    else -> R.color.ink
-                },
-            ),
-        )
-
+        val reading = state.displayNet?.format2() ?: "0.00"
+        val digitColor = when (tone) {
+            CardTone.OK -> R.color.on_accent
+            CardTone.WARN -> R.color.warn_ink
+            CardTone.ERR -> R.color.err_ink
+            CardTone.IDLE -> if (state.phase.numberTone() == NumberTone.PALE) R.color.ink_2 else R.color.ink
+        }
+        b.weight.setTextColor(ctx.getColor(digitColor))
+        b.weight.text = SpannableString(NumText.weight(ctx, reading, "斤", digitColor)).apply {
+            setSpan(SevenSegments(), 0, reading.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        b.stableIndicator.isVisible = !state.showScaleCard
+        b.stableIndicator.setText(if (state.emptyBox.stable) R.string.weigh_stable_lamp_on else R.string.weigh_stable_lamp_off)
+        b.stableIndicator.setTextColor(ctx.getColor(digitColor))
         val cand = state.candidates
         b.askRow.isVisible = cand != null
-        if (cand != null) {
+        if (cand != null && b.askRow.tag != cand) {
             b.askRow.removeAllViews()
             listOf(cand.first, cand.second).forEachIndexed { i, k ->
                 val btn = MaterialButton(
                     ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle,
                 )
+                btn.stateListAnimator = android.animation.AnimatorInflater.loadStateListAnimator(ctx, R.animator.weigh_key_press)
                 btn.setTextAppearance(R.style.TextAppearance_Jidan_Button)
+                btn.elevation = dp(2).toFloat()
                 btn.insetTop = 0
                 btn.insetBottom = 0
                 btn.minimumHeight = resources.getDimensionPixelSize(R.dimen.touch_min)
@@ -324,12 +403,20 @@ class WeighFragment : Fragment() {
             }
         }
 
+        b.askRow.tag = cand
+
         // 皮重行在卡底一直在；还没有皮重（规则没有包装箱）时写“—”，不放按钮：上面的皮重卡片已经摊开
         b.tareRegion.isVisible = state.ready
         // 下发状态只跟着皮重写；还没有皮重时清掉秤里旧皮重的结果不在这一行写（失败时下面有说明和重试）
-        b.tareText.setJoined(
-            tareText(ctx, state) + (DotLine.SEP to state.tare?.let { tareSyncChip(state.tareSync) }?.let { syncText(ctx, it) }),
-        )
+        val sync = tareSyncChip(state.tareSync).takeIf { state.tare != null }
+        val sending = state.tareSync == TareSync.Sending && state.tare != null
+        val description = listOfNotNull(getString(R.string.weigh_tare), sync?.text).joinToString(" ")
+        if (b.tareKey.contentDescription != description) {
+            b.tareKey.contentDescription = description
+            b.tareKey.text = iconText(description, if (sending) R.drawable.ic_weigh_spin else R.drawable.ic_weigh_box)
+            spin(b.tareKey, sending)
+        }
+        b.tareText.setJoined(tareText(ctx, state) + (DotLine.SPACE to sync?.takeIf { state.tareSync == TareSync.Pending }?.text))
         // 没有皮重时不放按钮，但位置留着：皮重行各状态同高
         b.changeTare.isInvisible = state.tare == null
 
@@ -370,6 +457,23 @@ class WeighFragment : Fragment() {
 
         b.recordBtn.isVisible = state.recordByButton && !state.showScaleCard
         b.recordBtn.isEnabled = state.canPressRecord
+
+        val keys = when {
+            state.reweighSeq != null -> b.reweighRow
+            cand != null && !state.showScaleCard -> b.askRow
+            else -> b.statWindows
+        }
+        if (b.statWindows.tag !== keys) {
+            val previous = b.statWindows.tag as? View
+            b.statWindows.tag = keys
+            previous?.animate()?.cancel()
+            b.statWindows.isInvisible = keys !== b.statWindows
+            keys.animate().cancel()
+            if (previous != null && ValueAnimator.areAnimatorsEnabled()) {
+                if (keys.alpha == 1f) keys.alpha = 0f
+                keys.animate().alpha(1f).setDuration(200).setInterpolator(easing).start()
+            } else keys.alpha = 1f
+        }
 
         val prevEvent = b.event.text?.toString().orEmpty()
         // 正常记录的反馈是称重框变炭黑、提示音，不另写一行；重称、删除、改箱数才写（原型 record()）。
@@ -464,14 +568,6 @@ class WeighFragment : Fragment() {
         return listOf(each, DotLine.SPACE to strong("×$nb${state.k}$nb=$nb" + Jin(t.unit.cents * state.k).format()))
     }
 
-    /** 下发状态的字：下发失败红，其余用这一行的底色（次级灰）。 */
-    private fun syncText(ctx: android.content.Context, chip: StatusChip): CharSequence {
-        if (chip.tone != StatusTone.ERR) return chip.text
-        return SpannableString(chip.text).apply {
-            setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.err_ink)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-    }
-
     /** 称重框右栏的已称、累计、均重（取整值，旁边小字两位小数；没称时“—”），与最近几箱（没称之前留 4 个空位，记一箱填一格，版面不跳）。 */
     private fun renderRecent(b: FragmentWeighBinding, state: WeighUiState) {
         val ctx = requireContext()
@@ -487,6 +583,12 @@ class WeighFragment : Fragment() {
             // 两位小数平时不小于 12 号；数字要缩到 14 号以下才放得下时，两位小数跟着数字缩（FitText.squeezed）
             b.avgValue.text = avgText(ctx, avg.format(), raw, NumText.AtLeastSizeSpan(AVG_RAW_SCALE, resources.getDimension(R.dimen.type_label)))
             b.avgValue.squeezed = avgText(ctx, avg.format(), raw, RelativeSizeSpan(AVG_RAW_SCALE))
+        }
+        for (window in listOf(b.countValue, b.totalValue, b.avgValue)) {
+            val digits = window.text.takeWhile { it.isDigit() || it == '.' }.length
+            if (digits > 0) window.text = SpannableString(window.text).apply {
+                setSpan(SevenSegments(0), 0, digits, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
         }
         b.recentList.removeAllViews()
         val warnable = state.printPerBox || state.locked
@@ -590,13 +692,16 @@ class WeighFragment : Fragment() {
 
     /** 左栏底色（原型 `.scale[data-state]`）：白＝平常，炭黑＝刚记完，暖卡其＝待拿下或要选几箱，红＝负零点。 */
     private fun liveBackground(tone: CardTone): Int = when (tone) {
-        CardTone.IDLE -> R.color.surface
+        CardTone.IDLE -> R.color.sunken
         CardTone.OK -> R.color.ink
         CardTone.WARN -> R.color.warn_bg
         CardTone.ERR -> R.color.err_bg
     }
 
     override fun onDestroyView() {
+        backlight?.cancel()
+        backlight = null
+        targetColor = null
         voice?.release()
         voice = null
         binding = null
@@ -609,5 +714,56 @@ class WeighFragment : Fragment() {
 
         /** 均重旁边两位小数的字号：约 12 号（右栏数字 20 号的 0.6 倍）。 */
         const val AVG_RAW_SCALE = 0.6f
+    }
+}
+
+/** Paints the signed value in fixed LCD slots; text and units remain accessible. */
+private class SevenSegments(private val minimumSlots: Int = 6) : ReplacementSpan() {
+    private val masks = intArrayOf(119, 36, 93, 109, 46, 107, 123, 37, 127, 111)
+
+    private fun slots(text: CharSequence) = text.toString().padStart(minimumSlots)
+
+    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+        if (fm != null) paint.getFontMetricsInt(fm)
+        val value = slots(text.subSequence(start, end))
+        return kotlin.math.ceil(paint.textSize * (.57f * value.count { it != '.' } + .2f * value.count { it == '.' })).toInt()
+    }
+
+    override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int,
+        x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+        val alpha = paint.alpha
+        canvas.save()
+        canvas.translate(x, y - paint.textSize * .79f)
+        canvas.scale(paint.textSize / 100, paint.textSize / 100)
+        for (ch in slots(text.subSequence(start, end))) {
+            if (ch == '.') {
+                paint.alpha = alpha
+                canvas.drawCircle(8f, 75f, 5f, paint)
+                canvas.translate(20f, 0f)
+                continue
+            }
+            val mask = ch.digitToIntOrNull()?.let { masks[it] } ?: if (ch == '-' || ch == '−') 8 else 0
+            for (i in segments.indices) {
+                paint.alpha = if (mask and (1 shl i) != 0) alpha else alpha / 16
+                canvas.drawPath(segments[i], paint)
+            }
+            canvas.translate(57f, 0f)
+        }
+        paint.alpha = alpha
+        canvas.restore()
+    }
+
+    companion object {
+        private fun bar(x: Float, y: Float, vertical: Boolean): Path {
+            val path = Path().apply {
+                moveTo(0f, 0f); lineTo(4f, -4f); lineTo(30f, -4f)
+                lineTo(34f, 0f); lineTo(30f, 4f); lineTo(4f, 4f); close()
+            }
+            if (vertical) path.transform(android.graphics.Matrix().apply { setRotate(90f) })
+            path.offset(x, y)
+            return path
+        }
+        private val segments = arrayOf(bar(7f, 3f, false), bar(4f, 6f, true), bar(44f, 6f, true),
+            bar(7f, 42f, false), bar(4f, 44f, true), bar(44f, 44f, true), bar(7f, 81f, false))
     }
 }
