@@ -70,7 +70,7 @@ async function flip(run: () => Promise<void>) {
     <div class="top narrow sect first"><h2>包装规格</h2><div class="acts"><button class="btn" @click="openAdd('spec')">新增规格</button></div></div>
     <div class="twrap narrow">
     <table class="t">
-      <thead><tr><th>规格名称</th><th class="r">每箱枚数</th><th class="r">标准净含量 W0</th><th>规则</th><th>启用</th></tr></thead>
+      <thead><tr><th>规格名称</th><th class="r">每箱枚数</th><th class="r">标准净含量</th><th>规则</th><th>启用</th></tr></thead>
       <tbody>
         <tr v-for="s in specs" :key="s.id">
           <td>

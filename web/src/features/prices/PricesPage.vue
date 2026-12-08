@@ -178,7 +178,7 @@ function backTo() {
       <tbody>
         <template v-for="r in rows" :key="r.specId">
         <tr :class="{ errfirst: !!r.err }">
-          <td class="spname"><b>{{ r.name }}</b></td>
+          <td class="spname"><b>{{ r.name }}</b><small v-if="r.prev != null" class="prevsm">前一天 <Num :value="r.prev" /></small></td>
           <td class="r"><Num :value="r.stdNetJin" unit="斤" /></td>
           <td class="r mhide"><Num :value="r.prev" /></td>
           <td>
@@ -221,6 +221,7 @@ function backTo() {
 .t tr.errfirst td { border-bottom: 0; }
 .t tr.errrow td { height: auto; padding-top: 0; background: var(--err-bg); }
 .spname { min-width: 9em; overflow-wrap: anywhere; }
+.t.prices .prevsm { display: none; }
 .waitnote { margin-left: var(--sp-2); font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .t.prices .noterow { display: none; }
 /* 宽屏上补充行不显示，但它占着“最后一行”：真正的最后一行照样去掉底线、圆好两个角 */
@@ -236,6 +237,8 @@ function backTo() {
   .t.prices .pcol { width: auto; }
   .t.prices .in { width: 96px; }
   .t.prices .spname { min-width: 0; white-space: nowrap; }
+  /* 前一天那一列让位了，前一天的价写在规格名下面 */
+  .t.prices .prevsm { display: block; color: var(--ink-2); }
   /* 状态格只放“已录 / 未录”；补充的那句挪到下面自己那一行，从规格名的左缘起，一行写完 */
   .t.prices .waitnote { display: none; }
   .t.prices .noterow { display: table-row; }
