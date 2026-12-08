@@ -24,7 +24,8 @@
             android:id="@+id/rowMain"
             style="@style/Text.Row"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:breakStrategy="balanced" />
 
         <!-- 名称下一行的小字（规则弹层的候选规则：与别的候选不同的几项），“ · ”连，放不下时在点处换行、不画点 -->
         <com.jidan.receiving.ui.widgets.DotLine
