@@ -28,12 +28,15 @@
         <item name="android:paddingHorizontal">12dp</item>
         <item name="android:paddingVertical">8dp</item>
     </style>
-    <!-- 右栏的数：20 / 600 等宽数字，单位小一号次级灰（NumText.stat）；放不下时由 FitText 往下缩 -->
+    <!-- 右栏的数：20 / 600 等宽数字，单位小一号次级灰（NumText.stat）；放不下时由 FitText 往下缩，三格同一个字号。
+         高按 20 号留足、字贴底，“—”和数字、缩没缩字都同高 -->
     <style name="Text.Num.Stat">
+        <item name="android:gravity">bottom|start</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:textSize">@dimen/type_section</item>
         <item name="android:maxLines">1</item>
         <item name="fitMinTextSize">@dimen/type_label</item>
+        <item name="fitKeepHeight">true</item>
     </style>
     <!-- 称重框里重称那一行的值：16、500 -->
     <style name="Text.RowValue">

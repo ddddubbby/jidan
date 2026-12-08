@@ -72,6 +72,8 @@ class OrphanLineTest {
     fun wholeResultOnItsOwnLineIsFine() {
         assertFalse(OrphanLine.isBadBreak("= 181 元/⁠箱"))
         assertFalse(OrphanLine.isBadBreak("基准 180 + 多 2 斤 × 0.5 元"))
+        assertFalse(OrphanLine.isBadBreak("× 3 = 6 斤 · 已下发"))
+        assertTrue(OrphanLine.isBadBreak("× 3"))
         assertFalse(OrphanLine.isBadBreak("批次 SG20261208-8"))
         assertFalse(OrphanLine.isBadBreak(""))
     }

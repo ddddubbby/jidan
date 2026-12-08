@@ -186,6 +186,7 @@
                 android:padding="@dimen/stroke_hairline">
 
                 <LinearLayout
+                    android:id="@+id/scaleSplit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
@@ -232,14 +233,14 @@
                             android:layout_height="0dp"
                             android:layout_weight="1" />
 
-                        <!-- 56 号起，放不下往下缩（最小 36），不省略、不换行；字号按“888.88 斤”定，读数变长变短不跳 -->
+                        <!-- 56 号起，放不下往下缩（最小 36），不省略、不换行；字号按“888.88 斤”定，读数变长变短不跳。字贴右下 -->
                         <com.jidan.receiving.ui.widgets.FitText
                             android:id="@+id/weight"
                             style="@style/Text.Num.Weight"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:gravity="end"
+                            android:gravity="end|bottom"
                             android:maxLines="1"
                             android:text="0.00"
                             app:fitMinTextSize="@dimen/type_weight_min" />
@@ -410,11 +411,11 @@
                         android:layout_height="@dimen/stroke_hairline"
                         android:background="@color/line" />
 
-                    <LinearLayout
+                    <!-- “皮重”、皮重说明的第一行、“称空箱”三者按基线对齐：说明折成两行时，标签和按钮跟着第一行 -->
+                    <com.jidan.receiving.ui.widgets.BaselineRow
                         android:id="@+id/tareRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
                         android:minHeight="56dp"
                         android:orientation="horizontal"
                         android:paddingStart="16dp"
@@ -430,7 +431,8 @@
                             android:text="@string/weigh_tare" />
 
                         <!-- “2号包装箱 2 斤 · 已下发”：皮重 14 号墨色，下发状态（已下发 / 下发中 / 待下发 次级灰，下发失败 红）跟在点后；
-                             放不下时在点处换行。皮重由 APP 扣时只有皮重 -->
+                             合并多箱时“× 3 = 6 斤”是一整段。放不下时在“×”前或点处换行。皮重由 APP 扣时只有皮重。
+                             总留两行的高（WeighFragment）：一箱和合并多箱、窄屏折行和不折行时，皮重行一样高 -->
                         <com.jidan.receiving.ui.widgets.DotLine
                             android:id="@+id/tareText"
                             style="@style/Text.CardKey"
@@ -447,7 +449,7 @@
                             android:layout_height="wrap_content"
                             android:contentDescription="@string/weigh_change_tare_desc"
                             android:text="@string/weigh_change_tare" />
-                    </LinearLayout>
+                    </com.jidan.receiving.ui.widgets.BaselineRow>
 
                     <TextView
                         android:id="@+id/tareErrorText"
