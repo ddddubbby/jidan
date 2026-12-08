@@ -90,19 +90,19 @@ function edit(r: RuleView | null) {
 
   <div v-if="rules.length" class="twrap">
     <table class="t rulest">
-      <thead><tr><th>规则名称</th><th>属性</th><th>商品规格</th><th>包装箱</th><th class="r">每箱损耗</th><th class="r">每斤尾差</th><th class="r">今日行情价</th><th class="stcol">状态</th></tr></thead>
+      <thead><tr><th>规则名称</th><th>属性</th><th>商品规格</th><th>包装箱</th><th class="r">每斤尾差</th><th class="r">每箱损耗</th><th class="r">今日行情价</th><th class="stcol">状态</th></tr></thead>
       <tbody>
         <tr v-for="r in rules" :key="r.id" class="go" tabindex="0" @click="edit(r)" @keydown.enter="edit(r)">
           <td class="name" :title="r.name"><span class="nm">{{ r.name }}</span></td>
           <td class="stx wide">{{ kindText(r.kind) }}</td>
           <td class="nb wide">{{ r.productName }} {{ r.specName }}</td>
           <td class="nb wide"><template v-if="r.tareName">{{ r.tareName }} <span class="muted"><Num :value="r.tareJin" unit="斤" /></span></template><span v-else class="muted">—</span></td>
-          <td class="r nb wide"><Num :value="lossNum(r.lossJin)" unit="斤" /></td>
           <td class="r nb wide"><Num :value="r.coef" unit="元" /></td>
+          <td class="r nb wide"><Num :value="lossNum(r.lossJin)" unit="斤" /></td>
           <!-- 手机上的第二行：规则打包的各项（写法同单据里换规则的候选行）、状态；发货规则是少数，才在最前面写“发货” -->
           <td class="pk"><DotJoin :items="[...(r.kind === 'SELL' ? [kindText(r.kind)] : []), ...packItems(r), statusText(r)]" /></td>
           <td class="r nb mp">
-            <template v-if="marketPrice(r) != null"><span v-if="r.ownPrice != null" class="tag">单独改过</span> <Num :value="marketPrice(r)" unit="元" /></template>
+            <template v-if="marketPrice(r) != null"><span v-if="r.ownPrice != null" class="tag">单独改过</span> <Num :value="marketPrice(r)" unit="元" /><span class="nu perbox">/箱</span></template>
             <RouterLink v-else class="link" :to="{ path: '/prices', query: { spec: String(r.specId), back: '/rules', backLabel: '定价规则' } }" @click.stop @keydown.enter.stop>录入基准价</RouterLink>
           </td>
           <td class="nb stcol wide"><span :class="{ stx: !r.enabled }">{{ statusText(r) }}</span></td>
@@ -120,11 +120,11 @@ function edit(r: RuleView | null) {
    手机上每组单独起一行，放不下就在组内折行，都留在页边距以内 */
 .bar.rfilter { row-gap: var(--sp-4); } /* 两个类：base.css 的 .bar 后加载，单个类会被它的 gap 盖掉 */
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
-/* 规则名不截断：放不下就折行；状态列只有“启用 / 已停用”几个字，收到最窄。手机上才用的那一格宽屏不显示 */
+/* 规则名不截断：放不下就折行；状态列只有“启用 / 已停用”几个字，收到最窄。手机上才用的那一格、价后面的“/箱”宽屏不显示（列头已写明是今日行情价） */
 .t.rulest .name { max-width: none; min-width: 14em; }
 .t.rulest .name .nm { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 .rulest .stcol { width: 1%; }
-.t.rulest .pk { display: none; }
+.t.rulest .pk, .t.rulest .perbox { display: none; }
 @media (max-width: 639px) {
   .chips { display: grid; flex: none; width: 100%; gap: var(--sp-2); }
   /* 手机上每条规则排成两行，不横向滚动（与采购入库单列表同一种排法）：上行规则名、今日行情价（缺价时是“录入基准价”）；
@@ -138,6 +138,8 @@ function edit(r: RuleView | null) {
   .t.rulest td { height: auto; padding: 0; border: 0; }
   .t.rulest td.name { grid-area: name; min-width: 0; }
   .t.rulest td.mp { grid-area: mp; }
+  /* 卡片上没有列头“今日行情价”：价的单位写全“元/箱” */
+  .t.rulest td.mp .perbox { display: inline; }
   .t.rulest td.pk { grid-area: pk; display: block; min-width: 0; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); text-wrap: balance; }
   /* 就地补的链接点按范围上下各补 3，凑够 24 高，不改行高 */
   .t.rulest td.mp .link { display: inline-block; padding: 3px 0; margin: -3px 0; }
