@@ -208,7 +208,8 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
           <dd v-else class="pd-v">{{ x?.tailJin === 0 ? '正好标准' : '—' }}</dd>
         </div>
         <div>
-          <dt>{{ m0Name(x?.basePriceSource) }}价</dt>
+          <!-- 当日没录基准价时缺的就是基准价，名称照此写 -->
+          <dt>{{ x?.basePrice == null ? '基准' : m0Name(x?.basePriceSource) }}价</dt>
           <dd class="pd-n">{{ dot(order.bizDate ?? '') }}</dd>
           <dd class="pd-v"><Num v-if="x?.basePrice != null" :value="num(x.basePrice)" unit="元/箱" /><span v-else class="muted">未录</span></dd>
         </div>
