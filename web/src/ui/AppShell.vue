@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import brandMark from '../assets/brand.png'
 import { useRoute, useRouter } from 'vue-router'
 import { useMeta } from '../stores/meta'
 import { useSession } from '../stores/session'
@@ -53,7 +54,7 @@ function logout() {
 <template>
   <div class="shell">
     <nav class="side" aria-label="主导航">
-      <div class="brand"><span class="mark" aria-hidden="true"></span><span><b>收蛋</b><small>管理端</small></span></div>
+      <div class="brand"><img class="mark" :src="brandMark" alt="" /><span><b>收蛋</b><small>管理端</small></span></div>
       <div ref="navEl" class="nav fade-x">
         <template v-for="[k, t] in NAV" :key="k === '-' ? t : k">
           <div v-if="k === '-'" class="grp">{{ t }}</div>
@@ -80,7 +81,7 @@ function logout() {
 .shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh; background: var(--bg); }
 .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; padding: var(--sp-5) var(--sp-3) var(--sp-4); background: var(--surface); border-right: var(--hair); }
 .brand { display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-3) var(--sp-5); }
-.brand .mark { flex: none; width: 20px; height: 26px; border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%; background: var(--accent); }
+.brand .mark { flex: none; display: block; width: 32px; height: 32px; border-radius: var(--r-lg); }
 .brand b { display: block; font-size: var(--fs-md); line-height: var(--lh-md); }
 .brand small { display: block; color: var(--ink-2); }
 .nav { display: grid; gap: 2px; }
@@ -106,6 +107,7 @@ function logout() {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .side { position: static; height: auto; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) var(--sp-4) 0; border-right: 0; border-bottom: var(--hair); }
   .brand { padding: 0; }
+  .brand .mark { width: 28px; height: 28px; }
   /* 横向滚动；右缘渐隐提示还能往右滚（.fade-x，功能性遮罩，准则 V4） */
   .nav { grid-column: 1 / -1; display: flex; gap: var(--sp-1); margin: 0 calc(-1 * var(--sp-4)); padding: 0 var(--sp-4) var(--sp-2); overflow-x: auto; scrollbar-width: none; }
   .nav .grp { display: none; }

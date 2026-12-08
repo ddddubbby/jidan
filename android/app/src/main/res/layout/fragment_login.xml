@@ -22,7 +22,7 @@
             android:paddingTop="48dp"
             android:paddingBottom="48dp">
 
-            <!-- 品牌：蛋形 40×50 + “收蛋” 26 号加粗、字距 0.04em -->
+            <!-- 品牌：应用图标 40×40（圆角 8dp 已在图里）+ “收蛋” -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -32,9 +32,9 @@
 
                 <ImageView
                     android:layout_width="40dp"
-                    android:layout_height="50dp"
+                    android:layout_height="40dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_brand_egg" />
+                    android:src="@drawable/brand_mark" />
 
                 <TextView
                     style="@style/Text.Title"
