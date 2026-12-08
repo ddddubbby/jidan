@@ -536,7 +536,7 @@ class LiSiFullFlowTest {
         deps.scale.removeLoad()
         settle()
 
-        // 「称空箱」照旧可用（2.1 箱型不符那一问没回答，入口保持原样）。
+        // 「记为皮重」照旧可用（2.1 箱型不符那一问没回答，入口保持原样）。
         // 放一只 2.5斤 的空箱：按钮写的是台面真实读数，不是被旧皮重扣过的 0.5
         deps.scale.placeEmptyBox(250)
         settle()

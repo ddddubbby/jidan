@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 称重框已记录：炭黑底，框里的字由代码换成白色（v7 4.4-2 的“绿色”按 UI-3 改为炭黑） -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/ink" />
-    <corners android:radius="@dimen/radius_large" />
-</shape>

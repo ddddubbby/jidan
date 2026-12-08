@@ -88,10 +88,10 @@
     <style name="Text.Num.Title">
         <item name="android:textSize">@dimen/type_page_title</item>
     </style>
-    <!-- 称重读数 96，字距 -0.02em -->
+    <!-- 称重读数 56（分栏称重框左栏，放不下时由 FitText 往下缩），字距 -1.5/56 em -->
     <style name="Text.Num.Weight">
         <item name="android:textSize">@dimen/type_weight</item>
-        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:letterSpacing">-0.027</item>
         <item name="android:includeFontPadding">false</item>
     </style>
     <!-- 金额 64，字距 -0.02em；关键金额用勃艮第红（与 Web 详情页的大金额一致） -->

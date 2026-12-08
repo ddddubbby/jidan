@@ -29,8 +29,6 @@
     <color name="idle">@color/ink_2</color>
     <!-- 弹层把手、电量格的空格 -->
     <color name="grab">@color/line</color>
-    <!-- 称重框里的分隔线：炭黑 12%，白底上是一条细线，炭黑底（已记录）上隐去 -->
-    <color name="panel_line">#1f3b3c43</color>
     <!-- 按下叠加：炭黑 8% -->
     <color name="ripple">#143b3c43</color>
 </resources>

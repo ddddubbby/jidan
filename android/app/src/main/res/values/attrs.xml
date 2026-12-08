@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FitText：一行放不下时往下缩字号，最小 fitMinTextSize -->
+    <declare-styleable name="FitText">
+        <attr name="fitMinTextSize" format="dimension" />
+    </declare-styleable>
+</resources>
