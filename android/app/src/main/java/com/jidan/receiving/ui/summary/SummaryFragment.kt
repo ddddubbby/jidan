@@ -103,11 +103,11 @@ class SummaryFragment : Fragment() {
         b.factRuleValue.setTextColor(ContextCompat.getColor(requireContext(), if (unbound) R.color.warn_ink else R.color.ink))
     }
 
-    /** “10 箱 · 460.5 斤”：斤 缩小变灰，与均重、称重页同一套（NumText）。 */
+    /** “10 箱 · 460.5 斤”：箱、斤 都缩小变灰，与均重、称重页同一套（NumText）。 */
     private fun showLedger(b: FragmentSummaryBinding, boxCount: Int, totalJin: Double?) {
         val ctx = requireContext()
         b.factLedgerValue.setParts(
-            getString(R.string.summary_ledger_count, boxCount),
+            NumText.row(ctx, boxCount.toString(), "箱"),
             totalJin?.let { NumText.row(ctx, Jin.of(it).format(), "斤") } ?: NumText.dash(ctx),
         )
     }
