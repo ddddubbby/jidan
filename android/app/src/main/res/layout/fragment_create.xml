@@ -358,13 +358,13 @@
                             android:visibility="gone" />
                     </LinearLayout>
 
-                    <!-- 选好后：规则打包的内容 -->
-                    <LinearLayout
+                    <!-- 选好后：规则打包的内容，“粉蛋 360枚/箱 · 2号包装箱 4 斤 · 每箱损耗 −1 斤”；放不下时在“ · ”处换行、不画点 -->
+                    <com.jidan.receiving.ui.widgets.DotLine
                         android:id="@+id/ruleHints"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:orientation="vertical"
+                        android:textAppearance="@style/TextAppearance.Jidan.Hint"
                         android:visibility="gone" />
 
                     <!-- 选好后：今日基准价（FB-1）。点这一行改当日这个规格的基准价；没录时写“无基准价”，按钮是“录入” -->

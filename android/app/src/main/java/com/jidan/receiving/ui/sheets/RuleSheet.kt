@@ -360,7 +360,7 @@ class RuleSheet : JidanSheet() {
 
     /**
      * 候选都是同商品规格的，副文字只写会不同的：“2号包装箱 4 斤 · 每斤尾差 0.4 元 · 每箱损耗 −1 斤”，损耗为 0 不写。
-     * 建单页的规则行还用 [com.jidan.receiving.ui.create.packText]，这里单独拼。
+     * 建单页的规则行用 [com.jidan.receiving.ui.create.packParts]，这里单独拼。
      * 每一项整体不断开，放不下时在“ · ”处换行（[com.jidan.receiving.ui.widgets.DotLine]），不会把“每箱损耗”拆到两行。
      */
     private fun candidateDiff(r: RuleViewDto): List<String> = listOfNotNull(
