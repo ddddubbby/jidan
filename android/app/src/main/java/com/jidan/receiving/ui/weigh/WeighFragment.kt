@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -574,10 +575,11 @@ class WeighFragment : Fragment() {
         if (card) b.askRow.isVisible = false
         if (!card) return
         b.scaleCard.setBackgroundResource(if (state.scaleLost) R.drawable.bg_card_lost else R.drawable.bg_step_active)
-        b.scaleCardTitle.setTextColor(
-            ContextCompat.getColor(requireContext(), if (state.scaleLost) R.color.err_ink else R.color.ink),
-        )
-        b.scaleCardTitle.text = getString(if (state.scaleLost) R.string.weigh_scale_lost else R.string.weigh_scale_off)
+        // 断开时顶栏的胶囊已是红色“秤断开了”，卡里不再写一遍：红卡里只留连接操作和“手工加一箱”
+        b.scaleCardTitle.isVisible = !state.scaleLost
+        b.scaleCardAction.updateLayoutParams<LinearLayout.LayoutParams> {
+            topMargin = if (state.scaleLost) 0 else dp(12)
+        }
         val link = c.linkKeeper.scaleLink
         val action = linkAction(c.bluetoothGate, c.scale.linkStatus.value, c.scale.pairedId.value, stalled = link.stalled.value)
         b.scaleCardAction.isVisible = action != LinkActionKind.NONE

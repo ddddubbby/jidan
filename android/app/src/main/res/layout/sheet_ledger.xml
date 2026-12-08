@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对照 lab/app-sim.html sheetLog：收购流水 · N 箱 / 相同重量归类 / 皮重 / 手工加一箱 / 表（箱序号、净重、标签）。
+<!-- 对照 lab/app-sim.html sheetLog：收购流水 · N 箱 / 相同重量归类的标签（不另写小标题）/ 皮重 / 手工加一箱 / 表（箱序号、净重、标签）。
      上百箱时整块在弹层里滚动，不撑破（v7 4.4-6） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -22,13 +22,6 @@
             android:paddingStart="@dimen/page_padding"
             android:paddingEnd="@dimen/page_padding"
             android:paddingBottom="24dp">
-
-            <TextView
-                android:id="@+id/groupsLabel"
-                style="@style/Text.Section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/ledger_groups_label" />
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/groups"
