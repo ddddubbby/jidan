@@ -106,37 +106,25 @@
                 android:textColor="@color/warn_ink"
                 android:visibility="gone" />
 
-            <!-- “商品 规格 · N 箱共 M 斤 ›”：点开流水（原型 .done-line）。放不下时在点处换成两行、不画点，箭头与整块竖直居中 -->
-            <LinearLayout
+            <!-- “商品 规格 · N 箱共 M 斤 ›”：点开流水（原型 .done-line）。放不下时在点处换成两行、不画点，箭头与整块竖直居中。
+                 箭头是这行字自己的 drawableEnd：分行时按扣掉箭头后的宽来量，不会把箭头挤出去 -->
+            <com.jidan.receiving.ui.widgets.DotLine
                 android:id="@+id/ledgerLine"
+                style="@style/Text.Num"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_text_tap"
                 android:clickable="true"
+                android:drawableEnd="@drawable/ic_chevron_right_20"
+                android:drawablePadding="4dp"
                 android:focusable="true"
-                android:gravity="center_vertical"
+                android:gravity="center"
                 android:minHeight="@dimen/button_small_height"
-                android:orientation="horizontal"
                 android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp">
-
-                <com.jidan.receiving.ui.widgets.DotLine
-                    android:id="@+id/ledgerText"
-                    style="@style/Text.Num"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textColor="@color/ink"
-                    android:textSize="@dimen/text_16" />
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="4dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_chevron_right" />
-            </LinearLayout>
+                android:paddingVertical="4dp"
+                android:textColor="@color/ink"
+                android:textSize="@dimen/text_16" />
 
             <com.jidan.receiving.ui.widgets.DotLine
                 android:id="@+id/sub"

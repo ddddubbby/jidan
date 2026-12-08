@@ -91,7 +91,7 @@ class DoneFragment : Fragment() {
         }
         val ctx = requireContext()
         val total = state.totalNetJin?.let { Jin.of(it).format() } ?: "—"
-        b.ledgerText.setParts(
+        b.ledgerLine.setParts(
             "${state.productName} ${state.specName}".trim(),
             NumText.dashes(ctx, getString(R.string.done_ledger_count, state.boxCount, total)),
         )
