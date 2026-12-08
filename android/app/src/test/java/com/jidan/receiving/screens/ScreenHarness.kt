@@ -231,7 +231,7 @@ class ScreenHarness(
                 if (lines < 2) continue
                 val text = layout.text
                 val all = (0 until lines).map { text.subSequence(layout.getLineStart(it), layout.getLineEnd(it)).toString() }
-                val bad = all.filter(OrphanLine::isBadBreak) + listOfNotNull(all.last().takeIf(OrphanLine::isOrphan))
+                val bad = all.filter { OrphanLine.isBadBreak(it, text) } + listOfNotNull(all.last().takeIf(OrphanLine::isOrphan))
                 if (bad.isEmpty()) continue
                 val id = tv.id
                 val viewName = if (id == View.NO_ID) tv.javaClass.simpleName else

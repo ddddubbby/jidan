@@ -30,11 +30,13 @@ object OrphanLine {
     /**
      * 折坏了的一行（第 4 轮）：“ · ”连起来的行把点留在行尾或带到行首；算式把“+ − ×”甩到行首、把运算符留在行尾，
      * 或一行只剩一个运算符、只剩一个数。“= 181 元/箱”整体到下一行是允许的。
+     * “只剩一个数”只查算式（[text] 里有“=”）：本单收购价“180.55 → 保存后重算”放不下时，划掉的旧价独占一行是正常的。
      */
-    fun isBadBreak(line: String): Boolean {
+    fun isBadBreak(line: String, text: CharSequence = line): Boolean {
         val t = trimmed(line)
         if (t.isEmpty()) return false
-        return t.first() == '·' || t.last() == '·' || t.first() in "+−×" || t.last() in "+−×=" || ONLY_NUMBER.matches(t)
+        if (t.first() == '·' || t.last() == '·' || t.first() in "+−×" || t.last() in "+−×=") return true
+        return '=' in text && ONLY_NUMBER.matches(t)
     }
 
     private val ONLY_NUMBER = Regex("[=+−×]?[\\s\u00A0]*[0-9][0-9.,]*")

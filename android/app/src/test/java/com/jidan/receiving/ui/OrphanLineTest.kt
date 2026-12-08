@@ -59,7 +59,13 @@ class OrphanLineTest {
         assertTrue(OrphanLine.isBadBreak("基准 180 +"))
         assertTrue(OrphanLine.isBadBreak("="))
         assertTrue(OrphanLine.isBadBreak("= 181"))
-        assertTrue(OrphanLine.isBadBreak("92.12 "))
+        assertTrue(OrphanLine.isBadBreak("92.12 ", "均重 92.12 \n四舍五入为 92 斤 · 基准 180 + 多 2 斤 × 0.5 元 = 181 元/箱"))
+    }
+
+    @Test
+    fun bareNumberOutsideFormulaIsFine() {
+        // 本单收购价放不下时：划掉的旧价一行，“→ 保存后重算”一行
+        assertFalse(OrphanLine.isBadBreak("180.55 ", "180.55 \n→ 保存后重算"))
     }
 
     @Test
