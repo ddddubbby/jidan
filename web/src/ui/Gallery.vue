@@ -62,9 +62,8 @@ function saveW0(close: () => void) {
     <template #foot><button class="btn" @click="drawer = false">取消</button><button class="btn primary" @click="drawer = false; toast('已保存')">保存</button></template>
   </Drawer>
 
-  <ConfirmDialog v-model:open="approve" title="审核并回传好生意？" confirm-text="审核并回传" @confirm="toast('已确认')">
+  <ConfirmDialog v-model:open="approve" title="审核并回传到「示例账套」？" confirm-text="审核并回传" @confirm="toast('已确认')">
     <div class="amt">1,840.00<span class="nu">元</span></div>
-    <p class="note">回传到「示例账套」，之后单据锁定</p>
   </ConfirmDialog>
 
   <ConfirmDialog v-model:open="pw" title="已新增张师傅" confirm-text="完成" hide-cancel>

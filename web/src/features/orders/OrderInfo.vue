@@ -119,9 +119,11 @@ async function commitDate(iso: string, close: () => void) {
       </span>
     </div>
     <div class="cell"><span class="k">好生意供应商编码</span><span class="v num">{{ d.vendor?.hsCode || '—' }}</span></div>
+    <div class="cell wide"><span class="k">定价规则</span><span class="v">{{ d.pricing?.ruleName ?? '—' }}</span></div>
     <div class="cell"><span class="k">均重取整</span><span class="v">{{ ({ HALF: '四舍五入', FLOOR: '抹零', CEIL: '进位' } as Record<string, string>)[d.pricing?.roundMode ?? ''] ?? '—' }}</span></div>
     <div class="cell"><span class="k">磅秤员</span><span class="v">{{ d.operator?.name }}</span></div>
-    <div class="cell"><span class="k">好生意单据</span><span class="v num">{{ d.hsId || '—' }}</span></div>
+    <div class="cell"><span class="k">审核人</span><span class="v">{{ d.approver?.name || '—' }}</span></div>
+    <div class="cell wide"><span class="k">好生意单据</span><span class="v num">{{ d.hsId || '—' }}</span></div>
   </div>
 
   <h2 class="sec-title">商品行</h2>
@@ -138,7 +140,10 @@ async function commitDate(iso: string, close: () => void) {
           <td data-k="单位">箱</td>
           <td class="r" data-k="数量">{{ d.pricing?.boxCount }}</td>
           <td data-k="均重单位">斤</td>
-          <td class="r" data-k="均重">{{ d.pricing?.avgJin }}</td>
+          <td class="r" data-k="均重">
+            {{ d.pricing?.avgJin }}
+            <span v-if="d.pricing?.rawAvgJin != null" class="sub num">原始 {{ d.pricing.rawAvgJin.toFixed(2) }} · 共 {{ d.pricing.totalJin }} 斤</span>
+          </td>
           <td class="r" data-k="收购价格">
             <template v-if="d.pricing?.unitPrice != null">{{ d.pricing.unitPrice }}</template>
             <!-- 缺项：直接给能补上的那个按钮，不写“请先…” -->
@@ -157,6 +162,8 @@ async function commitDate(iso: string, close: () => void) {
 /* 单据表头：四列“标签在上、值在下”，不画格子线；下面一条细线接商品行 */
 .info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1) 0; padding: var(--sp-4) var(--sp-3); }
 .info > .cell { min-width: 0; padding: var(--sp-2) var(--sp-3); text-align: left; }
+/* 定价规则名称、好生意单据号长，各占两格，不在中间折行；四列时三排正好排满 */
+.info > .cell.wide { grid-column: span 2; }
 .cell .k { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
 /* 值一律中号；好生意单据号这类长编号整段显示，放不下就在格子里折行，不截断 */
 .cell .v { display: block; margin-top: 2px; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-label); overflow-wrap: anywhere; }
@@ -170,7 +177,8 @@ async function commitDate(iso: string, close: () => void) {
 .sheet .t th:last-child, .sheet .t td:last-child { padding-right: var(--sp-5); }
 .sheet table.t tbody tr:last-child td { border-radius: 0; }
 @media (max-width: 639px) {
-  .info { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 两列时这两格各占一行，前面空出来的格子由后面的字段补上 */
+  .info { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; }
 }
 @media (max-width: 1099px) {
   /* 字段区、“商品行”标题、表格首列同一条左缘（16） */
