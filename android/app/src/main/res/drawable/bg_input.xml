@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   输入框：白底、1dp 控件描边、4 圆角。
-  焦点：2dp 勃艮第红描边（UI 重构规范 3.4 焦点环）；activated 表示出错：1dp 报错描边，旁边另有报错文字。
+  焦点：2dp 勃艮第红描边（UI 重构规范 3.4 焦点环）；activated 表示出错：2dp 报错描边（同 Web .bad 的 1px 边 + 1px 内描边），旁边另有报错文字或按钮写明原因。
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_activated="true">
         <shape android:shape="rectangle">
             <solid android:color="@color/surface" />
-            <stroke android:width="@dimen/stroke_control" android:color="@color/err_ink" />
+            <stroke android:width="@dimen/stroke_focus" android:color="@color/err_ink" />
             <corners android:radius="@dimen/radius_small" />
         </shape>
     </item>

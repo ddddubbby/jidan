@@ -52,6 +52,7 @@ import com.jidan.receiving.ui.update.bindUpdateEntry
 import com.jidan.receiving.ui.widgets.DeviceCardBinder
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.TextGlue
+import com.jidan.receiving.ui.widgets.WarnMark
 import com.jidan.receiving.ui.widgets.dp
 import com.jidan.receiving.ui.widgets.showTodo
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -432,7 +433,7 @@ class CreateFragment : Fragment() {
                 start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }
-        b.marketPrice.text = text
+        b.marketPrice.text = if (m.basePrice == null) WarnMark.of(requireContext(), text) else text
         b.marketPrice.setTextColor(
             ContextCompat.getColor(requireContext(), if (m.basePrice == null) R.color.warn_ink else R.color.ink),
         )
@@ -693,7 +694,7 @@ class CreateFragment : Fragment() {
     /**
      * 步骤卡里的一行：文字与步骤标题同一左缘；选中、按下的底色左右各伸出 12，伸进卡片的内边距里，
      * 字不贴着底色的边，底色的左右边与 [divider] 对齐（卡片既不裁子视图，也不裁到内边距，见 fragment_create）。
-     * [sideWarn]：行尾小字是“需要处理但不阻断”的提醒（无基准价），12 号琥珀。
+     * [sideWarn]：行尾小字是“需要处理但不阻断”的提醒（无基准价），12 号琥珀字，前面一个琥珀点（[WarnMark]）。
      */
     private fun listRow(
         parent: LinearLayout,
@@ -711,7 +712,7 @@ class CreateFragment : Fragment() {
         }
         row.rowMain.text = main
         row.rowSide.isVisible = side != null
-        row.rowSide.text = side
+        row.rowSide.text = if (sideWarn && side != null) WarnMark.of(requireContext(), side) else side
         if (sideWarn) {
             row.rowSide.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_12))
             row.rowSide.setTextColor(ContextCompat.getColor(requireContext(), R.color.warn_ink))

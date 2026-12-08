@@ -42,6 +42,7 @@ import com.jidan.receiving.ui.weigh.RuleCandidate
 import com.jidan.receiving.ui.weigh.RuleSheetState
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.TextGlue
+import com.jidan.receiving.ui.widgets.WarnMark
 import com.jidan.receiving.ui.widgets.dp
 import com.jidan.receiving.ui.widgets.showTodo
 import kotlinx.coroutines.launch
@@ -148,6 +149,8 @@ class RuleSheet : JidanSheet() {
             b.boundActions.isVisible = !state.dirty && !state.ruleGone
             b.revert.isEnabled = !state.busy
             val blocked = state.blocked
+            // 今日行情格式不对（空着是跟随基准价，不算）：输入框描边换报错红，与 Web 的 .bad 一致
+            b.priceInput.isActivated = blocked != null
             // 还缺什么：弱化样式写明，点了回到输入框；能存：炭黑底“保存到规则”
             b.save.showTodo(blocked != null)
             b.save.isEnabled = !state.busy
@@ -240,7 +243,7 @@ class RuleSheet : JidanSheet() {
         b.priceInput.isEnabled = idle
         b.priceInput.hint = if (base == null) getString(R.string.rule_sheet_price_hint) else followHint(formatNum(base))
         b.priceNote.text = if (base == null) {
-            getString(R.string.rule_sheet_price_no_base)
+            WarnMark.of(requireContext(), getString(R.string.rule_sheet_price_no_base))
         } else {
             getString(R.string.rule_sheet_price_own, formatNum(base))
         }

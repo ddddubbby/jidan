@@ -465,11 +465,12 @@
                         app:iconTint="@null" />
                 </LinearLayout>
 
+                <!-- 上边距 10：加上“均重”一行字下的留白，看得见的空隙约 16，与上面读数卡到“已称”的节奏协调 -->
                 <LinearLayout
                     android:id="@+id/recentList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_card"
                     android:clipToOutline="true"
                     android:divider="@drawable/bg_hairline"

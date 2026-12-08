@@ -16,6 +16,8 @@
     <color name="err_bg">#fdecea</color>
     <color name="warn_ink">#6b4e16</color>
     <color name="warn_bg">#f1e9da</color>
+    <!-- 琥珀点（“无基准价”前的 6dp 圆点，Web 的 amber 令牌）：只作圆点，不作文字色 -->
+    <color name="amber">#b27a1f</color>
     <color name="disabled_bg">#e7e5e1</color>
     <color name="disabled_ink">#9a9a9e</color>
     <color name="on_accent">#ffffff</color>
