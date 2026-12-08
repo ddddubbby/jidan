@@ -8,7 +8,7 @@ import {
   getBatch, listWarehouses, quote, searchVendors, submitOrder,
   type NamedRow, type QuoteResult, type VendorRow,
 } from '../../api/orderCreate'
-import { listRules, m0Text, packText, type RuleView } from '../../api/rules'
+import { listRules, packText, type RuleView } from '../../api/rules'
 import { useMeta } from '../../stores/meta'
 import DateField from '../../ui/DateField.vue'
 import { dot, today } from '../../ui/date'
@@ -65,7 +65,6 @@ const shownRules = computed(() => {
   const words = ruleQ.value.trim().split(/\s+/).filter(Boolean)
   return rules.value.filter((r) => words.every((w) => `${r.name} ${r.productName} ${r.specName} ${r.tareName ?? ''}`.includes(w)))
 })
-const warehouseName = computed(() => warehouses.value.find((w) => w.id === warehouseId.value)?.name ?? '')
 
 const done = computed<Record<StepKey, boolean>>(() => ({
   farmer: !!vendor.value,
@@ -87,24 +86,8 @@ const num = (n: number) => String(Math.round(n * 100) / 100)
 
 const issues = computed(() => result.value?.issues ?? [])
 const noBase = computed(() => issues.value.includes('NO_BASE_PRICE'))
-const ROUND_NAME: Record<string, string> = { HALF: '四舍五入', FLOOR: '抹零', CEIL: '进位' }
-// 算式只用于显示（金额卡里的一行字，不进保存的请求）。NB 是不断行空格：数字与单位、运算符与它后面那一项粘成一段，
-// 折行只在“+ − × =”前面，行尾不会孤零零留一个运算符；“元/箱”中间放零宽连接符，不在斜杠后断开
-const NB = '\u00a0'
+// “元/箱”中间放零宽连接符，不在斜杠后断开（只用于显示）
 const PER_BOX = `元/\u2060箱`
-const formula = computed(() => {
-  const r = result.value
-  if (!r || r.unitPrice == null) return ''
-  const raw = r.rawAvgJin ?? 0
-  const loss = r.lossJin ?? 0
-  // 每箱损耗调整加在均重上再取整（附录 E R-1 行）
-  const adj = loss ? ` ${loss > 0 ? '+' : '−'}${NB}每箱损耗${NB}${num(Math.abs(loss))} =${NB}${(raw + loss).toFixed(2)}` : ''
-  const head = `均重${NB}${raw.toFixed(2)}${adj} ${ROUND_NAME[r.roundMode ?? 'HALF']}为${NB}${num(r.avgJin ?? 0)}${NB}斤`
-  const x = r.tailJin ?? 0
-  const m0 = m0Text(num(r.basePrice ?? 0), r.basePriceSource).replaceAll(' ', NB)
-  if (x === 0) return `${head}，正好标准，按${m0}${NB}${PER_BOX}`
-  return `${head}，${m0} ${x > 0 ? '+' : '−'}${NB}${x > 0 ? '多' : '少'}${NB}${num(Math.abs(x))}${NB}斤 ×${NB}${num(r.coefficient ?? 0)}${NB}元 =${NB}${num(r.unitPrice)}${NB}${PER_BOX}`
-})
 
 // ---- 主按钮：还缺哪一步 / 缺什么就写什么，点了直达 ----
 interface Primary { text: string; kind: 'todo' | 'fix' | 'primary'; disabled?: boolean; go: () => void }
@@ -382,7 +365,6 @@ onBeforeUnmount(() => {
       <template v-if="result && result.unitPrice != null && boxes.length">
         <div class="nw-amt"><Num :value="money(result.amount ?? 0)" unit="元" /></div>
         <span class="nw-calc">{{ num(result.unitPrice) }}&nbsp;{{ PER_BOX }} ×&nbsp;{{ result.boxCount }}&nbsp;箱</span>
-        <p class="nw-formula">{{ formula }}</p>
       </template>
       <template v-else-if="result && noBase">
         <div class="nw-amt none">—</div>
@@ -397,9 +379,6 @@ onBeforeUnmount(() => {
       <div class="act">
         <button class="btn lg" :class="primary.kind" :disabled="primary.disabled" @click="primary.go">{{ primary.text }}</button>
         <p v-if="saveErr" class="inline-err" role="alert" tabindex="0">{{ saveErr }}</p>
-        <p v-if="boxes.length && warehouseId != null && !active" class="note">
-          {{ warehouseName }} · {{ dot(date) }} 收购
-        </p>
       </div>
     </aside>
   </div>
@@ -444,12 +423,10 @@ onBeforeUnmount(() => {
 .nw-amt { margin: var(--sp-1) 0; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-title); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .nw-amt.none { color: var(--disabled-ink); }
 .nw-calc { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.nw-formula { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .nw-fixline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
 .nw-side > .inline-err { margin-top: var(--sp-2); }
 .nw-side .act { display: grid; gap: var(--sp-2); margin-top: var(--sp-5); }
 .nw-side .act .btn { width: 100%; white-space: normal; text-align: center; }
-.nw-side .act .note { margin: 0; text-align: center; }
 /* 提交失败的原因可能很长：框内滚动，不把按钮顶出窗口 */
 .nw-side .act .inline-err { max-height: 9em; overflow-y: auto; }
 @media (max-width: 1099px) {
@@ -466,8 +443,8 @@ onBeforeUnmount(() => {
   .nw-side .act p { max-width: 100%; text-align: right; }
   .nw-side .act .inline-err { max-height: 4.6em; }
   .nw-steps { margin-bottom: calc(2 * var(--sp-7)); }
-  /* 底边固定的保存条约 70–100 高：键盘、聚焦把输入框滚进视野时，停在条的上面（条高加 16） */
-  html:has(.nw-side .act) { scroll-padding-bottom: calc(var(--h-btn-lg) + 2 * var(--sp-3) + var(--sp-2) + var(--lh-xs) + var(--sp-4)); }
+  /* 底边固定的保存条高 = 大按钮加上下留白：键盘、聚焦把输入框滚进视野时，停在条的上面（条高加 16） */
+  html:has(.nw-side .act) { scroll-padding-bottom: calc(var(--h-btn-lg) + 2 * var(--sp-3) + var(--sp-4)); }
 }
 @media (max-width: 720px) {
   .nw-step { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-4); }

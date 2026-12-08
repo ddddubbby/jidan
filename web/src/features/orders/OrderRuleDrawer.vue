@@ -2,16 +2,18 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { errorText } from '../../api/http'
-import { quote } from '../../api/orderCreate'
+import { quote, type QuoteResult } from '../../api/orderCreate'
 import { getRecords, saveHead, type OrderDetail } from '../../api/orders'
-import { listRules, lossText, m0Name, m0Text, packText, updateRule, type RuleView } from '../../api/rules'
+import { listRules, lossNum, lossText, m0Name, packText, updateRule, type RuleView } from '../../api/rules'
 import Drawer from '../../ui/Drawer.vue'
+import Num from '../../ui/Num.vue'
 import { dot } from '../../ui/date'
 import { toast } from '../../ui/toast'
 
 // 单据里的定价规则抽屉（原型 drawerOrderRule，WEB-07）：调阅这张单用的规则、换成别的规则、改每斤尾差与每箱损耗。
 // 规则不绑农户，换规则就是改这张单的表头（整单覆盖，商品、规格随规则换，附录 E R-1 行）。
-// 本单收购价都是后端算的试算结果（POST /orders/quote 的 trialCoef、trialLossJin），这里不自己算价（2.3）。
+// 收购价明细的每个数都取自后端：没改动时是单据的 pricing，改了系数或损耗时是试算结果（POST /orders/quote 的
+// trialCoef、trialLossJin），这里不自己算价（2.3）。
 const props = defineProps<{ order: OrderDetail }>()
 const emit = defineEmits<{ changed: [] }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -24,7 +26,7 @@ const busy = ref(false)
 const q = ref('')
 const coef = ref<string | null>(null) // 正在改的系数，null 表示没动
 const loss = ref<string | null>(null) // 正在改的每箱损耗，null 表示没动
-const trial = ref<number | null | undefined>(undefined) // 按改动试算的本单收购价，undefined 表示还在算
+const trial = ref<QuoteResult | null | undefined>(undefined) // 按改动试算的本单计价，undefined 表示还在算、null 表示没算出来
 let trialSeq = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -44,7 +46,16 @@ const dirty = computed(
     && ((newCoef.value != null && newCoef.value !== current.value.coef) || (newLoss.value != null && newLoss.value !== current.value.lossJin)),
 )
 const num = (n?: number | null) => (n == null ? '—' : String(Math.round(n * 10000) / 10000))
-const sub = computed(() => `${props.order.vendor?.name ?? ''} · ${props.order.product?.name ?? ''} ${props.order.spec?.name ?? ''}`)
+
+// 收购价明细（只用于显示）：改了系数或损耗、试算回来以后按试算结果写，否则按单据的 pricing
+const ROUND: Record<string, string> = { HALF: '四舍五入', FLOOR: '抹零', CEIL: '进位' }
+const x = computed(() => (dirty.value && trial.value ? trial.value : p.value))
+const avgNote = computed(() => {
+  const v = x.value
+  if (v?.rawAvgJin == null) return []
+  return [`原始 ${v.rawAvgJin.toFixed(2)}`, ...(v.lossJin ? [`每箱损耗 ${lossText(v.lossJin)}`] : []), ROUND[v.roundMode ?? ''] ?? '']
+})
+const signed = (n: number) => `${n > 0 ? '+' : '−'}${num(Math.abs(n))}`
 
 const req = (ruleId: number) => ({ ruleId, date: props.order.bizDate!, boxNetJin: boxJin.value })
 
@@ -88,7 +99,7 @@ watch([coef, loss], () => {
   timer = setTimeout(async () => {
     try {
       const r = await quote(body)
-      if (seq === trialSeq) trial.value = r.unitPrice ?? null
+      if (seq === trialSeq) trial.value = r
     } catch {
       if (seq === trialSeq) trial.value = null
     }
@@ -128,28 +139,22 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
   <Drawer
     v-model:open="open"
     :title="editable ? (p?.ruleName ?? '选择收购规则') : '定价规则'"
-    :sub="editable ? sub : '已审核，按审核时锁定'"
+    :sub="editable ? undefined : '已审核，按审核时锁定'"
   >
-    <!-- 已审核、已回传、已作废：只读 -->
-    <template v-if="!editable">
-      <div class="rl-grid">
-        <div class="preview"><span class="muted">定价规则</span><b>{{ p?.ruleName ?? '—' }}</b></div>
-        <div class="rl-rows">
-          <div><span class="muted">每斤尾差</span><span>{{ num(p?.coefficient) }} 元</span></div>
-          <div><span class="muted">每箱损耗</span><span>{{ lossText(p?.lossJin) }}</span></div>
-          <div><span class="muted">标准净含量</span><span>{{ num(p?.standardNetJin) }} 斤/箱</span></div>
-          <div><span class="muted">{{ dot(order.bizDate ?? '') }} {{ m0Name(p?.basePriceSource) }}价</span><span>{{ num(p?.basePrice) }} 元/箱</span></div>
-          <div><span class="muted">均重</span><span>{{ num(p?.avgJin) }} 斤</span></div>
-          <div><span class="muted">收购价格</span><span>{{ num(p?.unitPrice) }} 元/箱</span></div>
-        </div>
-      </div>
-    </template>
-
-    <p v-else-if="loadErr" class="inline-err" role="alert">加载失败：{{ loadErr }} <button class="btn sm" @click="load">重试</button></p>
+    <p v-if="editable && loadErr" class="inline-err" role="alert">加载失败：{{ loadErr }} <button class="btn sm" @click="load">重试</button></p>
 
     <div v-else class="rl-grid">
-      <template v-if="current">
-        <p class="muted rl-note0">{{ packText(current) }}<span v-if="!current.enabled" class="tag">已停用</span></p>
+      <!-- 已审核、已回传、已作废：只读，审核时锁定的规则与两项参数 -->
+      <dl v-if="!editable" class="pd">
+        <div><dt>定价规则</dt><dd class="pd-v">{{ p?.ruleName ?? '—' }}</dd></div>
+        <div><dt>每斤尾差</dt><dd class="pd-v"><Num :value="num(p?.coefficient)" unit="元" /></dd></div>
+        <div><dt>每箱损耗</dt><dd class="pd-v"><Num :value="lossNum(p?.lossJin)" unit="斤" /></dd></div>
+      </dl>
+
+      <template v-else-if="current">
+        <p v-if="current.tareName || !current.enabled" class="muted rl-note0">
+          <template v-if="current.tareName">{{ current.tareName }} {{ current.tareJin }} 斤</template><span v-if="!current.enabled" class="tag">已停用</span>
+        </p>
         <div class="rl-two">
           <div class="field">
             <span>每斤尾差（元）</span>
@@ -184,20 +189,44 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
             </div>
           </div>
         </div>
-        <div class="preview">
-          <span class="muted">本单收购价</span>
-          <span v-if="dirty">
-            <template v-if="trial === undefined">…</template>
-            <template v-else-if="trial == null">—</template>
-            <template v-else><template v-if="trial !== p?.unitPrice"><s>{{ num(p?.unitPrice) }}</s> → </template><b>{{ num(trial) }}</b> 元/箱</template>
-          </span>
-          <span v-else-if="p?.unitPrice != null"><b>{{ num(p.unitPrice) }}</b> 元/箱</span>
-          <span v-else class="muted">无基准价</span>
-        </div>
-        <p class="muted rl-note">标准 {{ num(p?.standardNetJin) }} 斤/箱 · {{ dot(order.bizDate ?? '') }} {{ p?.basePrice != null ? m0Text(num(p.basePrice), p.basePriceSource, ' 元/箱') : '基准价未录' }}</p>
       </template>
 
-      <div>
+      <!-- 收购价明细：从标准净含量一行行推到收购价；改了系数或损耗时末行写“旧值 → 新值” -->
+      <dl v-if="!editable || current" class="pd" aria-label="收购价明细">
+        <div><dt>标准净含量</dt><dd class="pd-v"><Num :value="num(x?.standardNetJin)" unit="斤" /></dd></div>
+        <div>
+          <dt>均重</dt>
+          <dd class="pd-n"><template v-for="(t, i) in avgNote" :key="i"><template v-if="i"> · </template><span class="nb">{{ t }}</span></template></dd>
+          <dd class="pd-v"><Num :value="x?.avgJin" unit="斤" /></dd>
+        </div>
+        <div>
+          <dt>尾差</dt>
+          <template v-if="x?.tailJin">
+            <dd class="pd-n"><span class="nb">{{ x.tailJin > 0 ? '多' : '少' }} {{ num(Math.abs(x.tailJin)) }} 斤</span> <span class="nb">× {{ num(x.coefficient) }} 元</span></dd>
+            <dd class="pd-v"><Num :value="x.priceDiff != null ? signed(x.priceDiff) : null" unit="元/箱" /></dd>
+          </template>
+          <dd v-else class="pd-v">{{ x?.tailJin === 0 ? '正好标准' : '—' }}</dd>
+        </div>
+        <div>
+          <!-- 当日没录基准价时缺的就是基准价，名称照此写 -->
+          <dt>{{ x?.basePrice == null ? '基准' : m0Name(x?.basePriceSource) }}价</dt>
+          <dd class="pd-n">{{ dot(order.bizDate ?? '') }}</dd>
+          <dd class="pd-v"><Num v-if="x?.basePrice != null" :value="num(x.basePrice)" unit="元/箱" /><span v-else class="muted">未录</span></dd>
+        </div>
+        <div class="pd-total">
+          <dt>收购价</dt>
+          <dd class="pd-v">
+            <template v-if="dirty && trial === undefined">…</template>
+            <template v-else-if="dirty && trial === null">—</template>
+            <template v-else>
+              <template v-if="dirty && p?.unitPrice != null && x?.unitPrice != null && x.unitPrice !== p.unitPrice"><s>{{ num(p.unitPrice) }}</s> → </template>
+              <Num :value="x?.unitPrice != null ? num(x.unitPrice) : null" unit="元/箱" />
+            </template>
+          </dd>
+        </div>
+      </dl>
+
+      <div v-if="editable">
         <span class="lbl2">{{ current ? '换成别的规则' : '选择收购规则' }}</span>
         <input v-if="rules.length > 6" v-model="q" class="in" placeholder="规则、商品、规格或包装箱" autocomplete="off" aria-label="筛选规则" />
         <div v-if="others.length" class="rl-pick">
@@ -223,12 +252,20 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 <style>
 .rl-grid { display: grid; gap: var(--sp-5); }
 .rl-grid > div > .in { margin-top: var(--sp-2); }
-.rl-note { margin: calc(-1 * var(--sp-3)) 0 0; font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .rl-note0 { margin: 0; }
 .rl-note0 .tag { margin-left: var(--sp-2); }
 .rl-two { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-5); }
-.rl-rows { display: grid; }
-.rl-rows > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: var(--hair); font-variant-numeric: tabular-nums; }
+/* 名称—值的一列：不装卡片，无底无边，行与行之间一条细线；名称靠左，数值等宽数字靠右，小字说明贴在数值左边 */
+.pd { margin: 0; }
+.pd > div { display: flex; align-items: baseline; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: var(--hair); }
+.pd > div:first-child { border-top: 0; padding-top: 0; }
+.pd dt { flex: none; color: var(--ink-2); }
+.pd dd { margin: 0; }
+.pd .pd-n { flex: 1; min-width: 0; text-align: right; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.pd .pd-v { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pd .pd-n + .pd-v { margin-left: 0; }
+.pd .pd-v s { color: var(--ink-2); font-weight: var(--fw-body); }
+.pd-total dt, .pd-total .pd-v { color: var(--ink); font-weight: var(--fw-title); }
 .rl-sub { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .rl-pick { margin-top: var(--sp-2); border: var(--hair); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
 .rl-pick button { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); width: 100%; min-height: 56px; padding: var(--sp-2) var(--sp-3); border: 0; border-bottom: var(--hair); background: var(--surface); text-align: left; transition: background-color var(--t-hover) var(--ease-out); }
@@ -237,9 +274,6 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 .rl-pick b { font-weight: var(--fw-label); }
 .rl-empty { margin: var(--sp-2) 0 0; }
 .rl-go { margin-top: var(--sp-3); }
-.preview { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: var(--hair); border-radius: var(--r-lg); background: var(--sunken); font-variant-numeric: tabular-nums; }
-.preview b { font-size: var(--fs-lg); line-height: var(--lh-lg); }
-.preview s { color: var(--ink-2); }
 .lbl2 { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
 @media (prefers-reduced-motion: reduce) { .rl-pick button { transition: none !important; } }
 </style>
