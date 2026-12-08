@@ -191,7 +191,8 @@ async function addBoxes() {
               <button v-else-if="editable" class="netbtn" :disabled="busy" :aria-label="`改第 ${b.seq} 箱净重`" @click="startEdit(b)"><Num :value="jin(b.netJin)" unit="斤" /></button>
               <b v-else class="num"><Num :value="jin(b.netJin)" unit="斤" /></b>
               <span v-if="b.manual" class="tag">手录</span>
-              <span v-if="b.manual && b.rawJin != null && editing !== b.seq" class="orig">秤读数 {{ jin(b.rawJin) }}斤</span>
+              <span v-if="b.manual && b.rawJin != null" class="orig">秤读数 {{ jin(b.rawJin) }}斤</span>
+              <span v-if="editing === b.seq" class="netbtn edsz" aria-hidden="true"><Num :value="jin(b.netJin)" unit="斤" /></span>
             </td>
             <!-- 没用包装箱（Web 录的净重、APP 没设皮重）两格都是 — -->
             <td class="nb">{{ b.tareName || '—' }}</td>
