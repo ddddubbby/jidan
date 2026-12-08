@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
             />
             <div v-if="hits.length" class="pick">
               <button v-for="h in hits" :key="h.id" @click="pickVendor(h)">
-                <span>{{ h.name }}</span><span class="muted num">{{ h.phones.map(fmtPhone).join('　') }}</span>
+                <span>{{ h.name }}</span><DotJoin end class="muted num nw-phones" :items="h.phones.map(fmtPhone)" />
               </button>
             </div>
             <div v-else-if="q.trim() && hitsFor === q.trim()" class="pick"><button disabled>没有匹配的农户</button></div>
@@ -409,6 +409,9 @@ onBeforeUnmount(() => {
 .pick button:disabled { color: var(--ink-2); cursor: default; }
 .pick button .nobase { align-self: center; flex: none; }
 .pick button .num { flex: none; white-space: nowrap; }
+/* 一位农户几个号码：项与项之间一个点，右对齐；放不下只在号码之间折行 */
+.pick button .nw-phones { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: right; }
+.nw-phones .dj-i { white-space: nowrap; }
 @media (hover: hover) { .pick button:hover:not(:disabled) { background: var(--sunken); } }
 .pick b { font-weight: var(--fw-label); }
 .nw-pack { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); }

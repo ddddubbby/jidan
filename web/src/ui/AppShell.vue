@@ -19,16 +19,24 @@ const session = useSession()
 // 详情页、新建页都算在“采购入库单”下
 const current = computed(() => String(route.meta.nav ?? ''))
 
-// 手机上导航是一条横向滚动的条：换页后把当前项滚到条的中间，免得它停在屏幕外。只动这条自己的横向滚动。
+// 手机上导航是一条横向滚动的条：换页后把当前项滚到条的中间附近，免得它停在屏幕外。只动这条自己的横向滚动。
+// 停的位置让左边第一项正好从内边距处开始（前一项整个滚出去，左缘不露半截字），在当前项整个露出的位置里挑离居中最近的；
+// 一个也没有（当前项在最后）就照旧居中，滚到头为止。
 // 红点、待审核数、琥珀点晚一步到，会把当前项往右挤，到了也再对一次
 const navEl = ref<HTMLElement>()
 function centerCurrent() {
   const bar = navEl.value
   const item = bar?.querySelector<HTMLElement>('[aria-current="page"]')
   if (!bar || !item || bar.scrollWidth <= bar.clientWidth) return
+  const pad = parseFloat(getComputedStyle(bar).paddingLeft)
   const b = bar.getBoundingClientRect()
+  const at = (x: number) => bar.scrollLeft + x - b.left - pad // 某处滚到内边距起点时的 scrollLeft
   const r = item.getBoundingClientRect()
-  bar.scrollLeft += r.left + r.width / 2 - (b.left + b.width / 2)
+  const center = bar.scrollLeft + r.left + r.width / 2 - (b.left + b.width / 2)
+  const lo = at(r.right) + 2 * pad - b.width
+  const hi = Math.min(at(r.left), bar.scrollWidth - bar.clientWidth)
+  const starts = [...bar.querySelectorAll('button')].map((x) => at(x.getBoundingClientRect().left)).filter((s) => s >= lo - 0.5 && s <= hi + 0.5)
+  bar.scrollLeft = starts.length ? starts.reduce((a, s) => (Math.abs(s - center) < Math.abs(a - center) ? s : a)) : center
 }
 onMounted(centerCurrent)
 watch(() => [current.value, meta.pending, meta.hasFailed, meta.pricesMissing], centerCurrent, { flush: 'post' })

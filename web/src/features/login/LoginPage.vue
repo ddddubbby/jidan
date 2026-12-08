@@ -76,7 +76,8 @@ function next() {
         </label>
         <p class="inline-err" role="alert">{{ error }}</p>
         <button v-if="step === 'busy'" type="button" class="btn primary lg" disabled><span class="spin"></span> 登录中</button>
-        <button v-else type="submit" class="btn primary lg">登录</button>
+        <!-- 两格都填了才是炭黑主按钮；没填完是“还差”那种弱化样式，点了照旧直达还缺的那一格 -->
+        <button v-else type="submit" class="btn lg" :class="step === 'go' ? 'primary' : 'todo'">登录</button>
       </div>
     </form>
   </div>
@@ -89,4 +90,6 @@ function next() {
 .login .brand { padding: 0 0 var(--sp-6); }
 .login .inline-err { min-height: var(--lh-sm); margin-top: calc(-1 * var(--sp-2)); }
 .formgrid .btn.lg { width: 100%; }
+/* 浏览器自动填好的账号密码在用户碰页面前读不到值，按“都填了”显示 */
+.login .card:has(input:autofill) .btn.todo { background: var(--ink); border-color: var(--ink); color: var(--on-accent); font-weight: var(--fw-label); }
 </style>

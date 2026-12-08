@@ -233,31 +233,33 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
 .t.ordt .bx .nu, .t.ordt .mx { display: none; }
 @media (max-width: 639px) {
   /* 手机上每张单排成两行，不再横向滚动：左上单据号、左下日期与批次；右上金额、右下“箱数 × 单价”（缺价时是就地补的链接）。
-     农户与手机号排在单据下面一行，提示标签（手录、回传失败、失败原因、状态）有才另起一行 */
+     农户与手机号排在单据下面一行，提示标签（手录、回传失败、失败原因、状态）有才另起一行。
+     按行折的 flex（不用网格）：右边两段各自贴右缘，金额宽了也不会把“6 箱”和“× 181.5”拉开。::before 是第一行后的换行 */
   .t.ordt, .t.ordt tbody { display: block; }
   .t.ordt { overflow: hidden; }
   .t.ordt thead { display: none; }
-  .t.ordt tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "code amt amt" "date bx pc" "who who who" "tip tip tip"; align-items: baseline; column-gap: var(--sp-1); padding: var(--sp-3); border-bottom: var(--hair); }
+  .t.ordt tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-1); padding: var(--sp-3); border-bottom: var(--hair); }
+  .t.ordt tr::before { content: ""; order: 3; flex-basis: 100%; }
   .t.ordt tbody tr:last-child { border-bottom: 0; }
   .t.ordt tr:focus-visible { outline-offset: calc(-1 * var(--focus-gap) - 2px); }
   .t.ordt td { height: auto; padding: 0; border: 0; }
   .t.ordt td.cd { display: contents; }
-  .t.ordt td.cd > .num { grid-area: code; }
-  .t.ordt td.cd > .sub { grid-area: date; min-width: 0; }
-  .t.ordt td.am { grid-area: amt; }
-  .t.ordt td.am .sub { display: inline; margin-left: var(--sp-2); }
+  .t.ordt td.cd > .num { order: 1; flex: 1 1 0; min-width: 0; }
+  .t.ordt td.cd > .sub { order: 4; flex: 1 1 0; min-width: 0; }
+  /* 改过金额：粗体金额贴右缘，“原 1,080”在它左边 */
+  .t.ordt td.am { order: 2; display: flex; flex-direction: row-reverse; align-items: baseline; gap: var(--sp-2); }
   .t.ordt td.bx, .t.ordt td.pc { font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
-  .t.ordt td.bx { grid-area: bx; }
-  .t.ordt td.pc { grid-area: pc; display: block; }
+  .t.ordt td.bx { order: 5; }
+  .t.ordt td.pc { order: 6; display: block; }
   /* 就地补的链接字小，点按范围上下各补 3，凑够 24 高，不改行高 */
   .t.ordt td.pc .link { display: inline-block; padding: 3px 0; margin: -3px 0; }
   .t.ordt .bx .nu, .t.ordt .mx { display: inline; }
   /* 箱数与单价连成一句“3 箱 × 181.5”：单位与数字之间空一格，与“×”两边的空格一样宽 */
   .t.ordt .bx .nu::before { content: " "; }
-  .t.ordt td.name { grid-area: who; display: flex; align-items: baseline; gap: var(--sp-2); max-width: none; margin-top: var(--sp-2); }
+  .t.ordt td.name { order: 7; flex-basis: 100%; display: flex; align-items: baseline; gap: var(--sp-2); max-width: none; margin-top: var(--sp-2); }
   .t.ordt td.name .nm { min-width: 0; }
   .t.ordt td.name .sub { flex: none; }
-  .t.ordt td.tip { grid-area: tip; max-width: none; width: auto; margin-top: var(--sp-2); }
+  .t.ordt td.tip { order: 8; flex-basis: 100%; max-width: none; width: auto; margin-top: var(--sp-2); }
   .t.ordt td.tip:empty { display: none; }
   @media (hover: hover) {
     .t.ordt tbody tr.go:hover { background: var(--sunken); }
