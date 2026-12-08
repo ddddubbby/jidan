@@ -838,9 +838,10 @@ class CreateFragment : Fragment() {
     private fun bold(s: String): CharSequence =
         SpannableString(s).apply { setSpan(NumText.TypefaceSpanCompat(NumText.SEMIBOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
 
-    private fun formatPhone(p: String): String {
+    /** “136 0351 1234”：等宽数字，三段间距一致。 */
+    private fun formatPhone(p: String): CharSequence {
         val d = p.filter(Char::isDigit)
-        return if (d.length == 11) "${d.substring(0, 3)} ${d.substring(3, 7)} ${d.substring(7)}" else p
+        return NumText.tabular(if (d.length == 11) "${d.substring(0, 3)} ${d.substring(3, 7)} ${d.substring(7)}" else p)
     }
 
     override fun onResume() {
