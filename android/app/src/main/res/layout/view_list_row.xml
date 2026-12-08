@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 列表里的一行（原型 .row-btn）：左边名称与副行，右边可选的一句小字；选中时勃艮第红浅底，需要时行尾加对勾 -->
+<!-- 列表里的一行（原型 .row-btn）：左边名称与可选的副行，右边可选的一句小字；选中时勃艮第红浅底，需要时行尾加对勾 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/rowRoot"
@@ -14,12 +14,27 @@
     android:paddingHorizontal="16dp"
     android:paddingVertical="8dp">
 
-    <TextView
-        android:id="@+id/rowMain"
-        style="@style/Text.Row"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/rowMain"
+            style="@style/Text.Row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- 名称下一行的小字（规则弹层的候选规则：与别的候选不同的几项），“ · ”连，放不下时在点处换行、不画点 -->
+        <com.jidan.receiving.ui.widgets.DotLine
+            android:id="@+id/rowSub"
+            style="@style/Text.Num.Label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/rowSide"

@@ -69,15 +69,54 @@ class QuoteFormatTest {
         assertEquals("1,810", formatMoney(q.amount))
         assertEquals("181", formatNum(q.unitPrice))
         assertEquals("46", formatNum(q.avgJin))
-        val line = formulaLine(q)
+        val (rounded, price) = formulaParts(q)
         // 显示用的文字里夹着不换行空格和零宽连接符；去掉后是 v7 6.4 的写法（数字与单位之间按 UI-3 加一个空格），
-        // 取整一句与算式用原型的“ · ”连成一行
-        val plain = line.replace("\u2060", "").replace('\u00A0', ' ')
-        assertEquals("均重 46.05 四舍五入为 46 斤 · 基准 180 + 多 1 斤 × 1 元 = 181 元/箱", plain)
-        assertTrue("181\u00A0元/\u2060箱" in line)   // 单位不拆开
-        assertTrue("斤\u00A0· " in line)   // 折行时“·”留在上一行末尾，不落到行首
-        // 运算符后面不断开，换行只会落在运算符前面：行尾不会孤零零留一个“+”“=”
-        assertTrue("+\u00A0多" in line && "=\u00A0181" in line && "\u00A0×\u00A0" in line)
+        // 两段用原型的“ · ”连成一行
+        assertEquals("均重 46.05 四舍五入为 46 斤 · 基准 180 + 多 1 斤 × 1 元 = 181 元/箱", plain(q))
+        assertTrue("181\u00A0元/\u2060箱" in price)   // 单位不拆开
+        // 算式放不下时只在“=”前折行：“= 181 元/箱”整体到下一行，不会只剩一个运算符或一个数
+        assertEquals(listOf(price.indexOf(" =") + 1), breaks(price))
+        // 取整一句只在“四舍五入为”前折行
+        assertEquals(listOf(rounded.indexOf("四")), breaks(rounded))
+    }
+
+    @Test
+    fun exactAverageBreaksOnlyBeforeEquals() {
+        val q = QuoteResult(
+            boxCount = 10, rawAvgJin = 45.0, avgJin = 45.0, basePrice = 180.0, coefficient = 1.0,
+            tailJin = 0.0, priceDiff = 0.0, unitPrice = 180.0, roundMode = "HALF",
+        )
+        val price = formulaParts(q)[1]
+        assertEquals("基准 180，均重正好 45 斤 = 180 元/箱", price.replace("\u2060", "").replace('\u00A0', ' '))
+        assertEquals(listOf(price.indexOf(" =") + 1), breaks(price))
+    }
+
+    @Test
+    fun noFormulaWithoutUnitPrice() {
+        assertEquals(emptyList<String>(), formulaParts(QuoteResult(boxCount = 10, avgJin = 46.0)))
+        assertEquals(emptyList<String>(), formulaParts(QuoteResult(boxCount = 0, unitPrice = 181.0)))
+    }
+
+    /**
+     * 一段文字里排版可能折行的位置（宁多勿少地估）：普通空格之后；汉字、全角标点、“/”“-”“—”的前后，
+     * 除非那里夹着不换行空格或 WORD JOINER；“/”和收尾的标点前面不折（UAX #14 LB13）。
+     */
+    private fun breaks(s: String): List<Int> = (1 until s.length).filter { i ->
+        val a = s[i - 1]
+        val b = s[i]
+        when {
+            a == ' ' -> true
+            b == ' ' || a in GLUE || b in GLUE || b in NO_BREAK_BEFORE -> false
+            else -> a.isWide() || b.isWide() || a in "/-—"
+        }
+    }
+
+    private fun Char.isWide() =
+        Character.UnicodeScript.of(code) == Character.UnicodeScript.HAN || this in '\u3000'..'\u303F' || this in '\uFF00'..'\uFFEF'
+
+    private companion object {
+        const val GLUE = "\u00A0\u2060"
+        const val NO_BREAK_BEFORE = "/，。、；：）)"
     }
 
     @Test
@@ -87,11 +126,14 @@ class QuoteFormatTest {
             basePrice = 180.0, coefficient = 0.5, tailJin = 1.0, priceDiff = 0.5, unitPrice = 180.5, amount = 1805.0,
             roundMode = "HALF",
         )
-        val plain = formulaLine(q).replace("\u2060", "").replace('\u00A0', ' ')
-        assertTrue(plain, plain.contains("均重 92.10 − 每箱损耗 1 = 91.10 四舍五入为 91 斤"))
+        val (rounded, _) = formulaParts(q)
+        assertTrue(plain(q), plain(q).contains("均重 92.10 − 每箱损耗 1 = 91.10 四舍五入为 91 斤"))
+        // 带损耗的取整一句放不下时，只在“=”前或“四舍五入为”前折行，“−”不会落到行首
+        assertEquals(listOf(rounded.indexOf(" =") + 1, rounded.indexOf("四")), breaks(rounded))
     }
 
-    private fun plain(q: QuoteResult) = formulaLine(q).replace("\u2060", "").replace('\u00A0', ' ')
+    private fun plain(q: QuoteResult) =
+        formulaParts(q).joinToString(" · ").replace("\u2060", "").replace('\u00A0', ' ')
 
     /** 后端 `POST /api/pricing/quote` 的 Result 形状（api/openapi.json）：M0 来自规则单独改过的行情价 */
     private val ruleQuoteJson = """

@@ -43,8 +43,8 @@
                 android:lineSpacingMultiplier="1.1"
                 android:minHeight="@dimen/touch_min" />
 
-            <!-- 农户名一行占 48 高，比字高出一截：副标题收回 4，离名字看上去约 4 -->
-            <TextView
+            <!-- 农户名一行占 48 高，比字高出一截：副标题收回 4，离名字看上去约 4。“规格 · 批次”放不下时在点处换行、不画点 -->
+            <com.jidan.receiving.ui.widgets.DotLine
                 android:id="@+id/subtitle"
                 style="@style/Text.Num.Lead"
                 android:layout_width="match_parent"
@@ -376,7 +376,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/weigh_reweigh_key" />
 
-                        <TextView
+                        <com.jidan.receiving.ui.widgets.DotLine
                             android:id="@+id/reweighText"
                             style="@style/Text.RowValue"
                             android:layout_width="0dp"
@@ -435,7 +435,7 @@
                         android:orientation="vertical"
                         android:paddingTop="4dp">
 
-                        <TextView
+                        <com.jidan.receiving.ui.widgets.DotLine
                             android:id="@+id/stats"
                             style="@style/Text.Num"
                             android:layout_width="match_parent"

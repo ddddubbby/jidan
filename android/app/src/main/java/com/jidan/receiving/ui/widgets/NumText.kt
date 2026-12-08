@@ -6,9 +6,11 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.os.Build
+import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
+import android.text.TextUtils
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.MetricAffectingSpan
@@ -133,6 +135,23 @@ object NumText {
             canvas.drawRect(x, (y + bar.top).toFloat(), x + p.textSize * (end - start), (y + bar.bottom).toFloat(), p)
         }
     }
+
+    /**
+     * “批次 SG20261208-8”：批次号读作一串，不用等宽数字。Inter 的 tnum 连“-”也排成数字宽，看着像“SG20261208 - 8”。
+     * 只关批次号这一段，同一行里别的数字照旧等宽；批次号中间不断开。
+     */
+    fun batch(context: Context, batchNo: String): CharSequence {
+        val code = SpannableString(TextGlue.noBreak(batchNo))
+        code.setSpan(ProportionalDigits(), 0, code.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return TextUtils.expandTemplate(context.getText(R.string.batch_no), code)
+    }
+
+    private class ProportionalDigits : MetricAffectingSpan() {
+        override fun updateDrawState(paint: TextPaint) { paint.fontFeatureSettings = TNUM_OFF }
+        override fun updateMeasureState(paint: TextPaint) { paint.fontFeatureSettings = TNUM_OFF }
+    }
+
+    private const val TNUM_OFF = "\"tnum\" 0"
 
     /** 负数开头的 ASCII 减号换成 U+2212“−”：“-4.00” 显示为 “−4.00”；占位的“--.--”不动。 */
     fun minus(number: CharSequence): CharSequence =

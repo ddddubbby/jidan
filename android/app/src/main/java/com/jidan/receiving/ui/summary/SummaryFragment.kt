@@ -1,7 +1,6 @@
 package com.jidan.receiving.ui.summary
 
 import android.os.Bundle
-import android.text.SpannableStringBuilder
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -105,17 +104,21 @@ class SummaryFragment : Fragment() {
     }
 
     /** “10 箱 · 460.5 斤”：斤 缩小变灰，与均重、称重页同一套（NumText）。 */
-    private fun ledgerValue(boxCount: Int, totalJin: Double?): CharSequence {
-        val head = getString(R.string.summary_ledger_count, boxCount)
-        if (totalJin == null) return NumText.dashes(requireContext(), "$head · —")
-        return SpannableStringBuilder(head).append(" · ")
-            .append(NumText.row(requireContext(), Jin.of(totalJin).format(), "斤"))
+    private fun showLedger(b: FragmentSummaryBinding, boxCount: Int, totalJin: Double?) {
+        val ctx = requireContext()
+        b.factLedgerValue.setParts(
+            getString(R.string.summary_ledger_count, boxCount),
+            totalJin?.let { NumText.row(ctx, Jin.of(it).format(), "斤") } ?: NumText.dash(ctx),
+        )
     }
 
     private fun render(state: SummaryUiState) {
         val b = binding ?: return
         b.title.text = state.farmerName
-        b.subtitle.text = getString(R.string.summary_subtitle, state.batchNo, state.warehouseName)
+        b.subtitle.setParts(
+            state.batchNo.takeIf { it.isNotBlank() }?.let { NumText.batch(requireContext(), it) },
+            state.warehouseName,
+        )
         b.factProduct.text = "${state.productName} ${state.specName}".trim()
 
         val q = state.quote
@@ -129,16 +132,16 @@ class SummaryFragment : Fragment() {
             b.warnRow.isVisible = false
             setUnbound(b, true)
             b.factFormula.isVisible = false
-            b.factLedgerValue.text = NumText.dash(requireContext())
+            b.factLedgerValue.setParts(NumText.dash(requireContext()))
             b.factAvg.text = NumText.dash(requireContext())
         } else {
             val ruleName = q.ruleName?.takeIf { it.isNotBlank() }
             b.factRuleValue.text = ruleName ?: getString(R.string.summary_rule_unbound)
             setUnbound(b, ruleName == null)
-            val formula = formulaLine(q)
-            b.factFormula.isVisible = formula.isNotBlank()
-            b.factFormula.text = NumText.dashes(requireContext(), formula)
-            b.factLedgerValue.text = ledgerValue(q.boxCount, q.totalJin)
+            val formula = formulaParts(q)
+            b.factFormula.isVisible = formula.isNotEmpty()
+            b.factFormula.setParts(*formula.map { NumText.dashes(requireContext(), it) }.toTypedArray())
+            showLedger(b, q.boxCount, q.totalJin)
             b.factAvg.text = q.avgJin?.let { NumText.row(requireContext(), formatNum(it), "斤") } ?: NumText.dash(requireContext())
 
             when {

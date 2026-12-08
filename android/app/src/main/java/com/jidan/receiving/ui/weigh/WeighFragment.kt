@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -228,13 +229,13 @@ class WeighFragment : Fragment() {
         val ctx = requireContext()
         b.title.text = state.farmerName
         // 规格、批次号各自不许从中间断开（原型 .nb）
-        b.subtitle.text = buildString {
-            append(state.productName)
-            if (state.specName.isNotBlank()) append(' ').append(TextGlue.noBreak(state.specName))
-            if (state.batchNo.isNotBlank()) {
-                append(" · ").append(TextGlue.noBreak("批次${TextGlue.NBSP}${state.batchNo}"))
-            }
-        }
+        b.subtitle.setParts(
+            buildString {
+                append(state.productName)
+                if (state.specName.isNotBlank()) append(' ').append(TextGlue.noBreak(state.specName))
+            },
+            state.batchNo.takeIf { it.isNotBlank() }?.let { NumText.batch(ctx, it) },
+        )
         renderChips()
 
         // 没取到最新设置、或还在取：不显示称重框，不能称重；失败时按钮直达重试
@@ -359,10 +360,10 @@ class WeighFragment : Fragment() {
         b.reweighRow.isVisible = state.reweighSeq != null
         if (state.reweighSeq != null) {
             val old = state.boxes.firstOrNull { it.seq == state.reweighSeq }
-            b.reweighText.text = buildString {
-                append(getString(R.string.weigh_box, state.reweighSeq))
-                if (old != null) append(" · 原 ").append(TextGlue.withUnit(old.net.format(), "斤"))
-            }
+            b.reweighText.setParts(
+                getString(R.string.weigh_box, state.reweighSeq),
+                old?.let { "原 " + TextGlue.withUnit(it.net.format(), "斤") },
+            )
         }
 
         b.recordBtn.isVisible = state.recordByButton && !state.showScaleCard
@@ -465,11 +466,14 @@ class WeighFragment : Fragment() {
         val ctx = requireContext()
         val count = countText(ctx, state.count)
         if (state.count == 0) {
-            b.stats.text = TextUtils.expandTemplate(getText(R.string.weigh_stats_zero), count)
+            b.stats.setParts(TextUtils.expandTemplate(getText(R.string.weigh_stats), count))
             b.stats.setTextColor(ContextCompat.getColor(ctx, R.color.idle))
             b.avg.text = avgText(ctx, null, null, empty = true)
         } else {
-            b.stats.text = TextUtils.expandTemplate(getText(R.string.weigh_stats), count, state.totalNet.format())
+            b.stats.setParts(
+                TextUtils.expandTemplate(getText(R.string.weigh_stats), count),
+                TextUtils.expandTemplate(getText(R.string.weigh_stats_total), state.totalNet.format()),
+            )
             b.stats.setTextColor(ContextCompat.getColor(ctx, R.color.ink))
             val raw = String.format("%.2f", state.totalNet.toDouble() / state.count)
             b.avg.text = avgText(ctx, state.avg(vm.roundRule)?.format(), raw, empty = false)
@@ -571,10 +575,11 @@ class WeighFragment : Fragment() {
         if (card) b.askRow.isVisible = false
         if (!card) return
         b.scaleCard.setBackgroundResource(if (state.scaleLost) R.drawable.bg_card_lost else R.drawable.bg_step_active)
-        b.scaleCardTitle.setTextColor(
-            ContextCompat.getColor(requireContext(), if (state.scaleLost) R.color.err_ink else R.color.ink),
-        )
-        b.scaleCardTitle.text = getString(if (state.scaleLost) R.string.weigh_scale_lost else R.string.weigh_scale_off)
+        // 断开时顶栏的胶囊已是红色“秤断开了”，卡里不再写一遍：红卡里只留连接操作和“手工加一箱”
+        b.scaleCardTitle.isVisible = !state.scaleLost
+        b.scaleCardAction.updateLayoutParams<LinearLayout.LayoutParams> {
+            topMargin = if (state.scaleLost) 0 else dp(12)
+        }
         val link = c.linkKeeper.scaleLink
         val action = linkAction(c.bluetoothGate, c.scale.linkStatus.value, c.scale.pairedId.value, stalled = link.stalled.value)
         b.scaleCardAction.isVisible = action != LinkActionKind.NONE

@@ -89,23 +89,18 @@ class DoneFragment : Fragment() {
             b.amountValue.text = money
             b.amountValue.fitAmount(money.length + 1, insetDp = 2 * 20f + 8f)
         }
+        val ctx = requireContext()
         val total = state.totalNetJin?.let { Jin.of(it).format() } ?: "—"
-        b.ledgerLine.text = NumText.dashes(
-            requireContext(),
-            getString(
-                R.string.done_ledger_line,
-                "${state.productName} ${state.specName}".trim(),
-                state.boxCount,
-                total,
-            ),
+        b.ledgerLine.setParts(
+            "${state.productName} ${state.specName}".trim(),
+            NumText.dashes(ctx, getString(R.string.done_ledger_count, state.boxCount, total)),
         )
         val avg = state.avgJin?.let { formatNum(it) } ?: "—"
-        val unit = state.unitPrice?.let { formatNum(it) }
-        b.sub.text = NumText.dashes(
-            requireContext(),
-            if (unit != null) getString(R.string.done_sub, avg, unit) else getString(R.string.done_sub_avg_only, avg),
+        b.sub.setParts(
+            NumText.dashes(ctx, getString(R.string.done_avg, avg)),
+            state.unitPrice?.let { getString(R.string.done_price, formatNum(it)) },
         )
-        b.batch.text = getString(R.string.done_batch, state.batchNo)
+        b.batch.text = NumText.batch(ctx, state.batchNo)
         val job = state.printJob
         b.printProgress.isVisible = job != null
         if (job != null) {

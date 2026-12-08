@@ -106,24 +106,27 @@
                 android:textColor="@color/warn_ink"
                 android:visibility="gone" />
 
-            <!-- “商品 规格 · N 箱 ›”：点开流水（原型 .done-line） -->
-            <com.google.android.material.button.MaterialButton
+            <!-- “商品 规格 · N 箱共 M 斤 ›”：点开流水（原型 .done-line）。放不下时在点处换成两行、不画点，箭头与整块竖直居中。
+                 箭头是这行字自己的 drawableEnd：分行时按扣掉箭头后的宽来量，不会把箭头挤出去 -->
+            <com.jidan.receiving.ui.widgets.DotLine
                 android:id="@+id/ledgerLine"
-                style="@style/Widget.Jidan.Button.Text"
+                style="@style/Text.Num"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:fontFamily="@font/inter_semibold"
+                android:background="@drawable/bg_text_tap"
+                android:clickable="true"
+                android:drawableEnd="@drawable/ic_chevron_right_20"
+                android:drawablePadding="4dp"
+                android:focusable="true"
+                android:gravity="center"
                 android:minHeight="@dimen/button_small_height"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
                 android:textColor="@color/ink"
-                android:textSize="@dimen/text_16"
-                app:icon="@drawable/ic_chevron_right"
-                app:iconGravity="textEnd"
-                app:iconPadding="4dp"
-                app:iconSize="20dp"
-                app:iconTint="@null" />
+                android:textSize="@dimen/text_16" />
 
-            <TextView
+            <com.jidan.receiving.ui.widgets.DotLine
                 android:id="@+id/sub"
                 style="@style/Text.Num.Lead"
                 android:layout_width="match_parent"

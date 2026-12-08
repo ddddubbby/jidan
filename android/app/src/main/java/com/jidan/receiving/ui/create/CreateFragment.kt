@@ -456,8 +456,11 @@ class CreateFragment : Fragment() {
         val v = priceViews ?: openPriceSheet()
         val m = edit.market
         val specName = m?.specName ?: state.market?.specName.orEmpty()
-        v.priceLabel.text = m?.let { getString(R.string.price_sheet_label, specName, it.date.format(DAY)) }
-            ?: getString(R.string.price_sheet_label_spec, specName)
+        if (m == null) {
+            v.priceLabel.setParts(getString(R.string.price_sheet_label, specName))
+        } else {
+            v.priceLabel.setParts(specName, getString(R.string.price_sheet_label, m.date.format(DAY)))
+        }
         syncingPrice = true
         if (v.priceInput.text?.toString() != edit.input) {
             v.priceInput.setText(edit.input)
