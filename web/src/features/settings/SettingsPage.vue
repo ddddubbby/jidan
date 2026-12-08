@@ -87,15 +87,15 @@ async function save() {
   }
 }
 
-// 取整规则卡片上的示例（只是说明文字，不参与计算）
+// 各组选中项下面的一句说明（只是说明文字，不参与计算）
 const roundDesc = { half: '92.1 → 92 斤 · 92.5 → 93 斤', floor: '92.1 → 92 斤 · 92.5 → 92 斤', ceil: '92.1 → 93 斤 · 92.5 → 93 斤' }
 const timingDesc = { 'per-box': '记一箱打一张', 'after-confirm': '确认计量完毕后按箱序号依次打' }
-// “共 9 项”中间是不断行空格；顿号之间的词组不拆开见 settings.css 的 .opt span
+// “共 9 项”中间是不断行空格；顿号之间的词组不拆开见 settings.css 的 .optnote
 const contentDesc = { minimal: '净重、批次、批次序号、二维码', full: '商品、规格、净重、农户、日期、仓库、批次、批次序号、二维码，共\u00a09\u00a0项' }
 </script>
 
 <template>
-  <div class="top"><div><h1>系统设置</h1><p>全公司统一；只影响之后的单据和待审核单据</p></div></div>
+  <div class="top"><div><h1>系统设置</h1></div></div>
 
   <div v-if="error" class="result err setmax" role="alert">
     {{ error }} <button class="btn sm" @click="load">重试</button>
@@ -115,7 +115,6 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
     <section v-if="def('label.content')" class="setcard">
       <h3>标签内容</h3>
       <ChoiceOpts v-model="draft['label.content']" :def="def('label.content')!" :desc="contentDesc" />
-      <p class="note">两种都不印均重</p>
     </section>
 
     <section v-if="def('device.scale-model') && def('device.printer-model')" class="setcard">
@@ -134,16 +133,15 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
           </select>
         </div>
       </div>
-      <p class="note">APP 按所选型号连接对应的设备</p>
     </section>
 
     <section v-if="def('weigh.empty-below-jin')" class="setcard">
       <h3>空秤阈值</h3>
       <div class="setrow">
+        <span class="muted">低于</span>
         <input id="set-weigh.empty-below-jin" v-model="draft['weigh.empty-below-jin']" class="in numin w-sm" inputmode="decimal" aria-label="空秤阈值（斤）" />
-        <span class="muted">斤</span>
+        <span class="muted">斤算空秤</span>
       </div>
-      <p class="note">{{ def('weigh.empty-below-jin')!.hint }}</p>
     </section>
 
     <section v-if="def('invoice.type')" class="setcard">
@@ -168,7 +166,6 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
           </span>
         </div>
       </div>
-      <p v-if="def('push.doc-type')" class="note">{{ def('push.doc-type')!.hint }}</p>
     </section>
 
     <section v-if="def('label.width-mm')" class="setcard">
