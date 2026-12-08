@@ -22,6 +22,7 @@ const open = defineModel<boolean>('open', { default: false })
 const rules = ref<RuleView[]>([]) // 全部收购规则（含停用的，好认出本单当前那条）
 const prices = ref<Record<number, number | null>>({}) // 换成某条规则后的本单收购价
 const boxJin = ref<number[]>([])
+const boxTares = ref<{ name: string; jin?: number }[]>([]) // 这张单各箱用过的包装箱（去重），只读时写在明细第一行
 const loadErr = ref('')
 const busy = ref(false)
 const q = ref('')
@@ -35,6 +36,8 @@ let timer: ReturnType<typeof setTimeout> | undefined
 const editable = computed(() => props.order.status === 'PENDING')
 const p = computed(() => props.order.pricing)
 const current = computed(() => rules.value.find((r) => r.id === p.value?.ruleId))
+// 明细第一行的包装箱：能改时是规则里的包装箱，只读时是单据各箱记下的包装箱（Web 录的箱没有，就不写这一行）
+const tares = computed(() => (editable.value ? (current.value?.tareName ? [{ name: current.value.tareName, jin: current.value.tareJin }] : []) : boxTares.value))
 const others = computed(() => {
   const ts = q.value.trim().split(/\s+/).filter(Boolean)
   return rules.value.filter((r) => r.enabled && r.id !== p.value?.ruleId && ts.every((t) => r.name.includes(t) || packItems(r).join(' ').includes(t)))
@@ -68,6 +71,7 @@ async function load() {
     const [list, rec] = await Promise.all([listRules({ kind: 'BUY' }), getRecords(props.order.id!)])
     rules.value = list
     boxJin.value = (rec.boxes ?? []).map((b) => b.netJin!)
+    boxTares.value = [...new Map((rec.boxes ?? []).filter((b) => b.tareName).map((b) => [`${b.tareName} ${b.tareJin}`, { name: b.tareName!, jin: b.tareJin }])).values()]
     loadErr.value = ''
     // 每条备选规则换上后本单的收购价
     const alt = list.filter((r) => r.enabled && r.id !== p.value?.ruleId)
@@ -88,6 +92,7 @@ watch(open, (o) => {
   trial.value = undefined
   rules.value = []
   prices.value = {}
+  boxTares.value = []
   loadErr.value = ''
   load()
 })
@@ -145,15 +150,14 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 <template>
   <Drawer
     v-model:open="open"
-    :title="editable ? (p?.ruleName ?? '选择收购规则') : '定价规则'"
-    :sub="editable ? (current && !current.enabled ? '已停用' : undefined) : '已审核，按审核时锁定'"
+    :title="p?.ruleName ?? (editable ? '选择收购规则' : '定价规则')"
+    :sub="editable && current && !current.enabled ? '已停用' : undefined"
   >
     <p v-if="editable && loadErr" class="inline-err" role="alert">加载失败：{{ loadErr }} <button class="btn sm" @click="load">重试</button></p>
 
     <div v-else class="rl-grid">
-      <!-- 已审核、已回传、已作废：只读，审核时锁定的规则与两项参数 -->
+      <!-- 已审核、已回传、已作废：只读，审核时锁定的两项参数（规则名在标题上） -->
       <dl v-if="!editable" class="pd">
-        <div><dt>定价规则</dt><dd class="pd-v">{{ p?.ruleName ?? '—' }}</dd></div>
         <div><dt>每斤尾差</dt><dd class="pd-v"><Num :value="num(p?.coefficient)" unit="元" /></dd></div>
         <div><dt>每箱损耗</dt><dd class="pd-v"><Num :value="lossNum(p?.lossJin)" unit="斤" /></dd></div>
       </dl>
@@ -199,7 +203,10 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
            试算没算出来时中间几行是改动前的数，压成弱色，收购价写红色的“—” -->
       <div v-if="!editable || current">
         <dl class="pd" :class="{ stale: failed }" aria-label="收购价明细">
-          <div v-if="editable && current?.tareName"><dt>包装箱</dt><dd class="pd-v">{{ current.tareName }} <Num :value="current.tareJin" unit="斤" /></dd></div>
+          <div v-if="tares.length">
+            <dt>包装箱</dt>
+            <dd class="pd-v"><DotJoin end><span v-for="t in tares" :key="t.name + t.jin">{{ t.name }} <Num :value="t.jin" unit="斤" /></span></DotJoin></dd>
+          </div>
           <div><dt>标准净含量</dt><dd class="pd-v"><Num :value="num(x?.standardNetJin)" unit="斤" /></dd></div>
           <div>
             <dt>均重</dt>
