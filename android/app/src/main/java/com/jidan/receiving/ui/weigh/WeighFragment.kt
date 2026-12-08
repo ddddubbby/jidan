@@ -151,6 +151,11 @@ class WeighFragment : Fragment() {
             .setIncludePad(b.tareText.includeFontPadding)
             .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(b.tareText.isFallbackLineSpacing) }
             .build().height + b.tareText.compoundPaddingTop + b.tareText.compoundPaddingBottom
+        // “称空箱 / 收起”“取消”同一个最小宽：展开收起时字不跳，重称时两个按钮右缘对齐
+        val narrow = listOf(R.string.weigh_change_tare, R.string.weigh_change_tare_close, R.string.weigh_cancel_reweigh)
+            .maxOf { b.changeTare.columnWidth(getString(it)) }
+        b.changeTare.minWidth = narrow
+        b.cancelReweigh.minWidth = narrow
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
