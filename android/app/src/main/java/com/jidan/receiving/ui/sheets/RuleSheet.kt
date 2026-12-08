@@ -286,7 +286,10 @@ class RuleSheet : JidanSheet() {
         if (text != null) b.previewPrice.text = text
     }
 
-    /** 数字 Inter 粗体 20，“元/箱”缩小变灰（原型 .preview）；[before] 不为空时先写它（划掉）再写箭头。 */
+    /**
+     * 数字 Inter 粗体 20，“元/箱”缩小变灰（原型 .preview）；[before] 不为空时先写它（划掉）再写箭头。
+     * 放不下时只在箭头前换行：箭头跟着新价走，旧价独占上一行。
+     */
     private fun previewText(before: String?, after: CharSequence): CharSequence {
         val ctx = requireContext()
         val out = SpannableStringBuilder()
@@ -300,13 +303,13 @@ class RuleSheet : JidanSheet() {
             ResourcesCompat.getFont(ctx, R.font.inter_medium)?.let {
                 out.setSpan(NumText.TypefaceSpanCompat(it), 0, end, flags)
             }
-            out.append(" → ")
+            out.append(" →${TextGlue.NBSP}")
         }
         return out.append(after)
     }
 
     /** 不是价的一句话（“保存后重算”“重算中”）：16 号常规字重、灰，不跟数字一样粗。 */
-    private fun quiet(text: String): CharSequence = SpannableStringBuilder(text).also {
+    private fun quiet(text: String): CharSequence = SpannableStringBuilder(TextGlue.noBreak(text)).also {
         val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         it.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_16)), 0, it.length, flags)
         it.setSpan(ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.ink_2)), 0, it.length, flags)
