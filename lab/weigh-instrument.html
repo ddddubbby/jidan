@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>称重仪表原型</title>
+<!--
+  称重页“仪表”方案的可点原型（UI-4，实验）。只有称重页这一页，色板用 UI 规范 3.1 节的令牌。
+  状态取值按 android/core 的 WeighingMachine.phase 逐条对应，重量单位是斤，内部用 0.01 斤的整数。
+  七段读数是页面自己画的，不引入字体文件。只在浏览器里看过，未经实物验证。
+  lab/app-sim.html 仍是全流程原型，这个文件不替代它。
+-->
+<style>
+:root {
+  /* UI 规范 3.1 */
+  --bg: #f3f1ef; --surface: #ffffff; --sunken: #f7f7f5;
+  --ink: #3b3c43; --ink-press: #2b2c31; --ink-2: #66676d;
+  --line: #e3e0dc; --edge: #9a9a9e;
+  --err: #cc2418; --err-bg: #fdecea;
+  --warn: #6b4e16; --warn-bg: #f1e9da;
+  --disabled-bg: #e7e5e1; --disabled-ink: #9a9a9e;
+  /* 仪表专用，由上面的中性色派生：机身、液晶底、按键边 */
+  --body-hi: #fbfaf8; --body-lo: #eeece8; --body-edge: #d3cfc9;
+  --lcd: #e9e8e4; --lcd-off: #dedcd7; --lcd-warn: #ecdcbc;
+  --key-edge: #8a8782; --key-base: #b5b1aa;
+  /* UI 规范 3.6 */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --fs: 1;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #dcdad6; color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.num { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+.stage { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; align-items: flex-start; padding: 24px 16px 64px; }
+
+/* ---------- 手机 ---------- */
+.phone {
+  position: relative; flex: none; width: calc(var(--w, 390px) + 20px); max-width: 100%; height: 820px;
+  background: var(--bg); border: 10px solid #1d1e22; border-radius: 40px; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.topbar { flex: none; display: flex; gap: 4px; padding: 8px 16px 10px 4px; }
+.back { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; background: none; border-radius: 8px; }
+.back:active { background: rgba(59, 60, 67, 0.08); }
+.back svg { width: 24px; height: 24px; }
+.topbar h1 { margin: 0; min-height: 48px; display: flex; align-items: center; font-size: calc(20px * var(--fs)); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.topbar p { margin: -4px 0 0; font-size: calc(14px * var(--fs)); color: var(--ink-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip { padding: 3px 12px; border: 1px solid var(--edge); border-radius: 999px; font-size: calc(12px * var(--fs)); color: var(--ink); background: none; }
+.chip[data-tone="err"] { border-color: var(--err); color: var(--err); }
+
+.body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 20px; }
+.footer { flex: none; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+.btn { display: grid; place-items: center; width: 100%; min-height: 52px; padding: 8px 16px; border: 1px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font-size: calc(16px * var(--fs)); font-weight: 600; transition: transform 120ms var(--ease-out); }
+.btn:active { transform: scale(0.97); background: var(--ink-press); }
+.btn:disabled { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--disabled-ink); transform: none; }
+.btn.line { background: none; color: var(--ink); border-color: var(--edge); }
+.btn.line:active { background: rgba(59, 60, 67, 0.08); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.note-card { padding: 14px 16px 16px; margin-bottom: 12px; display: grid; gap: 12px; }
+.note-card h2 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 600; }
+.note-card .live { font-size: calc(14px * var(--fs)); color: var(--ink-2); }
+.event { margin: 12px 2px 0; font-size: calc(14px * var(--fs)); color: var(--ink-2); }
+
+/* ---------- 称重仪表：页面上唯一有体积的东西 ---------- */
+.inst {
+  position: relative; padding: 12px; border-radius: 20px;
+  background: linear-gradient(160deg, var(--body-hi), var(--body-lo));
+  border: 1px solid var(--body-edge);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(59, 60, 67, 0.06),
+              0 1px 2px rgba(59, 60, 67, 0.10), 0 12px 24px -10px rgba(59, 60, 67, 0.28);
+}
+.cap { font-size: calc(12px * var(--fs)); font-weight: 600; color: var(--ink-2); line-height: 1.3; }
+
+/* 主液晶窗：状态靠整块背光 */
+.lcd {
+  --lcd-bg: var(--lcd); --lcd-fg: var(--ink); --lcd-num: var(--ink); --ghost: 0.07;
+  padding: 10px 14px 12px; border-radius: 10px;
+  background-color: var(--lcd-bg); color: var(--lcd-fg);
+  box-shadow: inset 0 2px 5px rgba(59, 60, 67, 0.24), inset 0 0 0 1px rgba(59, 60, 67, 0.16), 0 1px 0 #fff;
+  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+}
+.lcd[data-num="pale"] { --lcd-num: var(--ink-2); }
+.lcd[data-tone="ok"] { --lcd-bg: var(--ink); --lcd-fg: #fff; --lcd-num: #fff; --ghost: 0.13; transition-duration: 120ms; }
+.lcd[data-tone="warn"] { --lcd-bg: var(--lcd-warn); --lcd-fg: var(--warn); --lcd-num: var(--warn); --ghost: 0.09; }
+.lcd[data-tone="err"] {
+  --lcd-bg: var(--err-bg); --lcd-fg: var(--err); --lcd-num: var(--err); --ghost: 0.08;
+  box-shadow: inset 0 2px 5px rgba(204, 36, 24, 0.18), inset 0 0 0 2px var(--err), 0 1px 0 #fff;
+}
+.lcd[data-tone="off"] { --lcd-bg: var(--lcd-off); --lcd-fg: var(--ink); --lcd-num: var(--ink-2); --ghost: 0.05; }
+.lcd-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; font-size: calc(14px * var(--fs)); line-height: 1.35; }
+.lcd-label { font-weight: 600; }
+.lcd-phase { font-weight: 500; text-align: right; margin-left: auto; }
+.lamp { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: calc(12px * var(--fs)); font-weight: 500; line-height: 1.3; }
+.lamp i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.lamp[data-on="false"] { opacity: 0.5; }
+.lamp[data-on="false"] i { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+.lcd-read { display: flex; justify-content: flex-end; align-items: flex-end; gap: 6px; margin-top: 2px; color: var(--lcd-num); transition: color 200ms ease; }
+.lcd-read .unit { flex: none; font-size: calc(20px * var(--fs)); font-weight: 500; line-height: 1.1; padding-bottom: 2px; }
+.seg { min-width: 0; }
+.seg svg { display: block; width: 100%; height: auto; overflow: visible; }
+.seg polygon, .seg rect { fill: currentColor; opacity: var(--ghost, 0.07); }
+.seg .on { opacity: 1; }
+.seg-main { flex: 0 1 300px; }
+
+/* 第二层：三个小窗；“几箱？”和重称时让位给按键 */
+.row2 { display: grid; margin-top: 10px; }
+.layer { grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transform: scale(0.97);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s linear 200ms; }
+.row2[data-mode="stats"] .stats, .row2[data-mode="ask"] .ask, .row2[data-mode="reweigh"] .rew {
+  opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.stats { display: grid; grid-template-columns: 3fr 5fr 4fr; gap: 8px; }
+.win { display: grid; grid-template-rows: auto 1fr; gap: 3px; min-width: 0; }
+.win .cap { padding-left: 4px; }
+.win-lcd {
+  --ghost: 0.07; min-height: 52px; padding: 6px 8px; border-radius: 8px; background: var(--lcd); color: var(--ink);
+  box-shadow: inset 0 1px 3px rgba(59, 60, 67, 0.22), inset 0 0 0 1px rgba(59, 60, 67, 0.14), 0 1px 0 #fff;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-end; min-width: 0;
+}
+.win-lcd .l1 { display: flex; justify-content: flex-end; align-items: flex-end; gap: 4px; width: 100%; min-width: 0; }
+.win-lcd .unit { flex: none; font-size: calc(12px * var(--fs)); color: var(--ink-2); line-height: 1.1; }
+.win-lcd .raw { font-size: calc(11px * var(--fs)); color: var(--ink-2); line-height: 1.2; margin-top: 2px; }
+.win-n .seg { flex: 0 1 46px; } .win-t .seg { flex: 0 1 96px; } .win-a .seg { flex: 0 1 46px; }
+.win-lcd.plain { align-items: flex-start; font-size: calc(14px * var(--fs)); font-weight: 500; line-height: 1.35; }
+.ask { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rew { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+
+/* 实体按键：底座露出的 3px 是键的厚度，按下去键面沉到底 */
+.key { position: relative; display: block; min-width: 0; padding: 0 0 3px; border: 0; border-radius: 10px; background: var(--key-base); }
+.key .face {
+  display: flex; align-items: center; justify-content: center; height: 100%; min-height: 41px; padding: 4px 14px; border-radius: 10px;
+  border: 1px solid var(--key-edge); background: linear-gradient(#fdfcfb, #efece7); box-shadow: inset 0 1px 0 #fff;
+  font-size: calc(15px * var(--fs)); font-weight: 600; color: var(--ink); white-space: nowrap;
+  transition: transform 120ms var(--ease-out);
+}
+.key:active .face { transform: translateY(3px); }
+.key.big .face { min-height: 53px; font-size: calc(18px * var(--fs)); }
+.key.dark { background: #1c1d21; }
+.key.dark .face { border-color: #1c1d21; background: linear-gradient(#4b4c54, var(--ink)); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.key.warn .face { color: var(--warn); }
+.key:disabled { cursor: default; background: none; }   /* 按不下去的键已经沉在底，不露底座 */
+.key:disabled .face { transform: translateY(3px); border-color: var(--disabled-ink); background: var(--disabled-bg); color: var(--disabled-ink); box-shadow: none; }
+.key .spin { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 800ms linear infinite; vertical-align: -2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 键位行：秤没连上，或选项是“按键记录”时才有 */
+.keyrow { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 250ms var(--ease-drawer), opacity 200ms var(--ease-out); }
+.keyrow[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.keyrow-in { min-height: 0; overflow: hidden; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.keyrow-in > * { margin-top: 10px; }
+
+/* 皮重条 */
+.tare { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 12px; margin-top: 10px; padding: 8px 8px 8px 12px; border-radius: 10px;
+  background: rgba(59, 60, 67, 0.035); box-shadow: inset 0 1px 2px rgba(59, 60, 67, 0.12), 0 1px 0 #fff;
+  transition: background-color 200ms ease, box-shadow 200ms ease; }
+.tare-text { min-width: 0; font-size: calc(14px * var(--fs)); line-height: 1.4; color: var(--ink); min-height: calc(2 * 1.4 * 14px * var(--fs)); display: flex; flex-direction: column; justify-content: center; }
+.tare-text .sync { color: var(--ink-2); }
+.tare[data-tone="err"] { background: var(--err-bg); box-shadow: inset 0 0 0 2px var(--err); }
+.tare[data-tone="err"] .cap, .tare[data-tone="err"] .tare-text { color: var(--err); }
+.tare[data-tone="err"] { grid-template-columns: auto 1fr; }
+.tare[data-tone="err"] .key { grid-column: 1 / -1; }
+
+/* ---------- 最近几箱（扁平） ---------- */
+.recent { margin-top: 20px; }
+.recent-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); }
+.recent-head h2 { margin: 0; font-size: calc(14px * var(--fs)); font-weight: 600; }
+.recent-head span { font-size: calc(14px * var(--fs)); color: var(--ink-2); }
+.recent ul { list-style: none; margin: 0; padding: 0; }
+.recent li + li { border-top: 1px solid var(--line); }
+.box-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 16px; border: 0; background: none; text-align: left; font-size: calc(16px * var(--fs)); }
+button.box-row:active { background: rgba(59, 60, 67, 0.08); }
+.box-row .seq { color: var(--ink-2); font-size: calc(14px * var(--fs)); }
+.box-row .tag { margin-left: 8px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: calc(12px * var(--fs)); color: var(--ink-2); }
+.box-row.slot i { height: 10px; border-radius: 4px; background: var(--sunken); }
+.box-row.slot i:first-child { width: 52px; } .box-row.slot i:last-child { width: 76px; }
+
+/* ---------- 模拟台与总览（不属于 APP） ---------- */
+.console { flex: none; width: 340px; max-width: 100%; padding: 16px; border-radius: 12px; background: #f6f5f3; font-size: 14px; }
+.console h2 { margin: 0 0 4px; font-size: 15px; }
+.console h3 { margin: 16px 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.console p { margin: 0; color: var(--ink-2); font-size: 13px; }
+.console .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.console button { padding: 7px 10px; border: 1px solid var(--edge); border-radius: 6px; background: #fff; font-size: 13px; }
+.console button:active { background: var(--line); }
+.console button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--w, 390px) - 8px)); justify-content: center; align-items: start; gap: 24px 20px; width: 100%; --fs: 1; }
+.gallery figure { margin: 0; padding: 12px; border-radius: 12px; background: var(--bg); }
+.gallery figcaption { margin: 10px 2px 0; font-size: 13px; color: var(--ink-2); }
+
+@media (max-width: 520px) {
+  body { background: var(--bg); }
+  .stage { padding: 0; gap: 0; }
+  .phone { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+  .console { width: 100%; border-radius: 0; }
+  .gallery { grid-template-columns: 1fr; padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer { transform: none; }
+  .keyrow { transition: opacity 200ms var(--ease-out); }
+  .key .face, .btn { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+    <header class="topbar">
+      <button class="back" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <div>
+        <h1>李四</h1>
+        <p>鸡蛋 中箱 · 批次 <span class="num">1208-01</span></p>
+        <div class="chips"><span class="chip" id="chipScale">秤已连接</span><span class="chip">打印机已连接</span></div>
+      </div>
+    </header>
+    <main class="body">
+      <div class="card note-card" id="noBoxCard" hidden>
+        <h2>这条规则没有包装箱</h2>
+        <button class="btn" data-act="changeRule">更换规则</button>
+      </div>
+      <div id="instHost"></div>
+      <div class="card note-card" id="tareCard" style="margin-top:12px" hidden>
+        <div class="live num" id="tareLive"></div>
+        <button class="btn" id="tareSet" data-act="setTare"></button>
+      </div>
+      <p class="event" id="event" role="status" hidden></p>
+      <section class="recent card">
+        <div class="recent-head"><h2>最近几箱</h2><span>全部 ›</span></div>
+        <ul id="recentList"></ul>
+      </section>
+    </main>
+    <footer class="footer"><button class="btn" id="finish" data-act="finish">确认计量完毕</button></footer>
+  </div>
+
+  <aside class="console" id="console">
+    <h2>模拟台</h2>
+    <p>这里代替真秤。点“最近几箱”里的一行是重称那一箱。</p>
+    <h3>秤台</h3>
+    <div class="row">
+      <button data-sim="load" data-v="one">放一箱</button>
+      <button data-sim="load" data-v="two">放两箱</button>
+      <button data-sim="load" data-v="stack">放一摞（5 还是 6 箱）</button>
+      <button data-sim="load" data-v="empty">放空箱</button>
+      <button data-sim="load" data-v="off">拿下</button>
+      <button data-sim="shake">晃一下</button>
+    </div>
+    <h3>出状况</h3>
+    <div class="row">
+      <button data-sim="link" id="simLink">秤断开</button>
+      <button data-sim="neg" id="simNeg">负零点</button>
+      <button data-sim="tareFail" id="simTare">皮重下发失败</button>
+      <button data-sim="noBox">规则没有包装箱</button>
+    </div>
+    <h3>选项</h3>
+    <div class="row">
+      <button data-opt="recordBy" data-v="auto">稳定后自动记录</button>
+      <button data-opt="recordBy" data-v="button">按键记录</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button data-opt="fs" data-v="1">字号 1.0</button>
+      <button data-opt="fs" data-v="1.3">字号 1.3</button>
+      <button data-opt="w" data-v="360">宽 360</button>
+      <button data-opt="w" data-v="390">宽 390</button>
+      <button data-opt="sound" data-v="toggle" id="optSound">提示音</button>
+    </div>
+    <h3>查看</h3>
+    <div class="row">
+      <button data-sim="gallery" id="simGallery">全部状态并排</button>
+      <button data-sim="reset">重置</button>
+    </div>
+  </aside>
+
+  <div class="gallery" id="gallery" hidden></div>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NB = ' ';
+const fmt2 = (c) => (c / 100).toFixed(2);                 // 0.01 斤的整数 → “92.00”
+const jin = (c) => String(c / 100);                        // 皮重写“4”，不写“4.00”
+
+/* ============ 七段读数：自己画，每个笔画一个多边形；没点亮的笔画留着，颜色很淡 ============ */
+const SEG = { W: 56, H: 100, T: 12, G: 1.6, GAP: 14, DOT: 20, PAD: 11 };
+const SEGMAP = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g', ' ': '' };
+const SHAPES = (() => {
+  const { W, H, T, G } = SEG, h = T / 2, m = H / 2;
+  const hz = (y) => [[h + G, y], [T + G, y - h], [W - T - G, y - h], [W - h - G, y], [W - T - G, y + h], [T + G, y + h]];
+  const vt = (x, y0, y1) => [[x, y0 + G], [x + h, y0 + h + G], [x + h, y1 - h - G], [x, y1 - G], [x - h, y1 - h - G], [x - h, y0 + h + G]];
+  return { a: hz(h), g: hz(m), d: hz(H - h), f: vt(h, h, m), b: vt(W - h, h, m), e: vt(h, m, H - h), c: vt(W - h, m, H - h) };
+})();
+/* ints 位整数、decs 位小数的读数窗。返回 set(text)：text 形如 "92.00"、"-4.00"、"5"；null 是全灭 */
+function makeSeg(host, ints, decs) {
+  const { W, H, T, GAP, DOT, PAD } = SEG, n = ints + decs;
+  const slotX = (i) => PAD + i * (W + GAP) + (i >= ints ? DOT : 0);
+  const width = slotX(n - 1) + W;
+  let html = `<svg viewBox="0 0 ${width} ${H}" aria-hidden="true"><g transform="skewX(-6) translate(${PAD - 1} 0)">`;
+  for (let i = 0; i < n; i++) {
+    html += `<g transform="translate(${slotX(i) - PAD} 0)">`;
+    for (const s of 'abcdefg') html += `<polygon data-s="${s}" points="${SHAPES[s].map((p) => p.join(',')).join(' ')}"/>`;
+    html += '</g>';
+  }
+  if (decs) html += `<rect data-dot x="${slotX(ints) - PAD - (GAP + DOT + T) / 2}" y="${H - T}" width="${T}" height="${T}" rx="2"/>`;
+  host.innerHTML = html + '</g></svg>';
+  const slots = [...host.querySelectorAll('svg > g > g')].map((g) => Object.fromEntries([...g.children].map((p) => [p.dataset.s, p])));
+  const dot = host.querySelector('[data-dot]');
+  let last;
+  return (text) => {
+    if (text === last) return;
+    last = text;
+    let chars = ' '.repeat(n);
+    if (text != null) {
+      const [ip, dp = ''] = String(text).split('.');
+      chars = ip.padStart(ints, ' ').slice(-ints) + dp.padEnd(decs, '0').slice(0, decs);
+    }
+    slots.forEach((polys, i) => { const on = SEGMAP[chars[i]] || ''; for (const s in polys) polys[s].classList.toggle('on', on.includes(s)); });
+    if (dot) dot.classList.toggle('on', text != null);
+  };
+}
+
+/* ============ 状态 ============ */
+const BOX = { name: '2号包装箱', unitC: 400 };
+const W0 = 9200;            // 标准净含量 92 斤
+const EMPTY_BELOW = 1000;   // weigh.empty-below-jin = 10 斤
+const OPT = { recordBy: 'auto', fs: 1, w: 390, sound: false };
+const demoBoxes = () => [9200, 9220, 9240, 9160].map((netC, i) => ({ seq: i + 1, group: i + 1, netC, manual: false }));
+const fresh = () => ({
+  link: 'on',               // on / connecting / lost / off
+  tare: { ...BOX }, tareSync: 'sent',   // sent / sending / failed
+  loadC: 0, readingC: 0, stable: true, settleAt: 0,
+  negZero: false, rawC: 0,
+  armed: true, recorded: null, k: 1, amb: null, reweigh: null,
+  boxes: demoBoxes(), groupSeq: 4, event: '', tareOpen: false,
+});
+let S = fresh();
+
+/* 合并称重的箱数识别：每箱净重最接近标准的 k；相邻箱数也在 ±10% 内时算“识别不准” */
+function detectK(platformC, tareUnitC) {
+  let best = null; const ok = [];
+  for (let k = 1; k <= 8; k++) {
+    const dev = Math.abs((platformC - k * tareUnitC) / k - W0);
+    if (!best || dev < best.dev) best = { k, dev };
+    if (dev * 10 <= W0) ok.push(k);
+  }
+  const nb = ok.find((k) => Math.abs(k - best.k) === 1);
+  return { k: best.k, amb: best.dev * 10 <= W0 && nb ? [Math.min(best.k, nb), Math.max(best.k, nb)] : null };
+}
+
+/* 由状态算出仪表上该显示什么。纯函数：实时页面和“全部状态并排”用同一个 */
+const PHASE_TEXT = { LOCKED: '未设皮重', UNSTABLE: '读数未稳定', EMPTY: '空秤', HOLD: '待拿下', ASK: '几箱？', READY: '已稳定', NEGATIVE_ZERO: '请消除负零点' };
+function viewOf(s, opt) {
+  const tareOk = !!s.tare && s.tareSync !== 'failed';   // 皮重没下发成，称重框保持未设皮重
+  const tu = tareOk ? s.tare.unitC : 0;
+  const loaded = s.readingC - tu >= EMPTY_BELOW;
+  const phase = s.link !== 'on' ? 'OFF' : s.negZero ? 'NEGATIVE_ZERO' : !tareOk ? 'LOCKED' : !s.stable ? 'UNSTABLE'
+    : !loaded ? 'EMPTY' : s.recorded ? 'RECORDED' : !s.armed ? 'HOLD' : s.amb ? 'ASK' : 'READY';
+  const netC = s.negZero ? s.rawC : s.readingC - tu * s.k;
+  const n = s.boxes.length, totalC = s.boxes.reduce((t, b) => t + b.netC, 0);
+  const tone = { RECORDED: 'ok', HOLD: 'warn', ASK: 'warn', NEGATIVE_ZERO: 'err', OFF: 'off' }[phase] || 'idle';
+  const reweighBox = s.reweigh && s.boxes.find((b) => b.seq === s.reweigh);
+  const v = {
+    phase, tone, canRecord: phase === 'READY',
+    num: ['LOCKED', 'UNSTABLE', 'EMPTY'].includes(phase) ? 'pale' : 'ink',
+    label: phase === 'NEGATIVE_ZERO' || phase === 'LOCKED' ? '秤上读数'
+      : s.reweigh ? `净重（重称第${NB}${s.reweigh}${NB}箱）` : s.k > 1 ? `净重（${s.k}${NB}箱）` : '净重',
+    phaseText: phase === 'OFF' ? { connecting: '正在连接…', lost: '秤断开了', off: '秤未连接' }[s.link] : phase === 'RECORDED' ? s.recorded : PHASE_TEXT[phase],
+    lamp: phase === 'OFF' ? false : s.negZero || s.stable,
+    digits: phase === 'OFF' ? null : fmt2(netC),
+    row2: phase === 'ASK' ? 'ask' : reweighBox && phase !== 'RECORDED' ? 'reweigh' : 'stats',
+    ask: s.amb, reweighText: reweighBox ? `第${NB}${reweighBox.seq}${NB}箱 · 原${NB}${fmt2(reweighBox.netC)}${NB}斤` : '',
+    stats: { n, total: fmt2(totalC), avg: n ? String(Math.round(totalC / n / 100)) : '-', raw: n ? fmt2(totalC / n) : '' },
+    keys: phase === 'OFF'
+      ? [{ act: 'connect', label: { connecting: '正在连接…', lost: '重新连接', off: '连接秤' }[s.link], dark: true, busy: s.link === 'connecting' }, { act: 'manualAdd', label: '手工加一箱' }]
+      : opt.recordBy === 'button' ? [{ act: 'record', label: '记录', dark: true, disabled: phase !== 'READY' }] : [],
+  };
+  if (!s.tare) v.tare = { text: '—', btn: s.tareOpen ? '收起' : '称空箱' };
+  else if (s.tareSync === 'failed') v.tare = { err: true, text: '皮重没有设到秤上：秤没有应答', btn: `重新设皮重${NB}${jin(s.tare.unitC)}${NB}斤` };
+  else v.tare = {
+    text: `${s.tare.name}${NB}${jin(s.tare.unitC)}${NB}斤` + (s.k > 1 ? ` ×${NB}${s.k} =${NB}${jin(s.tare.unitC * s.k)}${NB}斤` : ''),
+    sync: s.tareSync === 'sent' ? '已下发' : '下发中', btn: s.tareOpen ? '收起' : '称空箱',
+  };
+  return v;
+}
+
+/* ============ 仪表：骨架只建一次，之后只改属性和文字，背光的过渡才连得上 ============ */
+function createInstrument() {
+  const el = document.createElement('section');
+  el.className = 'inst'; el.setAttribute('aria-label', '称重仪表');
+  el.innerHTML = `
+    <div class="lcd" data-tone="idle" data-num="ink">
+      <div class="lcd-top"><span class="lcd-label"></span><span class="lcd-phase" role="status"></span></div>
+      <div class="lamp" data-on="false"><i aria-hidden="true"></i><span>稳定</span></div>
+      <div class="lcd-read"><div class="seg seg-main"></div><span class="unit">斤</span></div>
+    </div>
+    <div class="row2" data-mode="stats">
+      <div class="layer stats">
+        <div class="win win-n"><span class="cap">已称</span><div class="win-lcd"><div class="l1"><div class="seg"></div><span class="unit">箱</span></div></div></div>
+        <div class="win win-t"><span class="cap">累计</span><div class="win-lcd"><div class="l1"><div class="seg"></div><span class="unit">斤</span></div></div></div>
+        <div class="win win-a"><span class="cap">均重</span><div class="win-lcd"><div class="l1"><div class="seg"></div><span class="unit">斤</span></div><span class="raw num"></span></div></div>
+      </div>
+      <div class="layer ask">
+        <button class="key big warn" data-act="chooseK"><span class="face"></span></button>
+        <button class="key big warn" data-act="chooseK"><span class="face"></span></button>
+      </div>
+      <div class="layer rew">
+        <div class="win"><span class="cap">重称</span><div class="win-lcd plain num"></div></div>
+        <button class="key big" data-act="cancelReweigh"><span class="face">取消</span></button>
+      </div>
+    </div>
+    <div class="keyrow" data-open="false"><div class="keyrow-in"></div></div>
+    <div class="tare" data-tone="idle"><span class="cap">皮重</span><span class="tare-text num"></span><button class="key" data-act="tareBtn"><span class="face"></span></button></div>`;
+  const q = (sel) => el.querySelector(sel);
+  const lcd = q('.lcd'), row2 = q('.row2'), keyrow = q('.keyrow'), keyIn = q('.keyrow-in'), tare = q('.tare');
+  const setMain = makeSeg(q('.seg-main'), 3, 2);
+  const setN = makeSeg(q('.win-n .seg'), 3, 0), setT = makeSeg(q('.win-t .seg'), 4, 2), setA = makeSeg(q('.win-a .seg'), 3, 0);
+  const askKeys = [...el.querySelectorAll('.ask .key')];
+  const text = (node, t) => { if (node.textContent !== t) node.textContent = t; };
+  let keySig = null;
+  function update(v) {
+    lcd.dataset.tone = v.tone; lcd.dataset.num = v.num;
+    text(q('.lcd-label'), v.label); text(q('.lcd-phase'), v.phaseText);
+    q('.lamp').dataset.on = String(v.lamp);
+    setMain(v.digits);
+    q('.lcd-read').setAttribute('aria-label', v.digits == null ? '没有读数' : `${v.digits} 斤`);
+    row2.dataset.mode = v.row2;
+    el.querySelectorAll('.layer').forEach((l) => { l.inert = !l.classList.contains(v.row2 === 'reweigh' ? 'rew' : v.row2); });
+    setN(String(v.stats.n)); setT(v.stats.total); setA(v.stats.avg); text(q('.win-a .raw'), v.stats.raw);
+    if (v.ask) askKeys.forEach((k, i) => { k.dataset.v = v.ask[i]; text(k.firstChild, `${v.ask[i]}${NB}箱`); });
+    text(q('.rew .win-lcd'), v.reweighText);
+    const sig = JSON.stringify(v.keys);
+    if (sig !== keySig) {          // 键位行收起时留着原来的键，等收完再清，不然会先空一下
+      keySig = sig;
+      if (v.keys.length) keyIn.innerHTML = v.keys.map((k) => `<button class="key big ${k.dark ? 'dark' : ''}" data-act="${k.act}" ${k.disabled || k.busy ? 'disabled' : ''}><span class="face">${k.busy ? '<span class="spin" aria-hidden="true"></span>' : ''}${esc(k.label)}</span></button>`).join('');
+      keyrow.dataset.open = String(v.keys.length > 0);
+      keyrow.inert = !v.keys.length;
+    }
+    tare.dataset.tone = v.tare.err ? 'err' : 'idle';
+    const tt = q('.tare-text'), html = `<span>${esc(v.tare.text)}${v.tare.sync ? ` · <span class="sync">${v.tare.sync}</span>` : ''}</span>`;
+    if (tt.innerHTML !== html) tt.innerHTML = html;
+    text(q('.tare .key .face'), v.tare.btn);
+  }
+  return { el, update };
+}
+
+/* ============ 提示音 ============ */
+let audio = null;
+function beep(kind) {
+  try {   // 还没点过页面时浏览器不让震，也不必震
+    if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(kind === 'ok' ? 60 : [80, 60, 80]);
+  } catch (e) {}
+  if (!OPT.sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    (kind === 'ok' ? [[880, 0, 0.12]] : [[300, 0, 0.14], [300, 0.2, 0.14]]).forEach(([freq, at, len]) => {
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      osc.frequency.value = freq; osc.type = 'square'; gain.gain.value = 0.06;
+      osc.connect(gain).connect(audio.destination);
+      osc.start(audio.currentTime + at); osc.stop(audio.currentTime + at + len);
+    });
+  } catch (e) { /* 浏览器不让出声就算了 */ }
+}
+
+/* ============ 记录 ============ */
+const tareUnit = () => (S.tare && S.tareSync !== 'failed' ? S.tare.unitC : 0);
+const seqText = (a, b) => (a === b ? `第${NB}${a}${NB}箱` : `第${NB}${a}–${b}${NB}箱`);
+function record() {
+  if (!viewOf(S, OPT).canRecord) return;
+  const netC = S.readingC - tareUnit() * S.k;
+  if (S.reweigh) {
+    const b = S.boxes.find((x) => x.seq === S.reweigh), old = b.netC;
+    Object.assign(b, { netC, manual: false });
+    S.event = `第${NB}${b.seq}${NB}箱已重称：${fmt2(netC)}${NB}斤（原${NB}${fmt2(old)}${NB}斤）`;
+    S.recorded = `第${NB}${b.seq}${NB}箱已重称`; S.reweigh = null;
+  } else {
+    const per = Math.round(netC / S.k), group = ++S.groupSeq, first = S.boxes.length + 1;
+    for (let i = 0; i < S.k; i++) S.boxes.push({ seq: first + i, group, netC: i === S.k - 1 ? netC - per * (S.k - 1) : per, manual: false });
+    S.recorded = `${seqText(first, first + S.k - 1)}已记录`; S.event = '';
+  }
+  S.armed = false; beep('ok'); listDirty = true;
+}
+
+/* ============ 秤的模拟 ============ */
+function setLoad(c) { S.loadC = c; S.stable = false; S.settleAt = Date.now() + 900; }
+function tick() {
+  if (S.link === 'on') {
+    if (!S.stable) {
+      if (Date.now() >= S.settleAt) { S.readingC = S.loadC; S.stable = true; }
+      else S.readingC = Math.max(0, S.loadC + Math.round((Math.random() - 0.5) * 12) * 10);
+    }
+    const tu = tareUnit(), tareOk = !!S.tare && S.tareSync !== 'failed';
+    if (!S.negZero) {
+      if (S.stable && S.readingC - tu < EMPTY_BELOW) { S.armed = true; S.recorded = null; S.k = 1; S.amb = null; }   // 台面稳定空了，才允许记下一次
+      if (tareOk && S.stable && S.armed && S.readingC - tu >= EMPTY_BELOW) {
+        const d = S.reweigh ? { k: 1, amb: null } : detectK(S.readingC, tu);
+        if (!S.pickedK) { S.k = d.k; S.amb = d.amb; }
+      }
+      if (OPT.recordBy === 'auto') record();
+    }
+  }
+  paint();
+}
+
+/* ============ 画面 ============ */
+const inst = createInstrument();
+$('instHost').append(inst.el);
+let listDirty = true;
+function paintList() {
+  listDirty = false;
+  const shown = S.boxes.slice(-4).reverse();
+  $('recentList').innerHTML = shown.map((b) => `<li><button class="box-row" data-act="reweigh" data-v="${b.seq}" aria-label="重称第 ${b.seq} 箱">
+      <span class="seq num">第${NB}${b.seq}${NB}箱</span><span class="num">${fmt2(b.netC)}${NB}斤${b.manual ? '<span class="tag">手录</span>' : ''}</span></button></li>`).join('')
+    + Array.from({ length: 4 - shown.length }, () => '<li class="box-row slot" aria-hidden="true"><i></i><i></i></li>').join('');
+}
+function paint() {
+  const v = viewOf(S, OPT);
+  inst.update(v);
+  const chip = $('chipScale');
+  chip.textContent = S.link === 'on' ? '秤已连接' : S.link === 'connecting' ? '秤连接中' : '秤未连接';
+  chip.dataset.tone = S.link === 'on' || S.link === 'connecting' ? '' : 'err';
+  $('noBoxCard').hidden = !!S.tare;
+  $('tareCard').hidden = !S.tareOpen;
+  if (S.tareOpen) {
+    const on = S.link === 'on' && !S.negZero, ok = on && S.stable && S.readingC > 0;
+    $('tareLive').textContent = on ? `秤上${NB}${fmt2(S.readingC)}${NB}斤` : '秤未连接';
+    $('tareSet').textContent = ok ? `记为皮重${NB}${fmt2(S.readingC)}${NB}斤` : !on ? '秤未连接' : !S.stable ? '读数未稳定' : '秤上没有箱子';
+    $('tareSet').disabled = !ok;
+  }
+  $('event').hidden = !S.event; $('event').textContent = S.event;
+  $('finish').disabled = !S.boxes.length || !!S.reweigh;
+  if (listDirty) paintList();
+  $('simLink').textContent = S.link === 'on' ? '秤断开' : '秤回到附近';
+  $('simNeg').textContent = S.negZero ? '消除负零点' : '负零点';
+  $('simTare').textContent = S.tareSync === 'failed' ? '皮重恢复正常' : '皮重下发失败';
+  document.querySelectorAll('[data-opt]').forEach((b) => {
+    const k = b.dataset.opt;
+    b.setAttribute('aria-pressed', String(k === 'sound' ? OPT.sound : String(OPT[k]) === b.dataset.v));
+  });
+}
+function applyOpt() {   // 字号和宽度同时作用于手机和“全部状态并排”
+  for (const el of [$('phone'), $('gallery')]) {
+    el.style.setProperty('--fs', OPT.fs);
+    el.style.setProperty('--w', `${OPT.w}px`);
+  }
+}
+
+/* ============ 操作 ============ */
+function sendTare() { S.tareSync = 'sending'; setTimeout(() => { if (S.tareSync === 'sending') S.tareSync = 'sent'; }, 800); }
+const ACT = {
+  chooseK(v) { S.k = Number(v); S.amb = null; S.pickedK = true; record(); S.pickedK = false; },
+  cancelReweigh() { S.reweigh = null; },
+  record() { record(); },
+  connect() {
+    S.link = 'connecting';
+    setTimeout(() => { if (S.link !== 'connecting') return; S.link = 'on'; S.readingC = S.loadC; S.stable = true; S.armed = S.readingC - tareUnit() < EMPTY_BELOW; S.recorded = null; }, 1000);
+  },
+  manualAdd() { S.boxes.push({ seq: S.boxes.length + 1, group: ++S.groupSeq, netC: W0, manual: true }); listDirty = true; },
+  tareBtn() { if (S.tareSync === 'failed') sendTare(); else S.tareOpen = !S.tareOpen; },
+  changeRule() { S.tare = { ...BOX }; sendTare(); },
+  setTare() { S.tare = { name: '称的空箱', unitC: S.readingC }; S.tareOpen = false; S.armed = false; S.recorded = null; sendTare(); },
+  reweigh(v) { if (S.link === 'on') { S.reweigh = Number(v); S.event = ''; } },
+  finish() { S.event = '（原型到这里为止：下一页是汇总）'; },
+};
+const SIM = {
+  load(v) {
+    const w = W0 + Math.round((Math.random() - 0.5) * 16) * 10, t = BOX.unitC;
+    setLoad({ one: w + t, two: 2 * (w + t), stack: 52200, empty: t, off: 0 }[v]);
+  },
+  shake() { S.stable = false; S.settleAt = Date.now() + 1500; },
+  link() {
+    if (S.link === 'on') { S.link = S.boxes.length ? 'lost' : 'off'; S.recorded = null; S.amb = null; S.k = 1; beep('warn'); }
+    else ACT.connect();
+  },
+  neg() {
+    if (S.negZero) { S.negZero = false; S.loadC = 0; S.readingC = 0; S.stable = true; }
+    else { S.negZero = true; S.rawC = -60; S.armed = false; S.recorded = null; S.k = 1; S.amb = null; beep('warn'); }
+  },
+  tareFail() { if (S.tareSync === 'failed') sendTare(); else if (S.tare) S.tareSync = 'failed'; },
+  noBox() { S.tare = null; S.tareSync = 'sent'; S.k = 1; S.amb = null; },
+  reset() { S = fresh(); listDirty = true; },
+  gallery() { const g = $('gallery'), on = g.hidden; g.hidden = !on; $('phone').hidden = on; $('simGallery').setAttribute('aria-pressed', String(on)); if (on) buildGallery(); },
+};
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act], [data-sim], [data-opt]');
+  if (!t || t.disabled || t.closest('#gallery')) return;
+  if (t.dataset.act) ACT[t.dataset.act](t.dataset.v);
+  else if (t.dataset.sim) SIM[t.dataset.sim](t.dataset.v);
+  else {
+    const k = t.dataset.opt;
+    if (k === 'sound') OPT.sound = !OPT.sound; else OPT[k] = k === 'recordBy' ? t.dataset.v : Number(t.dataset.v);
+    applyOpt();
+  }
+  paint();
+});
+
+/* ============ 全部状态并排：同一个 viewOf，喂固定的状态 ============ */
+function buildGallery() {
+  const base = () => ({ ...fresh(), boxes: [...demoBoxes(), { seq: 5, group: 5, netC: 9200, manual: false }], groupSeq: 5 });
+  const auto = { recordBy: 'auto' }, btn = { recordBy: 'button' };
+  const cases = [
+    ['未设皮重（规则没有包装箱）', { tare: null }, auto],
+    ['读数未稳定', { readingC: 9584, stable: false }, auto],
+    ['空秤', {}, auto],
+    ['已稳定（按键记录时等按“记录”）', { readingC: 9600 }, btn],
+    ['已记录', { readingC: 9600, armed: false, recorded: `第${NB}5${NB}箱已记录` }, auto],
+    ['待拿下（连上时秤上已有箱子）', { readingC: 9600, armed: false }, auto],
+    ['几箱？', { readingC: 52200, k: 5, amb: [5, 6] }, auto],
+    ['负零点', { negZero: true, rawC: -60, armed: false }, auto],
+    ['合并 3 箱已记录', { readingC: 28800, k: 3, armed: false, recorded: `第${NB}3–5${NB}箱已记录` }, auto],
+    ['重称中', { reweigh: 3 }, auto],
+    ['皮重下发失败', { tareSync: 'failed' }, auto],
+    ['秤未连接', { link: 'off', boxes: [] }, auto],
+    ['秤断开了', { link: 'lost' }, auto],
+    ['正在连接', { link: 'connecting' }, auto],
+  ];
+  const g = $('gallery'); g.innerHTML = '';
+  for (const [name, patch, opt] of cases) {
+    const fig = document.createElement('figure'), it = createInstrument();
+    fig.dataset.case = name; fig.append(it.el);
+    const cap = document.createElement('figcaption'); cap.textContent = name; fig.append(cap);
+    g.append(fig);
+    it.update(viewOf({ ...base(), ...patch }, opt));
+  }
+}
+
+applyOpt();
+if (new URLSearchParams(location.search).has('gallery')) SIM.gallery();
+paint();
+setInterval(tick, 100);
+</script>
+</body>
+</html>
