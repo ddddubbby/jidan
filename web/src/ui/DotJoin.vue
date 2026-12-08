@@ -20,7 +20,11 @@ const parts = () => props.items ?? flat(slots.default?.() ?? [])
 /* 点宽 0.86em = 原来“ · ”（空格、点、空格）的宽 */
 .dj { --dj-w: 0.86em; display: block; overflow-x: clip; }
 .dj > span { display: block; margin-inline-start: calc(-1 * var(--dj-w)); }
-.dj-i { white-space: nowrap; }
+/* 每项是一个整体（inline-block）：放不下就整项换到下一行；只有一项比整行还宽时才在项内折行，不裁字，与 APP 的 DotLine 一致 */
+.dj-i { display: inline-block; box-sizing: border-box; max-width: 100%; padding-inline-start: var(--dj-w); }
+.dj-i::before { margin-inline-start: calc(-1 * var(--dj-w)); }
+.dj.end .dj-i { padding-inline: 0 var(--dj-w); }
+.dj.end .dj-i::after { margin-inline-end: calc(-1 * var(--dj-w)); }
 .dj-i::before, .dj.end .dj-i::after { content: "·"; content: "·" / " "; display: inline-block; width: var(--dj-w); text-align: center; } /* slop-ok: 分隔点只是装饰，读屏当空格；画成伪元素，落到行首行尾的才裁得掉 */
 .dj.end > span { margin-inline: 0 calc(-1 * var(--dj-w)); }
 .dj.end .dj-i::before { content: none; }
