@@ -69,16 +69,16 @@ function edit(r: RuleView | null) {
 
   <div class="bar rfilter">
     <div class="chips">
-      <div class="seg">
+      <div class="seg fade-x">
         <button :aria-pressed="kind === 'all'" @click="kind = 'all'">全部</button>
         <button :aria-pressed="kind === 'BUY'" @click="kind = 'BUY'">收购</button>
         <button :aria-pressed="kind === 'SELL'" @click="kind = 'SELL'">发货</button>
       </div>
-      <div class="seg">
+      <div class="seg fade-x">
         <button :aria-pressed="productId === 'all'" @click="productId = 'all'">全部商品</button>
         <button v-for="p in products" :key="p.id" :aria-pressed="productId === p.id" @click="productId = p.id">{{ p.name }}</button>
       </div>
-      <div class="seg">
+      <div class="seg fade-x">
         <button :aria-pressed="specId === 'all'" @click="specId = 'all'">全部规格</button>
         <button v-for="s in specs" :key="s.id" :aria-pressed="specId === s.id" @click="specId = s.id">{{ s.name }}</button>
       </div>
@@ -117,7 +117,9 @@ function edit(r: RuleView | null) {
 
 <style>
 /* 三组筛选（属性、商品、规格）：按钮与搜索框同高；组内间距 8、组与组 24，看得出是三组；离搜索框 16，换行时也是 16。
-   手机上每组单独起一行，放不下就在组内折行，都留在页边距以内 */
+   手机上每组单独起一行、不折行，放不下就这一行横向滚动（与顶部导航同一种写法）：滚动区伸到屏幕两边，
+   内边距等于页边距，所以不滚时左缘与标题对齐、滚到头时右边留出页边距；还有内容的那一边渐隐（.fade-x）。
+   上下各留 4 给焦点框，滚动区会裁掉它 */
 .bar.rfilter { row-gap: var(--sp-4); } /* 两个类：base.css 的 .bar 后加载，单个类会被它的 gap 盖掉 */
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
 /* 规则名不截断：放不下就折行；状态列只有“启用 / 已停用”几个字，收到最窄。手机上才用的那一格、价后面的“/箱”宽屏不显示（列头已写明是今日行情价） */
@@ -127,6 +129,8 @@ function edit(r: RuleView | null) {
 .t.rulest .pk, .t.rulest .perbox { display: none; }
 @media (max-width: 639px) {
   .chips { display: grid; flex: none; width: 100%; gap: var(--sp-2); }
+  .chips .seg { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-4)); padding: var(--sp-1) var(--sp-4); scroll-padding-inline: var(--sp-4); }
+  .chips .seg button { flex: none; }
   /* 手机上每条规则排成两行，不横向滚动（与采购入库单列表同一种排法）：上行规则名、今日行情价（缺价时是“录入基准价”）；
      下行占满一行：打包的各项、状态，放不下只在项与项之间折行 */
   .t.rulest, .t.rulest tbody { display: block; }
