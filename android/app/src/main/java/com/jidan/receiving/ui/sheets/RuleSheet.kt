@@ -7,16 +7,19 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.LinearLayout
 import android.graphics.Typeface
 import android.graphics.text.LineBreaker
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -215,9 +218,11 @@ class RuleSheet : JidanSheet() {
         b.lossMinus.isEnabled = idle
         b.lossPlus.isEnabled = idle
 
-        b.priceRow.isVisible = state.pricedToday
-        b.priceNoteRow.isVisible = state.pricedToday
         val text = state.priceText
+        val base = state.rule?.basePrice
+        b.priceBlock.isVisible = state.pricedToday
+        // 跟随基准价时框里的占位就写着基准价，下面不再写一行；改过价或今日没有基准价时才有这一行
+        b.priceNoteRow.isVisible = base == null || text.isNotBlank()
         syncingPrice = true
         if (b.priceInput.text?.toString() != text) {
             b.priceInput.setText(text)
@@ -225,15 +230,30 @@ class RuleSheet : JidanSheet() {
         }
         syncingPrice = false
         b.priceInput.isEnabled = idle
-        val base = state.rule?.basePrice
-        b.priceNote.text = when {
-            base == null -> getString(R.string.rule_sheet_price_no_base)
-            text.isBlank() -> getString(R.string.rule_sheet_price_follows, formatNum(base))
-            else -> getString(R.string.rule_sheet_price_own, formatNum(base))
+        b.priceInput.hint = if (base == null) getString(R.string.rule_sheet_price_hint) else followHint(formatNum(base))
+        b.priceNote.text = if (base == null) {
+            getString(R.string.rule_sheet_price_no_base)
+        } else {
+            getString(R.string.rule_sheet_price_own, formatNum(base))
         }
         b.priceNote.setTextColor(ContextCompat.getColor(requireContext(), if (base == null) R.color.warn_ink else R.color.ink_2))
+        // 有基准价时“基准价 180 · 改回跟随基准价”连成一句；没有基准价时说明占满这一行，按钮靠右
+        b.priceNote.updateLayoutParams<LinearLayout.LayoutParams> {
+            width = if (base == null) 0 else LinearLayout.LayoutParams.WRAP_CONTENT
+            weight = if (base == null) 1f else 0f
+        }
         b.priceFollow.isVisible = text.isNotBlank()
         b.priceFollow.isEnabled = idle
+    }
+
+    /**
+     * 跟随基准价时的占位“180（跟随）”：“（跟随）”缩到行内单位那一档（[NumText.UNIT_SCALE_ROW]）。
+     * 输入框是单行，放不下时会切掉开头的数字；这样 1.3 倍字号下“180.5（跟随）”也放得下。
+     */
+    private fun followHint(price: String): CharSequence {
+        val hint = SpannableStringBuilder(getString(R.string.rule_sheet_price_hint_follow, price))
+        hint.setSpan(RelativeSizeSpan(NumText.UNIT_SCALE_ROW), price.length, hint.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return hint
     }
 
     /**

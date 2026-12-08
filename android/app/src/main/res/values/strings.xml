@@ -132,10 +132,10 @@
     <string name="rule_sheet_box_empty">没有启用的包装箱</string>
     <string name="rule_sheet_price">今日行情价</string>
     <string name="rule_sheet_price_hint">跟随基准价</string>
+    <string name="rule_sheet_price_hint_follow">%1$s（跟随）</string>
     <string name="rule_sheet_price_unit">元/&#8288;箱</string>
     <string name="rule_sheet_price_follow">改回跟随基准价</string>
-    <string name="rule_sheet_price_follows">跟随今日基准价 %1$s&#160;元/&#8288;箱</string>
-    <string name="rule_sheet_price_own">今&#8288;日&#8288;基&#8288;准&#8288;价 %1$s&#160;元/&#8288;箱</string>
+    <string name="rule_sheet_price_own">基&#8288;准&#8288;价 %1$s&#160;·</string>
     <string name="rule_sheet_price_no_base">无&#8288;基&#8288;准&#8288;价</string>
     <string name="rule_sheet_price_need">填写今日行情价</string>
     <string name="rule_sheet_price_positive">行情价要大于 0</string>
