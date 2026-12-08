@@ -224,8 +224,7 @@
                                 android:id="@+id/phaseText"
                                 style="@style/Text.ScaleLabel.Phase"
                                 android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:gravity="end" />
+                                android:layout_height="wrap_content" />
                         </com.jidan.receiving.ui.widgets.EdgeRow>
 
                         <Space

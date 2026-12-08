@@ -58,6 +58,7 @@ import com.jidan.receiving.ui.widgets.bindEventTone
 import com.jidan.receiving.ui.widgets.bindReprint
 import com.jidan.receiving.ui.widgets.columnWidth
 import com.jidan.receiving.ui.widgets.dp
+import com.jidan.receiving.ui.widgets.inkEnd
 import com.jidan.receiving.ui.widgets.printerChip
 import com.jidan.receiving.ui.widgets.scaleChip
 import kotlinx.coroutines.launch
@@ -256,13 +257,13 @@ class WeighFragment : Fragment() {
         renderTareCard(b, state)
 
         b.netLabel.text = when {
-            // 负零点时大数字是秤此刻的读数，不是净重
-            state.phase == WeighPhase.NEGATIVE_ZERO -> getString(R.string.weigh_net_scale)
+            // 负零点、没有皮重（未设皮重）时大数字是秤此刻的读数，不是净重
+            state.phase == WeighPhase.NEGATIVE_ZERO || state.phase == WeighPhase.LOCKED -> getString(R.string.weigh_net_scale)
             state.reweighSeq != null -> getString(R.string.weigh_net_reweigh, state.reweighSeq)
             state.k > 1 -> getString(R.string.weigh_net_k, state.k)
             else -> getString(R.string.weigh_net)
         }
-        b.phaseText.text = phaseLabel(state)
+        b.phaseText.text = inkEnd(phaseLabel(state))
         b.phaseText.setTextColor(
             ContextCompat.getColor(
                 ctx,
@@ -291,7 +292,6 @@ class WeighFragment : Fragment() {
                 ctx,
                 when {
                     state.phase.numberTone() == NumberTone.PALE -> R.color.idle
-                    state.phase.numberTone() == NumberTone.FADED -> R.color.disabled_ink
                     onInk -> R.color.on_accent
                     else -> R.color.ink
                 },
