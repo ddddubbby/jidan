@@ -71,6 +71,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 @media (hover: hover) { .btn.ghost:hover { background: var(--press); color: var(--ink); } }
 .btn.red { border-color: transparent; background: none; color: var(--err); }
 @media (hover: hover) { .btn.red:hover { background: var(--err-bg); } }
+/* danger：确认框里不可撤销的那一下（作废）。白底、红字、红细边，与 APP 放弃确认的按钮同款 */
+.btn.danger { border-color: var(--err); background: var(--surface); color: var(--err); }
+@media (hover: hover) { .btn.danger:hover { border-color: var(--err); background: var(--err-bg); } }
+.btn.danger:active { background: var(--err-bg); }
 .btn.sm { min-height: var(--h-btn-sm); padding: 0 var(--sp-3); }
 .btn.lg { min-height: var(--h-btn-lg); padding: 0 var(--sp-5); font-size: var(--fs-md); line-height: var(--lh-md); }
 .btn:disabled { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--disabled-ink); cursor: default; transform: none; }
