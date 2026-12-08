@@ -354,12 +354,13 @@ class RuleSheet : JidanSheet() {
     /**
      * 候选都是同商品规格的，副文字只写会不同的：“2号包装箱 4 斤 · 每斤尾差 0.4 元 · 每箱损耗 −1 斤”，损耗为 0 不写。
      * 建单页的规则行还用 [com.jidan.receiving.ui.create.packText]，这里单独拼。
+     * 每一项整体不断开，放不下时只在“ · ”后面折行，不会把“每箱损耗”拆到两行。
      */
     private fun candidateDiff(r: RuleViewDto): String = listOfNotNull(
-        r.tareName?.let { box -> r.tareJin?.let { "$box ${TextGlue.withUnit(formatNum(it), "斤")}" } ?: box },
+        r.tareName?.let { box -> r.tareJin?.let { "$box ${formatNum(it)} 斤" } ?: box },
         getString(R.string.rule_sheet_candidate_coef, formatNum(r.coef)),
-        lossText(r.lossJin)?.let { "每箱损耗 ${TextGlue.withUnit(it.removeSuffix(" 斤"), "斤")}" },
-    ).joinToString("${TextGlue.NBSP}· ")
+        lossText(r.lossJin)?.let { "每箱损耗 $it" },
+    ).joinToString("${TextGlue.NBSP}· ") { TextGlue.noBreak(it.replace(' ', TextGlue.NBSP)) }
 
     private fun showKeyboard(v: View) {
         v.requestFocus()
