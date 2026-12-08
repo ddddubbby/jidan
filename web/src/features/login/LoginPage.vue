@@ -76,7 +76,8 @@ function next() {
         </label>
         <p class="inline-err" role="alert">{{ error }}</p>
         <button v-if="step === 'busy'" type="button" class="btn primary lg" disabled><span class="spin"></span> 登录中</button>
-        <button v-else type="submit" class="btn primary lg">登录</button>
+        <!-- 两格都填了才是炭黑主按钮；没填完是“还差”那种弱化样式，点了照旧直达还缺的那一格 -->
+        <button v-else type="submit" class="btn lg" :class="step === 'go' ? 'primary' : 'todo'">登录</button>
       </div>
     </form>
   </div>
