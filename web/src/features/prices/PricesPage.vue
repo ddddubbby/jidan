@@ -197,7 +197,7 @@ function backTo() {
           <td class="nb">
             <span v-if="r.err" class="inline-err">没存上</span>
             <span v-else-if="r.price != null" class="muted okmark">{{ r.saved ? '已保存' : '已录' }}</span>
-            <span v-else class="stx">未录</span>
+            <span v-else class="warnmark"><span class="ambdot" aria-hidden="true"></span>未录</span>
             <span v-if="!r.err && noteOf(r)" class="muted waitnote">{{ noteOf(r) }}</span>
           </td>
         </tr>

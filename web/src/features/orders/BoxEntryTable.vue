@@ -122,6 +122,7 @@ defineExpose({ focus: () => addEl.value?.focus() })
             @input="editBad = false"
           />
           <button v-else class="netbtn" :aria-label="`改第 ${i + 1} 箱净重`" @click="startEdit(i)"><Num :value="jin(n)" unit="斤" /></button>
+          <span v-if="editing === i" class="netbtn edsz" aria-hidden="true"><Num :value="jin(n)" unit="斤" /></span>
         </td>
         <td class="r nb">
           <button v-if="editing !== i" class="btn sm ghost del" :aria-label="`删除第 ${i + 1} 箱`" @click="remove(i)">删除</button>
@@ -184,6 +185,10 @@ defineExpose({ focus: () => addEl.value?.focus() })
 .boxes .edin, .boxes .addrow input.in, .boxes .pastebox { padding-left: calc(var(--sp-2) - 1px); }
 .boxes .pastebox { width: calc(100% + var(--sp-2)); }
 .boxes .edin { height: var(--h-btn-sm); width: 110px; }
+/* 手机上改净重的输入框不撑列宽（自身宽 0），最小宽度取这一格的宽再加左边探出去的 8：列宽由各箱的数定，改与不改各列不跳 */
+@media (max-width: 639px) { .boxes .edin { width: 0; min-width: calc(100% + var(--sp-2)); } }
+/* 正在改的那箱的数留一个看不见、不占高的影子（放在格子最后），这一格撑出的列宽和不改时一样 */
+.boxes .edsz { display: block; height: 0; padding-block: 0; overflow: hidden; visibility: hidden; }
 .boxes .del { opacity: 0; color: var(--ink-2); transition: opacity var(--t-hover) var(--ease-out); }
 .boxes tr:focus-within .del { opacity: 1; }
 @media (hover: hover) { .boxes tr:hover .del { opacity: 1; } }

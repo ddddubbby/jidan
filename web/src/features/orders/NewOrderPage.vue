@@ -350,9 +350,11 @@ onBeforeUnmount(() => {
         <div class="lbl"><i><span v-if="stepState('boxes') === 'done'" class="ic ic-check" aria-hidden="true"></span><template v-else>{{ stepMark('boxes') }}</template></i>逐箱净重</div>
         <div>
           <template v-if="warehouseId != null">
-            <div v-if="boxes.length" class="nw-sum">
-              <b class="num">{{ boxes.length }} 箱，共 {{ jin(totalJin) }}斤<template v-if="result && result.boxCount">，均重 {{ num(result.avgJin ?? 0) }}斤</template></b>
-            </div>
+            <DotJoin v-if="boxes.length" class="num nw-sum">
+              <Num :value="boxes.length" unit="箱" />
+              <Num :value="jin(totalJin)" unit="斤" />
+              <span v-if="result && result.boxCount">均重 <Num :value="num(result.avgJin ?? 0)" unit="斤" /></span>
+            </DotJoin>
             <div class="twrap"><BoxEntryTable ref="boxTable" v-model="boxes" /></div>
           </template>
         </div>
@@ -413,8 +415,9 @@ onBeforeUnmount(() => {
 .pick button > span:first-child { min-width: 0; }
 /* 每条规则两行字（名称、包装），高 = 上下留白 8+8、两行 22+4+18、分隔线 1 = 61。露出 4 条半，截在半行处一看就知道还能往下滚 */
 .pick.rulepick { max-height: calc(4.5 * 61px); }
-.nw-sum { margin-bottom: var(--sp-3); }
-.nw-sum b { font-weight: var(--fw-label); }
+/* 已录几箱、共几斤、均重：写法同 APP 的“已称 5 箱 · 460.6 斤”，数与单位之间空一格 */
+.nw-sum { margin-bottom: var(--sp-3); font-weight: var(--fw-label); }
+.nw-sum .nu::before { content: " "; }
 .nw-steps .twrap { border: var(--hair); }
 .nw-steps .t.boxes { border: 0; }
 .nw-side { position: sticky; top: var(--sp-5); padding: var(--sp-5); }

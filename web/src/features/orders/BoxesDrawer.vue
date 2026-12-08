@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { errorText } from '../../api/http'
 import { getRecords, saveBoxes, type BoxRec, type OrderDetail, type OrderRecords } from '../../api/orders'
+import DotJoin from '../../ui/DotJoin.vue'
 import Drawer from '../../ui/Drawer.vue'
 import Num from '../../ui/Num.vue'
 import { dot } from '../../ui/date'
@@ -190,7 +191,8 @@ async function addBoxes() {
               <button v-else-if="editable" class="netbtn" :disabled="busy" :aria-label="`改第 ${b.seq} 箱净重`" @click="startEdit(b)"><Num :value="jin(b.netJin)" unit="斤" /></button>
               <b v-else class="num"><Num :value="jin(b.netJin)" unit="斤" /></b>
               <span v-if="b.manual" class="tag">手录</span>
-              <span v-if="b.manual && b.rawJin != null && editing !== b.seq" class="orig">秤读数 {{ jin(b.rawJin) }}斤</span>
+              <span v-if="b.manual && b.rawJin != null" class="orig">秤读数 {{ jin(b.rawJin) }}斤</span>
+              <span v-if="editing === b.seq" class="netbtn edsz" aria-hidden="true"><Num :value="jin(b.netJin)" unit="斤" /></span>
             </td>
             <!-- 没用包装箱（Web 录的净重、APP 没设皮重）两格都是 — -->
             <td class="nb">{{ b.tareName || '—' }}</td>
@@ -234,12 +236,12 @@ async function addBoxes() {
     <p v-else class="muted">加载中…</p>
 
     <template v-if="editable && touched" #foot>
-      <p class="bxsum">
-        <span class="nb"><s v-if="base.n !== p?.boxCount">{{ base.n }}</s> {{ p?.boxCount }} 箱</span> ·
-        <span class="nb">均重 <s v-if="base.avg !== p?.avgJin">{{ base.avg }}</s> {{ p?.avgJin ?? '—' }} 斤</span> ·
-        <span class="nb"><s v-if="base.price != null && p?.unitPrice != null && base.price !== p.unitPrice">{{ base.price }}</s> {{ p?.unitPrice ?? '—' }} 元/箱</span> ·
-        <span class="nb"><s v-if="base.amount != null && p?.amount != null && base.amount !== p.amount">{{ money(base.amount) }}</s> {{ money(p?.amount) }} 元</span>
-      </p>
+      <DotJoin class="bxsum" end>
+        <span><template v-if="base.n !== p?.boxCount"><s>{{ base.n }}</s>{{ ' ' }}</template>{{ p?.boxCount }} 箱</span>
+        <span>均重 <template v-if="base.avg !== p?.avgJin"><s>{{ base.avg }}</s>{{ ' ' }}</template>{{ p?.avgJin ?? '—' }} 斤</span>
+        <span><template v-if="base.price != null && p?.unitPrice != null && base.price !== p.unitPrice"><s>{{ base.price }}</s>{{ ' ' }}</template>{{ p?.unitPrice ?? '—' }} 元/箱</span>
+        <span><template v-if="base.amount != null && p?.amount != null && base.amount !== p.amount"><s>{{ money(base.amount) }}</s>{{ ' ' }}</template>{{ money(p?.amount) }} 元</span>
+      </DotJoin>
     </template>
   </Drawer>
 </template>
@@ -253,8 +255,8 @@ async function addBoxes() {
 @media (hover: hover) { .mfilter:hover { border-color: var(--ink); } }
 .mfilter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-accent); }
 .boxes td .tag { margin-left: var(--sp-2); }
-/* 改过流水后的页脚：一行写完箱数、均重、单价、金额，放不下只在“·”处折行；旧值划掉、用次级字 */
-.bxsum { margin: 0; text-align: right; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+/* 改过流水后的页脚：一行写完箱数、均重、单价、金额，放不下只在项与项之间折行，折行处不画点；旧值划掉、用次级字 */
+.bxsum { text-align: right; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .bxsum s { color: var(--ink-2); font-weight: var(--fw-body); }
 /* 手机上抽屉只有一屏宽：称重时间让位，格子收紧，表格留在页边距以内 */
 @media (max-width: 639px) {
