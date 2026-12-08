@@ -135,7 +135,8 @@ class RuleSheet : JidanSheet() {
         isCancelable = !state.busy
 
         if (!state.unbound) {
-            bindHead(b.head, state.rule?.name ?: getString(R.string.rule_sheet_title))
+            // 规则已停用时仍写这张单的规则名；确实不知道名字时才写“定价规则”
+            bindHead(b.head, state.rule?.name ?: state.boundRuleName ?: getString(R.string.rule_sheet_title))
             b.goneRow.isVisible = state.ruleGone
             b.editBlock.isVisible = state.rule != null
             if (state.rule != null) renderEdits(b, state)
@@ -143,7 +144,7 @@ class RuleSheet : JidanSheet() {
             b.saveError.isVisible = state.error.isNotBlank()
             b.saveError.text = state.error
             b.dirtyActions.isVisible = state.dirty
-            // 规则停用时“更换规则”在提示条右边（描边小按钮），下面这个安静的不出现
+            // 规则停用时“更换规则”在提示下面靠右（描边小按钮），下面这个安静的不出现
             b.boundActions.isVisible = !state.dirty && !state.ruleGone
             b.revert.isEnabled = !state.busy
             val blocked = state.blocked
@@ -171,15 +172,11 @@ class RuleSheet : JidanSheet() {
         }
     }
 
-    /**
-     * 标题下一行的几段：选规则时只写商品规格；有规则时“粉蛋 360枚/箱 · 标准 90 斤/箱”。
-     * 规则已停用时标题是“定价规则”，规则名写在这一行最前面。
-     */
+    /** 标题下一行的几段：选规则时只写商品规格；有规则时（停用了也一样）“粉蛋 360枚/箱 · 标准 90 斤/箱”。 */
     private fun subtitle(state: RuleSheetState): List<String> {
         val scope = "${state.productName} ${state.specName}".trim()
         if (state.unbound) return listOf(scope)
         return listOfNotNull(
-            state.boundRuleName?.takeIf { state.rule == null },
             scope,
             state.standardNetJin?.let { TextGlue.noBreak("标准") + TextGlue.NBSP + TextGlue.withUnit(formatNum(it), "斤/箱") },
         )

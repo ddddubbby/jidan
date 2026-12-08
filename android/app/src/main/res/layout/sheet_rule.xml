@@ -13,7 +13,7 @@
         android:id="@+id/head"
         layout="@layout/view_sheet_head" />
 
-    <!-- 标题下的副标题，不随内容滚动：商品规格；有规则时再写标准净含量，规则已停用时前面再写规则名。
+    <!-- 标题下的副标题，不随内容滚动：商品规格；有规则时再写标准净含量（规则已停用时也一样，规则名仍在标题上）。
          紧贴标题栏（抵掉标题栏底下的 8）。放不下时在“ · ”处换行、不画点 -->
     <com.jidan.receiving.ui.widgets.DotLine
         android:id="@+id/scope"
@@ -74,26 +74,23 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <!-- 规则已停用或换了规格：不能改，下面直接列出可换的；右边“更换规则”与称重页皮重行的“换”同一种描边小按钮，
-                     收起、再列出候选（下面那个安静的“更换规则”这时不出现） -->
+                <!-- 规则已停用或换了规格：不能改，下面直接列出可换的。提示占满一行；下面靠右是“更换规则”，
+                     与称重页皮重行的“换”同一种描边小按钮，收起、再列出候选（下面那个安静的“更换规则”这时不出现）。
+                     按钮上下各有 4 的透明边：看上去离提示 8、离下面的“本单收购价”12 -->
                 <LinearLayout
                     android:id="@+id/goneRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:layout_marginBottom="4dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
+                    android:layout_marginBottom="8dp"
+                    android:orientation="vertical"
                     android:visibility="gone">
 
                     <TextView
                         android:id="@+id/gone"
                         style="@style/Note.Warn"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:minHeight="40dp"
                         android:text="@string/rule_sheet_gone" />
 
                     <com.google.android.material.button.MaterialButton
@@ -101,7 +98,8 @@
                         style="@style/Widget.Jidan.Button.Outlined.Compact"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_gravity="end"
+                        android:layout_marginTop="4dp"
                         android:text="@string/rule_sheet_change" />
                 </LinearLayout>
 
