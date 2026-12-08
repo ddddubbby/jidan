@@ -62,15 +62,15 @@ async function flip(run: () => Promise<void>) {
 </script>
 
 <template>
-  <div class="top narrow"><div><h1>规格与皮重</h1></div></div>
-  <div v-if="loadErr" class="result err narrow">
+  <div class="top"><div><h1>规格与皮重</h1></div></div>
+  <div v-if="loadErr" class="result err">
     <b>加载失败</b>{{ loadErr }} <button class="btn sm" @click="load">重试</button>
   </div>
   <template v-else-if="!loading">
-    <div class="top narrow sect first"><h2>包装规格</h2><div class="acts"><button class="btn" @click="openAdd('spec')">新增规格</button></div></div>
-    <div class="twrap narrow">
+    <div class="top sect first"><h2>包装规格</h2><div class="acts"><button class="btn" @click="openAdd('spec')">新增规格</button></div></div>
+    <div class="twrap">
     <table class="t">
-      <thead><tr><th>规格名称</th><th class="r">每箱枚数</th><th class="r">标准净含量 W0</th><th>规则</th><th>启用</th></tr></thead>
+      <thead><tr><th>规格名称</th><th class="r">每箱枚数</th><th class="r">标准净含量</th><th>规则</th><th>启用</th></tr></thead>
       <tbody>
         <tr v-for="s in specs" :key="s.id">
           <td>
@@ -92,8 +92,8 @@ async function flip(run: () => Promise<void>) {
     </table>
     </div>
 
-    <div class="top narrow sect"><h2>包装箱皮重</h2><div class="acts"><button class="btn" @click="openAdd('tare')">新增包装箱</button></div></div>
-    <div class="twrap narrow">
+    <div class="top sect"><h2>包装箱皮重</h2><div class="acts"><button class="btn" @click="openAdd('tare')">新增包装箱</button></div></div>
+    <div class="twrap">
     <table class="t">
       <thead><tr><th>包装箱</th><th class="r">皮重</th><th>启用</th><th>APP 热键</th></tr></thead>
       <tbody>

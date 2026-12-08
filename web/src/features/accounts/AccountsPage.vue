@@ -97,14 +97,14 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
 </script>
 
 <template>
-  <div class="top narrow">
+  <div class="top">
     <div><h1>磅秤员账号</h1></div>
     <div class="acts"><button class="btn dark" @click="drawer = true">新增磅秤员</button></div>
   </div>
 
-  <div v-if="error" class="result err narrow" role="alert">{{ error }}</div>
+  <div v-if="error" class="result err" role="alert">{{ error }}</div>
 
-  <table class="t narrow">
+  <table class="t">
     <thead>
       <tr><th>姓名</th><th>手机号（登录名）</th><th class="narrowhide">最近登录</th><th>状态</th><th class="r"></th></tr>
     </thead>
@@ -113,7 +113,7 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
         <td class="acname"><b>{{ a.name }}</b></td>
         <td class="num nb">{{ fmtPhone(a.phone ?? '') }}</td>
         <td class="num muted nb narrowhide">{{ when(a.lastLoginAt) }}</td>
-        <td><span v-if="a.enabled" class="stx">启用</span><span v-else class="pill off">已停用</span></td>
+        <td><span :class="a.enabled ? 'nb' : 'stx'">{{ a.enabled ? '启用' : '已停用' }}</span></td>
         <td class="r nb">
           <span class="acops">
             <button class="link" @click="askReset(a)">重置密码</button>
@@ -152,8 +152,6 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
 .acname { min-width: 9em; overflow-wrap: anywhere; }
 .acname b { font-weight: var(--fw-label); }
 .acops { display: inline-flex; align-items: center; gap: var(--sp-4); }
-/* 启用是常态，只是次级字；已停用是例外，装成不可用底的标签，一眼分开 */
-.pill.off { border-color: transparent; background: var(--disabled-bg); }
 @media (max-width: 639px) {
   /* 手机上两个操作上下叠放，姓名不再撑宽：整行放得进一屏，操作完整可见 */
   .acname { min-width: 0; }

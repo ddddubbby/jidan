@@ -176,10 +176,6 @@ async function commitDate(iso: string, close: () => void) {
 .sheet .t th:first-child, .sheet .t td:first-child { padding-left: var(--sp-5); }
 .sheet .t th:last-child, .sheet .t td:last-child { padding-right: var(--sp-5); }
 .sheet table.t tbody tr:last-child td { border-radius: 0; }
-@media (max-width: 639px) {
-  /* 两列时这两格各占一行，前面空出来的格子由后面的字段补上 */
-  .info { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; }
-}
 @media (max-width: 1099px) {
   /* 字段区、“商品行”标题、表格首列同一条左缘（16） */
   .info { padding-inline: var(--sp-1); }
@@ -188,12 +184,21 @@ async function commitDate(iso: string, close: () => void) {
   .sheet .t th:last-child, .sheet .t td:last-child { padding-right: var(--sp-4); }
 }
 @media (max-width: 639px) {
-  /* 手机上商品行不横向滚动：每一格写成“名称在上、值在下”，两列排开，与上面的表头字段同一种排法、同一条左缘。
-     名称取自格子的 data-k，与宽屏表头同字 */
+  /* 手机上表头与商品行都排成一列收据式明细，与定价规则抽屉的收购价明细（.pd）同一套：名称靠左、值靠右，
+     行与行之间一条细线，细线与文字同一条左右缘。可改的农户、仓库、日期照样带虚下划线、点开就改 */
+  .info { display: block; padding: var(--sp-3) var(--sp-4); }
+  .info > .cell { display: flex; align-items: baseline; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: var(--hair); }
+  .info > .cell:first-child { padding-top: 0; border-top: 0; }
+  .info > .cell:last-child { padding-bottom: 0; }
+  .info .cell .k { flex: none; font-size: var(--fs-sm); line-height: var(--lh-sm); }
+  .info .cell .v { margin: 0 0 0 auto; min-width: 0; text-align: right; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-body); }
+  /* 商品行：名称取自格子的 data-k（与宽屏表头同字）；均重格的“原始 · 共”小字贴在数值左边，与 .pd 的小字说明一样 */
   .t.line, .t.line tbody { display: block; }
   .t.line thead { display: none; }
-  .t.line tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1) 0; padding: 0 var(--sp-1) var(--sp-3); }
-  .sheet .t.line td, .sheet .t.line td:first-child, .sheet .t.line td:last-child { height: auto; padding: var(--sp-2) var(--sp-3); border: 0; text-align: left; white-space: normal; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-label); overflow-wrap: anywhere; }
-  .t.line td::before { content: attr(data-k); display: block; margin-bottom: 2px; font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-body); color: var(--ink-2); }
+  .t.line tr { display: block; padding: 0 var(--sp-4) var(--sp-3); }
+  .sheet .t.line td, .sheet .t.line td:first-child, .sheet .t.line td:last-child { display: flex; align-items: baseline; gap: var(--sp-3); height: auto; padding: var(--sp-2) 0; border: 0; border-top: var(--hair); text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  .sheet .t.line td:first-child { border-top: 0; }
+  .t.line td::before { content: attr(data-k); order: -1; flex: none; margin-right: auto; color: var(--ink-2); }
+  .t.line td .sub { order: -1; flex: 0 1 auto; min-width: 0; }
 }
 </style>

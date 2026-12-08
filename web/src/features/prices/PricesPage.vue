@@ -149,7 +149,7 @@ function backTo() {
 
 <template>
   <button v-if="back" class="crumb" @click="backTo"><i class="ic ic-back" aria-hidden="true"></i>回到{{ back.label }}</button>
-  <div class="top narrow">
+  <div class="top">
     <div><h1>每日基准价</h1></div>
     <div class="acts">
       <button class="btn ghost" @click="go(-1)"><i class="ic ic-back" aria-hidden="true"></i>前一天</button>
@@ -158,7 +158,7 @@ function backTo() {
     </div>
   </div>
 
-  <div v-if="loadErr" class="result err narrow">
+  <div v-if="loadErr" class="result err">
     <b>加载失败</b>{{ loadErr }} <button class="btn sm" @click="load">重试</button>
   </div>
   <template v-else-if="!loading">
@@ -170,7 +170,7 @@ function backTo() {
       </div>
     </div>
 
-    <div class="twrap narrow">
+    <div class="twrap">
     <table class="t prices">
       <thead>
         <tr><th>规格</th><th class="r">标准净含量</th><th class="r mhide">前一天</th><th class="pcol">基准价（元/箱）</th><th>状态</th></tr>
@@ -178,7 +178,7 @@ function backTo() {
       <tbody>
         <template v-for="r in rows" :key="r.specId">
         <tr :class="{ errfirst: !!r.err }">
-          <td class="spname"><b>{{ r.name }}</b></td>
+          <td class="spname"><b>{{ r.name }}</b><small v-if="r.prev != null" class="prevsm">前一天 <Num :value="r.prev" /></small></td>
           <td class="r"><Num :value="r.stdNetJin" unit="斤" /></td>
           <td class="r mhide"><Num :value="r.prev" /></td>
           <td>
@@ -221,6 +221,7 @@ function backTo() {
 .t tr.errfirst td { border-bottom: 0; }
 .t tr.errrow td { height: auto; padding-top: 0; background: var(--err-bg); }
 .spname { min-width: 9em; overflow-wrap: anywhere; }
+.t.prices .prevsm { display: none; }
 .waitnote { margin-left: var(--sp-2); font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .t.prices .noterow { display: none; }
 /* 宽屏上补充行不显示，但它占着“最后一行”：真正的最后一行照样去掉底线、圆好两个角 */
@@ -228,7 +229,7 @@ function backTo() {
 .t.prices tbody tr:has(+ .noterow:last-child) td:first-child { border-bottom-left-radius: calc(var(--r-lg) - 1px); }
 .t.prices tbody tr:has(+ .noterow:last-child) td:last-child { border-bottom-right-radius: calc(var(--r-lg) - 1px); }
 .top .btn.ghost:disabled { background: none; border-color: transparent; }
-/* “后一天”的箭头对齐下面表格的右缘：按钮右侧留白伸到页边外 */
+/* “后一天”的箭头对齐页面内容的右缘（与别的页右上角主按钮的右缘同一条线）：按钮右侧留白伸到页边外 */
 .top .acts > .btn.ghost:last-child { margin-right: calc(-1 * var(--sp-4)); }
 @media (max-width: 639px) {
   /* 手机上前一天列让位，输入框收窄，输入框和状态都留在屏内 */
@@ -236,6 +237,8 @@ function backTo() {
   .t.prices .pcol { width: auto; }
   .t.prices .in { width: 96px; }
   .t.prices .spname { min-width: 0; white-space: nowrap; }
+  /* 前一天那一列让位了，前一天的价写在规格名下面 */
+  .t.prices .prevsm { display: block; color: var(--ink-2); }
   /* 状态格只放“已录 / 未录”；补充的那句挪到下面自己那一行，从规格名的左缘起，一行写完 */
   .t.prices .waitnote { display: none; }
   .t.prices .noterow { display: table-row; }

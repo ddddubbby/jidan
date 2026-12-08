@@ -2,7 +2,8 @@
 import { onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { errorText } from '../../api/http'
-import { kindText, listRules, lossNum, listSpecs, marketPrice, searchArchive, type ArchiveRow, type Kind, type RuleView, type Spec } from '../../api/rules'
+import { kindText, listRules, lossNum, listSpecs, marketPrice, packItems, searchArchive, type ArchiveRow, type Kind, type RuleView, type Spec } from '../../api/rules'
+import DotJoin from '../../ui/DotJoin.vue'
 import Num from '../../ui/Num.vue'
 import RuleEditDrawer from './RuleEditDrawer.vue'
 
@@ -55,6 +56,8 @@ onMounted(async () => {
   listSpecs().then((r) => (specs.value = r)).catch(() => {})
 })
 
+const statusText = (r: RuleView) => (r.enabled ? '启用' : '已停用')
+
 function edit(r: RuleView | null) {
   editing.value = r
   drawer.value = true
@@ -66,16 +69,16 @@ function edit(r: RuleView | null) {
 
   <div class="bar rfilter">
     <div class="chips">
-      <div class="seg fade-x">
+      <div class="seg">
         <button :aria-pressed="kind === 'all'" @click="kind = 'all'">全部</button>
         <button :aria-pressed="kind === 'BUY'" @click="kind = 'BUY'">收购</button>
         <button :aria-pressed="kind === 'SELL'" @click="kind = 'SELL'">发货</button>
       </div>
-      <div class="seg fade-x">
+      <div class="seg">
         <button :aria-pressed="productId === 'all'" @click="productId = 'all'">全部商品</button>
         <button v-for="p in products" :key="p.id" :aria-pressed="productId === p.id" @click="productId = p.id">{{ p.name }}</button>
       </div>
-      <div class="seg fade-x">
+      <div class="seg">
         <button :aria-pressed="specId === 'all'" @click="specId = 'all'">全部规格</button>
         <button v-for="s in specs" :key="s.id" :aria-pressed="specId === s.id" @click="specId = s.id">{{ s.name }}</button>
       </div>
@@ -91,16 +94,18 @@ function edit(r: RuleView | null) {
       <tbody>
         <tr v-for="r in rules" :key="r.id" class="go" tabindex="0" @click="edit(r)" @keydown.enter="edit(r)">
           <td class="name" :title="r.name"><span class="nm">{{ r.name }}</span></td>
-          <td class="stx">{{ kindText(r.kind) }}</td>
-          <td class="nb">{{ r.productName }} {{ r.specName }}</td>
-          <td class="nb"><template v-if="r.tareName">{{ r.tareName }} <span class="muted"><Num :value="r.tareJin" unit="斤" /></span></template><span v-else class="muted">—</span></td>
-          <td class="r nb"><Num :value="lossNum(r.lossJin)" unit="斤" /></td>
-          <td class="r nb"><Num :value="r.coef" unit="元" /></td>
-          <td class="r nb">
+          <td class="stx wide">{{ kindText(r.kind) }}</td>
+          <td class="nb wide">{{ r.productName }} {{ r.specName }}</td>
+          <td class="nb wide"><template v-if="r.tareName">{{ r.tareName }} <span class="muted"><Num :value="r.tareJin" unit="斤" /></span></template><span v-else class="muted">—</span></td>
+          <td class="r nb wide"><Num :value="lossNum(r.lossJin)" unit="斤" /></td>
+          <td class="r nb wide"><Num :value="r.coef" unit="元" /></td>
+          <!-- 手机上的第二行：规则打包的各项（写法同单据里换规则的候选行）、状态；发货规则是少数，才在最前面写“发货” -->
+          <td class="pk"><DotJoin :items="[...(r.kind === 'SELL' ? [kindText(r.kind)] : []), ...packItems(r), statusText(r)]" /></td>
+          <td class="r nb mp">
             <template v-if="marketPrice(r) != null"><span v-if="r.ownPrice != null" class="tag">单独改过</span> <Num :value="marketPrice(r)" unit="元" /></template>
             <RouterLink v-else class="link" :to="{ path: '/prices', query: { spec: String(r.specId), back: '/rules', backLabel: '定价规则' } }" @click.stop @keydown.enter.stop>录入基准价</RouterLink>
           </td>
-          <td class="nb stcol"><span v-if="!r.enabled" class="muted">已停用</span></td>
+          <td class="nb stcol wide"><span :class="{ stx: !r.enabled }">{{ statusText(r) }}</span></td>
         </tr>
       </tbody>
     </table>
@@ -112,15 +117,33 @@ function edit(r: RuleView | null) {
 
 <style>
 /* 三组筛选（属性、商品、规格）：按钮与搜索框同高；组内间距 8、组与组 24，看得出是三组；离搜索框 16，换行时也是 16。
-   手机上每组单独一行，放不下的那一行自己横向滚动，右缘渐隐提示还能往右滚（.fade-x，放得下时没有遮罩） */
+   手机上每组单独起一行，放不下就在组内折行，都留在页边距以内 */
 .bar.rfilter { row-gap: var(--sp-4); } /* 两个类：base.css 的 .bar 后加载，单个类会被它的 gap 盖掉 */
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
-/* 规则名不截断：放不下就折行；状态列只有“已停用”几个字，收到最窄 */
+/* 规则名不截断：放不下就折行；状态列只有“启用 / 已停用”几个字，收到最窄。手机上才用的那一格宽屏不显示 */
 .t.rulest .name { max-width: none; min-width: 14em; }
 .t.rulest .name .nm { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 .rulest .stcol { width: 1%; }
+.t.rulest .pk { display: none; }
 @media (max-width: 639px) {
   .chips { display: grid; flex: none; width: 100%; gap: var(--sp-2); }
-  .chips .seg { flex-wrap: nowrap; margin: 0 calc(-1 * var(--sp-4)); padding: 0 var(--sp-4); overflow-x: auto; scrollbar-width: none; }
+  /* 手机上每条规则排成两行，不横向滚动（与采购入库单列表同一种排法）：上行规则名、今日行情价（缺价时是“录入基准价”）；
+     下行占满一行：打包的各项、状态，放不下只在项与项之间折行 */
+  .t.rulest, .t.rulest tbody { display: block; }
+  .t.rulest { overflow: hidden; }
+  .t.rulest thead, .t.rulest .wide { display: none; }
+  .t.rulest tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name mp" "pk pk"; align-items: baseline; gap: var(--sp-1) var(--sp-3); padding: var(--sp-3); border-bottom: var(--hair); }
+  .t.rulest tbody tr:last-child { border-bottom: 0; }
+  .t.rulest tr:focus-visible { outline-offset: calc(-1 * var(--focus-gap) - 2px); }
+  .t.rulest td { height: auto; padding: 0; border: 0; }
+  .t.rulest td.name { grid-area: name; min-width: 0; }
+  .t.rulest td.mp { grid-area: mp; }
+  .t.rulest td.pk { grid-area: pk; display: block; min-width: 0; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); text-wrap: balance; }
+  /* 就地补的链接点按范围上下各补 3，凑够 24 高，不改行高 */
+  .t.rulest td.mp .link { display: inline-block; padding: 3px 0; margin: -3px 0; }
+  @media (hover: hover) {
+    .t.rulest tbody tr.go:hover { background: var(--sunken); }
+    .t.rulest tbody tr.go:hover td { background: none; }
+  }
 }
 </style>

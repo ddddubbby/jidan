@@ -3,9 +3,10 @@
 
 /* 数字字体：Inter 拉丁字面（随包带上，离线可用；许可见 assets/fonts/Inter-OFL.txt），只接管数字、少数符号、英文字母和长横线。
    字母也归它，CGRK20261208001 这类单号整串一种字体；空值“—”用 Inter 的长横线，不会像汉字“一”。
-   汉字不在 unicode-range 内，落到后面的系统中文字体。字重只用 400、500、600，400 落到 500 这一面。 */
-@font-face { font-family: 'EggNum'; font-style: normal; font-weight: 500; font-display: swap; src: url('../assets/fonts/inter-latin-500-normal.woff2') format('woff2'); unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+002C, U+002E, U+0025, U+002B, U+002D, U+00D7, U+2212, U+2014; font-feature-settings: 'tnum' 1; }
-@font-face { font-family: 'EggNum'; font-style: normal; font-weight: 600; font-display: swap; src: url('../assets/fonts/inter-latin-600-normal.woff2') format('woff2'); unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+002C, U+002E, U+0025, U+002B, U+002D, U+00D7, U+2212, U+2014; font-feature-settings: 'tnum' 1; }
+   汉字不在 unicode-range 内，落到后面的系统中文字体。字重只用 400、500、600，400 落到 500 这一面。
+   连字符“-”不归它：Inter 在等宽数字下把连字符也排成一个数字宽，SG20261208-1 这类批次号会被撑开，交给系统字体。 */
+@font-face { font-family: 'EggNum'; font-style: normal; font-weight: 500; font-display: swap; src: url('../assets/fonts/inter-latin-500-normal.woff2') format('woff2'); unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+002C, U+002E, U+0025, U+002B, U+00D7, U+2212, U+2014; font-feature-settings: 'tnum' 1; }
+@font-face { font-family: 'EggNum'; font-style: normal; font-weight: 600; font-display: swap; src: url('../assets/fonts/inter-latin-600-normal.woff2') format('woff2'); unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+002C, U+002E, U+0025, U+002B, U+00D7, U+2212, U+2014; font-feature-settings: 'tnum' 1; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -52,7 +53,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .top .acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 .crumb { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--h-btn-sm); margin: 0 0 var(--sp-3) calc(-1 * var(--sp-2)); padding: 0 var(--sp-3) 0 var(--sp-1); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-weight: var(--fw-label); transition: background-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out); }
 @media (hover: hover) { .crumb:hover { background: var(--press); color: var(--ink); } }
-.narrow { max-width: var(--w-narrow); }
 
 /* 悬停样式一律放在 @media (hover: hover) 里：手机上点过的地方浏览器会一直当作“悬停”，不放进去就留着一块底色 */
 
@@ -71,6 +71,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 @media (hover: hover) { .btn.ghost:hover { background: var(--press); color: var(--ink); } }
 .btn.red { border-color: transparent; background: none; color: var(--err); }
 @media (hover: hover) { .btn.red:hover { background: var(--err-bg); } }
+/* danger：确认框里不可撤销的那一下（作废）。白底、红字、红细边，与 APP 放弃确认的按钮同款 */
+.btn.danger { border-color: var(--err); background: var(--surface); color: var(--err); }
+@media (hover: hover) { .btn.danger:hover { border-color: var(--err); background: var(--err-bg); } }
+.btn.danger:active { background: var(--err-bg); }
 .btn.sm { min-height: var(--h-btn-sm); padding: 0 var(--sp-3); }
 .btn.lg { min-height: var(--h-btn-lg); padding: 0 var(--sp-5); font-size: var(--fs-md); line-height: var(--lh-md); }
 .btn:disabled { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--disabled-ink); cursor: default; transform: none; }
@@ -133,7 +137,7 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; background:
 /* ---------- 还能滚动的提示（功能性遮罩，准则 V4）：没露全的那一边渐隐 16px，切口看得出“还能往这边滑”；
    在最左只有右边渐隐，滚到中间两边都渐隐，滚到最右只剩左边（遮罩见 tokens.css 的 --fade-*）。
    用元素自身的滚动进度驱动：放得下、不能滚时没有进度，也就没有遮罩；不支持的浏览器就是不渐隐。
-   顶部横向导航、规则页的筛选行、还要横向滚动的表格（.twrap）都用它 ---------- */
+   顶部横向导航、还要横向滚动的表格（.twrap）都用它 ---------- */
 @keyframes fade-x {
   from { -webkit-mask-image: var(--fade-end); mask-image: var(--fade-end); }
   1%, 99% { -webkit-mask-image: var(--fade-both); mask-image: var(--fade-both); }
@@ -170,7 +174,6 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; background:
 .in.numin { text-align: right; font-variant-numeric: tabular-nums; }
 .in.w-sm { width: 72px; }
 .in.w-md { width: 160px; }
-.in.w-lg { width: 200px; }
 /* 并列的选项（筛选、仓库、日期、抽屉里的选项、开关类按钮）：未选白底细描边，选中炭黑底白字。
    强调色只给“你在哪”（导航、页签），不给“选了什么” */
 .seg { display: inline-flex; flex-wrap: wrap; gap: var(--sp-2); }

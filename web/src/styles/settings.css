@@ -10,8 +10,10 @@
 .setmax { max-width: var(--w-narrow); }
 .setcard .setrow + .setrow { margin-top: var(--sp-3); }
 .setrow .gapl { margin-left: var(--sp-3); }
-/* 标签列 + 控件列：每排的控件从同一条竖线起，没有标签的那排标签格留空 */
+/* 标签列 + 控件列：每排的控件从同一条竖线起 */
 .setform { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); }
+/* 标签与这一排的第一行按钮齐平；窄屏按钮折成两行时标签不沉到两行中间 */
+.setform > span.muted { align-self: start; line-height: var(--h-btn); }
 /* 说明文字：末行不留孤字；节里的说明可能来自后端选项定义，也一样 */
 .setcard .note { text-wrap: pretty; }
 /* 标签、输入框、单位绑在一起，窄屏换行时整组一起走，不把“税率”和输入框拆开 */

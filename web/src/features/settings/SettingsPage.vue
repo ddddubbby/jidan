@@ -87,11 +87,9 @@ async function save() {
   }
 }
 
-// 各组选中项下面的一句说明（只是说明文字，不参与计算）
+// 选中项下面的一行小字（只是显示，不参与计算）：均重取整给示例，标签内容列出字段；顿号之间的词组不拆开见 settings.css 的 .optnote
 const roundDesc = { half: '92.1 → 92 斤 · 92.5 → 93 斤', floor: '92.1 → 92 斤 · 92.5 → 92 斤', ceil: '92.1 → 93 斤 · 92.5 → 93 斤' }
-const timingDesc = { 'per-box': '记一箱打一张', 'after-confirm': '确认计量完毕后按箱序号依次打' }
-// “共 9 项”中间是不断行空格；顿号之间的词组不拆开见 settings.css 的 .optnote
-const contentDesc = { minimal: '净重、批次、批次序号、二维码', full: '商品、规格、净重、农户、日期、仓库、批次、批次序号、二维码，共\u00a09\u00a0项' }
+const contentDesc = { minimal: '净重、批次、批次序号、二维码', full: '商品、规格、净重、农户、日期、仓库、批次、批次序号、二维码' }
 </script>
 
 <template>
@@ -109,7 +107,7 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
 
     <section v-if="def('print.timing')" class="setcard">
       <h3>标签打印方式</h3>
-      <ChoiceOpts v-model="draft['print.timing']" :def="def('print.timing')!" :desc="timingDesc" />
+      <ChoiceOpts v-model="draft['print.timing']" :def="def('print.timing')!" />
     </section>
 
     <section v-if="def('label.content')" class="setcard">
@@ -146,7 +144,7 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
 
     <section v-if="def('invoice.type')" class="setcard">
       <h3>回传好生意</h3>
-      <!-- 标签列 + 控件列：开票这一排没有标签，标签列留空，按钮与上一排“单据类型”的按钮同一起点 -->
+      <!-- 标签列 + 控件列：两排按钮从同一条竖线起 -->
       <div class="setform">
         <template v-if="def('push.doc-type')">
           <span class="muted">单据类型</span>
@@ -154,7 +152,7 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
             <button v-for="c in def('push.doc-type')!.choices" :key="c.value" type="button" :aria-pressed="draft['push.doc-type'] === c.value" @click="draft['push.doc-type'] = c.value ?? ''">{{ c.label }}</button>
           </div>
         </template>
-        <span></span>
+        <span class="muted">开票</span>
         <div class="setrow">
           <div class="seg" role="group" aria-label="开票类型">
             <button v-for="c in def('invoice.type')!.choices" :key="c.value" type="button" :aria-pressed="draft['invoice.type'] === c.value" @click="draft['invoice.type'] = c.value ?? ''">{{ c.label }}</button>

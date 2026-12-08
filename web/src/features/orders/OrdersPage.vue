@@ -148,7 +148,8 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
   <div v-if="missing.length" class="strip">
     <div class="sitem">
       <span class="ambdot" aria-hidden="true"></span>
-      <span>今日基准价未录：{{ missing.map((m) => m.specName).join('、') }}</span>
+      <!-- 只缺一个规格时，右边的按钮已写明是哪个，这里不再列 -->
+      <span>今日基准价未录{{ missing.length > 1 ? '：' + missing.map((m) => m.specName).join('、') : '' }}</span>
       <button class="link" @click="fixPrice(missing[0].specId!)">录入 {{ missing[0].specName }} 基准价</button>
     </div>
   </div>
@@ -251,6 +252,8 @@ const emptyText = computed(() => (q.value.trim() ? '没有匹配的单据' : tab
   /* 就地补的链接字小，点按范围上下各补 3，凑够 24 高，不改行高 */
   .t.ordt td.pc .link { display: inline-block; padding: 3px 0; margin: -3px 0; }
   .t.ordt .bx .nu, .t.ordt .mx { display: inline; }
+  /* 箱数与单价连成一句“3 箱 × 181.5”：单位与数字之间空一格，与“×”两边的空格一样宽 */
+  .t.ordt .bx .nu::before { content: " "; }
   .t.ordt td.name { grid-area: who; display: flex; align-items: baseline; gap: var(--sp-2); max-width: none; margin-top: var(--sp-2); }
   .t.ordt td.name .nm { min-width: 0; }
   .t.ordt td.name .sub { flex: none; }

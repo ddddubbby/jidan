@@ -56,8 +56,12 @@ const coefInput = ref<HTMLInputElement>()
 const lossInput = ref<HTMLInputElement>()
 const ownInput = ref<HTMLInputElement>()
 
-// ---- 每箱损耗：正数加、负数减，步进 0.5 斤 ----
+// ---- 每斤尾差：步进 0.1 元，也可直接输入（最多四位小数）；每箱损耗：正数加、负数减，步进 0.5 斤。与单据里的定价规则抽屉同一种步进 ----
 const lossOk = computed(() => /^-?\d{1,3}(\.\d{1,2})?$/.test(form.value.lossJin.trim()))
+function stepCoef(d: number) {
+  const cur = Number(form.value.coef)
+  form.value.coef = String(Math.max(0, Math.round(((isNaN(cur) ? 0 : cur) + d) * 10000) / 10000))
+}
 function stepLoss(d: number) {
   const cur = Number(form.value.lossJin)
   form.value.lossJin = String(Math.round(((isNaN(cur) ? 0 : cur) + d) * 100) / 100)
@@ -89,8 +93,8 @@ const next = computed<{ text: string; cls: string; go: () => void } | null>(() =
   if (f.productId == null) return { text: '选择商品', cls: 'todo', go: () => document.getElementById('rule-products')?.querySelector('button')?.focus() }
   if (f.specId == null) return { text: '选择规格', cls: 'todo', go: () => document.getElementById('rule-specs')?.querySelector('button')?.focus() }
   if (f.tareBoxId == null) return { text: '选择包装箱', cls: 'todo', go: () => document.getElementById('rule-tares')?.querySelector('button')?.focus() }
-  if (!lossOk.value) return { text: '填写每箱损耗', cls: 'todo', go: () => lossInput.value?.focus() }
   if (!coefOk.value) return { text: '填写每斤尾差', cls: 'todo', go: () => coefInput.value?.focus() }
+  if (!lossOk.value) return { text: '填写每箱损耗', cls: 'todo', go: () => lossInput.value?.focus() }
   if (!ownOk.value) return { text: '填写今日行情价', cls: 'todo', go: () => ownInput.value?.focus() }
   return null
 })
@@ -129,7 +133,7 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
 </script>
 
 <template>
-  <Drawer v-model:open="open" :title="isNew ? '新建规则' : '编辑规则'" :sub="rule ? rule.name : undefined">
+  <Drawer v-model:open="open" :title="isNew ? '新建规则' : '编辑规则'">
     <div class="formgrid">
       <label class="field"><span>规则名称</span>
         <input ref="nameInput" v-model="form.name" class="in" :class="{ bad: conflict }" autocomplete="off" maxlength="100" />
@@ -169,6 +173,14 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
         <RouterLink v-if="!enabledTares.length" class="btn todo" to="/basics" @click="open = false">去新增包装箱</RouterLink>
       </div>
 
+      <div class="field"><span>每斤尾差（元）</span>
+        <div class="stepper">
+          <button aria-label="调低尾差" @click="stepCoef(-0.1)"><i class="ic ic-minus" aria-hidden="true"></i></button>
+          <input ref="coefInput" v-model="form.coef" class="in num" :class="{ bad: form.coef !== '' && !coefOk }" inputmode="decimal" autocomplete="off" aria-label="每斤尾差" />
+          <button aria-label="调高尾差" @click="stepCoef(0.1)"><i class="ic ic-plus" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
       <div class="field"><span>每箱损耗（斤）</span>
         <div class="stepper">
           <button aria-label="减少损耗" @click="stepLoss(-0.5)"><i class="ic ic-minus" aria-hidden="true"></i></button>
@@ -177,13 +189,9 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
         </div>
       </div>
 
-      <label class="field"><span>每斤尾差（元）</span>
-        <input ref="coefInput" v-model="form.coef" class="in numin w-md" :class="{ bad: form.coef !== '' && !coefOk }" inputmode="decimal" autocomplete="off" />
-      </label>
-
       <div class="field"><span>今日行情价（元/箱）</span>
         <div class="setrow">
-          <input ref="ownInput" v-model="form.ownPrice" class="in numin w-lg" :class="{ bad: !ownOk }" inputmode="decimal" autocomplete="off" :placeholder="followText" aria-label="今日行情价" />
+          <input ref="ownInput" v-model="form.ownPrice" class="in numin ownw" :class="{ bad: !ownOk }" inputmode="decimal" autocomplete="off" :placeholder="followText" aria-label="今日行情价" />
           <button v-if="ownText !== ''" class="btn ghost sm" @click="form.ownPrice = ''">改回跟随基准价</button>
         </div>
       </div>
@@ -203,4 +211,6 @@ const enabledTares = computed(() => tares.value.filter((t) => t.enabled || t.id 
 /* 规则抽屉（原型“规则抽屉”一段） */
 .conflict { margin-top: calc(-1 * var(--sp-2)); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--err-bg); color: var(--err); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); }
 .formgrid > .btn.todo { justify-self: start; }
+/* 今日行情价与上面两个步进输入（− 输入框 +）同宽 */
+.in.ownw { width: calc(2 * var(--h-btn) + 2 * var(--sp-2) + 96px); }
 </style>

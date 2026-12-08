@@ -4,7 +4,8 @@ import { RouterLink } from 'vue-router'
 import { errorText } from '../../api/http'
 import { quote, type QuoteResult } from '../../api/orderCreate'
 import { getRecords, saveHead, type OrderDetail } from '../../api/orders'
-import { listRules, lossNum, lossText, m0Name, packText, updateRule, type RuleView } from '../../api/rules'
+import { listRules, lossNum, lossText, m0Name, packItems, updateRule, type RuleView } from '../../api/rules'
+import DotJoin from '../../ui/DotJoin.vue'
 import Drawer from '../../ui/Drawer.vue'
 import Num from '../../ui/Num.vue'
 import { dot } from '../../ui/date'
@@ -27,6 +28,7 @@ const q = ref('')
 const coef = ref<string | null>(null) // 正在改的系数，null 表示没动
 const loss = ref<string | null>(null) // 正在改的每箱损耗，null 表示没动
 const trial = ref<QuoteResult | null | undefined>(undefined) // 按改动试算的本单计价，undefined 表示还在算、null 表示没算出来
+const trialErr = ref('') // 没算出来时请求自己带回的错误文字
 let trialSeq = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -35,7 +37,7 @@ const p = computed(() => props.order.pricing)
 const current = computed(() => rules.value.find((r) => r.id === p.value?.ruleId))
 const others = computed(() => {
   const ts = q.value.trim().split(/\s+/).filter(Boolean)
-  return rules.value.filter((r) => r.enabled && r.id !== p.value?.ruleId && ts.every((t) => r.name.includes(t) || packText(r).includes(t)))
+  return rules.value.filter((r) => r.enabled && r.id !== p.value?.ruleId && ts.every((t) => r.name.includes(t) || packItems(r).join(' ').includes(t)))
 })
 const coefOk = computed(() => coef.value == null || /^\d{1,4}(\.\d{1,4})?$/.test(coef.value.trim()))
 const lossOk = computed(() => loss.value == null || /^-?\d{1,3}(\.\d{1,2})?$/.test(loss.value.trim()))
@@ -55,6 +57,7 @@ const avgNote = computed(() => {
   if (v?.rawAvgJin == null) return []
   return [`原始 ${v.rawAvgJin.toFixed(2)}`, ...(v.lossJin ? [`每箱损耗 ${lossText(v.lossJin)}`] : []), ROUND[v.roundMode ?? ''] ?? '']
 })
+const failed = computed(() => dirty.value && trial.value === null)
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${num(Math.abs(n))}`
 
 const req = (ruleId: number) => ({ ruleId, date: props.order.bizDate!, boxNetJin: boxJin.value })
@@ -93,6 +96,7 @@ watch(open, (o) => {
 watch([coef, loss], () => {
   clearTimeout(timer)
   trial.value = undefined
+  trialErr.value = ''
   if (!editable.value || !dirty.value || !current.value) return
   const seq = ++trialSeq
   const body = { ...req(current.value.id), trialCoef: newCoef.value, trialLossJin: newLoss.value }
@@ -100,8 +104,11 @@ watch([coef, loss], () => {
     try {
       const r = await quote(body)
       if (seq === trialSeq) trial.value = r
-    } catch {
-      if (seq === trialSeq) trial.value = null
+    } catch (e) {
+      if (seq === trialSeq) {
+        trial.value = null
+        trialErr.value = errorText(e)
+      }
     }
   }, 250)
 })
@@ -139,7 +146,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
   <Drawer
     v-model:open="open"
     :title="editable ? (p?.ruleName ?? '选择收购规则') : '定价规则'"
-    :sub="editable ? undefined : '已审核，按审核时锁定'"
+    :sub="editable ? (current && !current.enabled ? '已停用' : undefined) : '已审核，按审核时锁定'"
   >
     <p v-if="editable && loadErr" class="inline-err" role="alert">加载失败：{{ loadErr }} <button class="btn sm" @click="load">重试</button></p>
 
@@ -152,9 +159,6 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
       </dl>
 
       <template v-else-if="current">
-        <p v-if="current.tareName || !current.enabled" class="muted rl-note0">
-          <template v-if="current.tareName">{{ current.tareName }} {{ current.tareJin }} 斤</template><span v-if="!current.enabled" class="tag">已停用</span>
-        </p>
         <div class="rl-two">
           <div class="field">
             <span>每斤尾差（元）</span>
@@ -191,48 +195,54 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
         </div>
       </template>
 
-      <!-- 收购价明细：从标准净含量一行行推到收购价；改了系数或损耗时末行写“旧值 → 新值” -->
-      <dl v-if="!editable || current" class="pd" aria-label="收购价明细">
-        <div><dt>标准净含量</dt><dd class="pd-v"><Num :value="num(x?.standardNetJin)" unit="斤" /></dd></div>
-        <div>
-          <dt>均重</dt>
-          <dd class="pd-n"><template v-for="(t, i) in avgNote" :key="i"><template v-if="i"> · </template><span class="nb">{{ t }}</span></template></dd>
-          <dd class="pd-v"><Num :value="x?.avgJin" unit="斤" /></dd>
-        </div>
-        <div>
-          <dt>尾差</dt>
-          <template v-if="x?.tailJin">
-            <dd class="pd-n"><span class="nb">{{ x.tailJin > 0 ? '多' : '少' }} {{ num(Math.abs(x.tailJin)) }} 斤</span> <span class="nb">× {{ num(x.coefficient) }} 元</span></dd>
-            <dd class="pd-v"><Num :value="x.priceDiff != null ? signed(x.priceDiff) : null" unit="元/箱" /></dd>
-          </template>
-          <dd v-else class="pd-v">{{ x?.tailJin === 0 ? '正好标准' : '—' }}</dd>
-        </div>
-        <div>
-          <!-- 当日没录基准价时缺的就是基准价，名称照此写 -->
-          <dt>{{ x?.basePrice == null ? '基准' : m0Name(x?.basePriceSource) }}价</dt>
-          <dd class="pd-n">{{ dot(order.bizDate ?? '') }}</dd>
-          <dd class="pd-v"><Num v-if="x?.basePrice != null" :value="num(x.basePrice)" unit="元/箱" /><span v-else class="muted">未录</span></dd>
-        </div>
-        <div class="pd-total">
-          <dt>收购价</dt>
-          <dd class="pd-v">
-            <template v-if="dirty && trial === undefined">…</template>
-            <template v-else-if="dirty && trial === null">—</template>
-            <template v-else>
-              <template v-if="dirty && p?.unitPrice != null && x?.unitPrice != null && x.unitPrice !== p.unitPrice"><s>{{ num(p.unitPrice) }}</s> → </template>
-              <Num :value="x?.unitPrice != null ? num(x.unitPrice) : null" unit="元/箱" />
+      <!-- 收购价明细：包装箱，再从标准净含量一行行推到收购价；改了系数或损耗时末行写“旧值 → 新值”；
+           试算没算出来时中间几行是改动前的数，压成弱色，收购价写红色的“—” -->
+      <div v-if="!editable || current">
+        <dl class="pd" :class="{ stale: failed }" aria-label="收购价明细">
+          <div v-if="editable && current?.tareName"><dt>包装箱</dt><dd class="pd-v">{{ current.tareName }} <Num :value="current.tareJin" unit="斤" /></dd></div>
+          <div><dt>标准净含量</dt><dd class="pd-v"><Num :value="num(x?.standardNetJin)" unit="斤" /></dd></div>
+          <div>
+            <dt>均重</dt>
+            <dd class="pd-n"><DotJoin :items="avgNote" /></dd>
+            <dd class="pd-v"><Num :value="x?.avgJin" unit="斤" /></dd>
+          </div>
+          <div>
+            <dt>尾差</dt>
+            <template v-if="x?.tailJin">
+              <dd class="pd-n"><span class="nb">{{ x.tailJin > 0 ? '多' : '少' }} {{ num(Math.abs(x.tailJin)) }} 斤</span> <span class="nb">× {{ num(x.coefficient) }} 元</span></dd>
+              <dd class="pd-v"><Num :value="x.priceDiff != null ? signed(x.priceDiff) : null" unit="元/箱" /></dd>
             </template>
-          </dd>
-        </div>
-      </dl>
+            <dd v-else class="pd-v">{{ x?.tailJin === 0 ? '正好标准' : '—' }}</dd>
+          </div>
+          <div>
+            <!-- 当日没录基准价时缺的就是基准价，名称照此写 -->
+            <dt>{{ x?.basePrice == null ? '基准' : m0Name(x?.basePriceSource) }}价</dt>
+            <dd class="pd-n">{{ dot(order.bizDate ?? '') }}</dd>
+            <dd class="pd-v"><Num v-if="x?.basePrice != null" :value="num(x.basePrice)" unit="元/箱" /><span v-else class="warnmark"><span class="ambdot" aria-hidden="true"></span>未录</span></dd>
+          </div>
+          <div class="pd-total">
+            <dt>收购价</dt>
+            <dd class="pd-v">
+              <template v-if="dirty && trial === undefined">…</template>
+              <template v-else-if="failed">—</template>
+              <template v-else>
+                <template v-if="dirty && p?.unitPrice != null && x?.unitPrice != null && x.unitPrice !== p.unitPrice"><s>{{ num(p.unitPrice) }}</s> → </template>
+                <Num :value="x?.unitPrice != null ? num(x.unitPrice) : null" unit="元/箱" />
+              </template>
+            </dd>
+          </div>
+        </dl>
+        <p v-if="failed && trialErr" class="inline-err rl-err" role="alert">{{ trialErr }}</p>
+      </div>
 
       <div v-if="editable">
         <span class="lbl2">{{ current ? '换成别的规则' : '选择收购规则' }}</span>
         <input v-if="rules.length > 6" v-model="q" class="in" placeholder="规则、商品、规格或包装箱" autocomplete="off" aria-label="筛选规则" />
         <div v-if="others.length" class="rl-pick">
           <button v-for="r in others" :key="r.id" :disabled="busy" @click="choose(r)">
-            <span><b>{{ r.name }}</b><span class="muted rl-sub">{{ packText(r) }}，每斤尾差 {{ num(r.coef) }} 元</span></span>
-            <span class="num nb"><b v-if="prices[r.id] != null">{{ num(prices[r.id]) }} 元/箱</b><span v-else class="muted">—</span></span>
+            <span><b>{{ r.name }}</b><DotJoin class="muted rl-sub" :items="packItems(r)" /></span>
+            <b v-if="prices[r.id] != null" class="rl-price"><Num :value="num(prices[r.id])" unit="元/箱" /></b>
+            <span v-else class="muted rl-price">—</span>
           </button>
         </div>
         <template v-else>
@@ -252,8 +262,6 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 <style>
 .rl-grid { display: grid; gap: var(--sp-5); }
 .rl-grid > div > .in { margin-top: var(--sp-2); }
-.rl-note0 { margin: 0; }
-.rl-note0 .tag { margin-left: var(--sp-2); }
 .rl-two { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-5); }
 /* 名称—值的一列：不装卡片，无底无边，行与行之间一条细线；名称靠左，数值等宽数字靠右，小字说明贴在数值左边 */
 .pd { margin: 0; }
@@ -266,12 +274,16 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
 .pd .pd-n + .pd-v { margin-left: 0; }
 .pd .pd-v s { color: var(--ink-2); font-weight: var(--fw-body); }
 .pd-total dt, .pd-total .pd-v { color: var(--ink); font-weight: var(--fw-title); }
+.pd.stale > div:not(:first-child):not(.pd-total) dd { color: var(--ink-2); }
+.pd.stale .pd-total .pd-v { color: var(--err); }
+.rl-err { margin-top: var(--sp-2); }
 .rl-sub { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .rl-pick { margin-top: var(--sp-2); border: var(--hair); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
 .rl-pick button { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); width: 100%; min-height: 56px; padding: var(--sp-2) var(--sp-3); border: 0; border-bottom: var(--hair); background: var(--surface); text-align: left; transition: background-color var(--t-hover) var(--ease-out); }
 .rl-pick button:last-child { border-bottom: 0; }
 @media (hover: hover) { .rl-pick button:hover:not(:disabled) { background: var(--sunken); } }
 .rl-pick b { font-weight: var(--fw-label); }
+.rl-pick .rl-price { flex: none; }
 .rl-empty { margin: var(--sp-2) 0 0; }
 .rl-go { margin-top: var(--sp-3); }
 .lbl2 { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }

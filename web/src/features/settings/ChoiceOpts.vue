@@ -2,7 +2,7 @@
 import type { OptionView } from '../../api/options'
 
 // 系统设置页里的一组单选：与同页“单据类型 / 开票”一样是分段按钮，可选值取自注册表；
-// desc 是各项的一句说明，只写当前选中的那一项，放在按钮下面
+// desc（可不给）是各项下面的一行小字，只写当前选中的那一项，放在按钮下面
 defineProps<{ def: OptionView; desc?: Record<string, string>; label?: string }>()
 const model = defineModel<string>({ required: true })
 </script>

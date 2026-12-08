@@ -42,6 +42,8 @@ const nextSeq = computed(() => boxes.value.reduce((m, b) => Math.max(m, b.seq ??
 const nMan = computed(() => boxes.value.filter((b) => b.manual).length)
 const rows = computed(() => (onlyManual.value ? boxes.value.filter((b) => b.manual) : boxes.value))
 const groups = computed(() => rec.value?.groups ?? [])
+// 称重时间：Web 录的单、旧单整列都没有，就不占这一列
+const hasTime = computed(() => boxes.value.some((b) => b.weighedAt))
 const p = computed(() => props.order.pricing)
 
 const jin = (n?: number | null) => String(Math.round((n ?? 0) * 100) / 100)
@@ -165,19 +167,19 @@ async function addBoxes() {
       <table class="t boxes">
         <thead>
           <tr>
-            <th class="seqc">箱序号</th><th class="mhide">称重时间</th><th>净重</th><th>包装箱</th><th class="r">皮重</th><th></th>
+            <th class="seqc">箱序号</th><th v-if="hasTime" class="mhide">称重时间</th><th>净重</th><th>包装箱</th><th class="r">皮重</th><th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="b in rows" :key="b.seq">
             <td class="num seqc">第 {{ b.seq }} 箱</td>
-            <td class="num nb mhide">{{ when(b.weighedAt) }}</td>
+            <td v-if="hasTime" class="num nb mhide">{{ when(b.weighedAt) }}</td>
             <td class="nb">
               <input
                 v-if="editing === b.seq"
                 :ref="setEdit"
                 v-model="editVal"
-                class="in numin edin"
+                class="in edin"
                 :class="{ bad: editBad }"
                 inputmode="decimal"
                 :aria-label="`第 ${b.seq} 箱净重`"
@@ -206,13 +208,13 @@ async function addBoxes() {
           </tr>
           <tr v-if="editable && !onlyManual" class="addrow">
             <td class="num muted seqc">第 {{ nextSeq }} 箱</td>
-            <td class="mhide"></td>
+            <td v-if="hasTime" class="mhide"></td>
             <td colspan="4">
               <span class="setrow tight">
                 <input
                   ref="addEl"
                   v-model="add"
-                  class="in numin"
+                  class="in"
                   :class="{ bad: !!addErr }"
                   inputmode="decimal"
                   placeholder="净重，回车添加"
@@ -259,5 +261,7 @@ async function addBoxes() {
   .t.boxes .mhide { display: none; }
   .t.boxes .seqc { width: auto; }
   .t.boxes .del { padding-inline: var(--sp-2); }
+  /* “手录”记号换到净重下面一行，不再把净重格撑宽到抽屉外 */
+  .t.boxes td .tag { display: block; width: max-content; margin: 2px 0 0; }
 }
 </style>
