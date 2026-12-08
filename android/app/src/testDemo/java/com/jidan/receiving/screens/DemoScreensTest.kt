@@ -90,7 +90,10 @@ class DemoScreensTest {
                 scale.placeOneBox(FakeScale.LISI_NETS_C[i], FakeScale.DEMO_BOX_TARE_C)
                 h.advance(1800)
             }
-            h.waitFor("记满 10 箱") { h.hasText("已称 10 箱") }
+            // 称重框右栏“已称”一格：数字与单位“箱”分开排，读数字本身
+            h.waitFor("记满 10 箱") {
+                act().findViewById<TextView>(R.id.countValue).text.toString().takeWhile { it.isDigit() } == "10"
+            }
         }
         h.step("06-summary") {
             h.click("确认计量完毕")
