@@ -4,11 +4,15 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
     android:enterFadeDuration="120"
     android:exitFadeDuration="120">
+    <!-- 不可按：键沉进机身，平的灰面一圈细边，没有底座 -->
     <item android:state_enabled="false">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/disabled_bg" />
-            <corners android:radius="@dimen/weigh_key_round" />
-        </shape>
+        <inset android:insetTop="2dp">
+            <shape android:shape="rectangle">
+                <solid android:color="@color/disabled_bg" />
+                <stroke android:width="1dp" android:color="@color/key_edge" />
+                <corners android:radius="@dimen/weigh_key_round" />
+            </shape>
+        </inset>
     </item>
     <item android:state_pressed="true">
         <layer-list>
