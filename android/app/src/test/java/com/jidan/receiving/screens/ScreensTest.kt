@@ -1,7 +1,9 @@
 package com.jidan.receiving.screens
 
+import android.text.Layout
 import android.text.Spanned
-import android.text.style.AbsoluteSizeSpan
+import android.text.style.RelativeSizeSpan
+import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
@@ -11,8 +13,12 @@ import com.jidan.receiving.R
 import com.jidan.receiving.appContainer
 import com.jidan.receiving.device.fake.FakeScale
 import com.jidan.receiving.ui.weigh.ReceivingViewModel
+import com.jidan.receiving.ui.weigh.TareSync
+import com.jidan.receiving.ui.weigh.WeighController
+import com.jidan.receiving.ui.widgets.NumText
 import java.io.File
 import java.util.Locale
+import kotlin.math.roundToInt
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -69,6 +75,41 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             ?: OrphanAllowList.EMPTY
 
     private fun text(id: Int) = controller.get().findViewById<EditText>(id)
+
+    /** 控件上显示的字，只留字、数字和小数点（不计数字与单位之间的各种空格）：右栏统计“10 箱”读作“10箱”。 */
+    private fun shown(id: Int): String =
+        controller.get().findViewById<TextView>(id).text.filter { it.isLetterOrDigit() || it == '.' }.toString()
+
+    /** 称重框各状态的高（dp）：整框、分栏、皮重区，收尾时写进 panel-heights.tsv。 */
+    private val panelHeights = linkedMapOf<String, List<Int>>()
+
+    private fun measurePanel(name: String) {
+        val act = controller.get()
+        val dp = act.resources.displayMetrics.density
+        panelHeights[name] = listOf(R.id.scalePanel, R.id.scaleSplit, R.id.tareRegion)
+            .map { (act.findViewById<View>(it).height / dp).roundToInt() }
+    }
+
+    /** 做一步、拍图，再量称重框。 */
+    private fun weighStep(name: String, body: () -> Unit) {
+        h!!.step(name, body)
+        h!!.run("量 $name") { measurePanel(name) }
+    }
+
+    private fun vm(): ReceivingViewModel =
+        ViewModelProvider(controller.get(), ReceivingViewModel.Factory(controller.get().appContainer()))[ReceivingViewModel::class.java]
+
+    /**
+     * 只为截图：把这一单的皮重状态改成“下发失败”（模拟秤的 setDigitalTare 不会失败，走不到这个状态）。
+     * 与 WeighController.pushTare 失败时一样：状态机里去掉皮重（不记箱），tareSync 记成失败，再发布界面。
+     */
+    private fun failTareForScreens(vm: ReceivingViewModel) {
+        val ctl = ReceivingViewModel::class.java.getDeclaredField("ctl").apply { isAccessible = true }.get(vm) as WeighController
+        ctl.machine?.setTare(null)
+        WeighController::class.java.getDeclaredField("tareSync").apply { isAccessible = true }
+            .set(ctl, TareSync.Failed("秤没有响应"))
+        ReceivingViewModel::class.java.getDeclaredMethod("publish").apply { isAccessible = true }.invoke(vm)
+    }
 
     @Test
     fun renderAllScreens() {
@@ -138,6 +179,15 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.click("关闭")
             h.waitFor("弹层关了") { h.dialogs().isEmpty() }
         }
+        // 点磅秤员名字：与“放弃这一单？”同一种底部弹层，按钮是应用自己的“取消”
+        h.step("06d-create-logout-sheet") {
+            h.clickId(R.id.account)
+            h.waitFor("退出登录弹层") { h.hasDialogText("退出登录？") && h.hasDialogText("取消") }
+        }
+        h.run("不退出") {
+            h.clickExact("取消")
+            h.waitFor("弹层关了") { h.dialogs().isEmpty() }
+        }
 
         // 称重
         h.run("开始收蛋") {
@@ -146,10 +196,21 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("进入称重页") { h.hasText("2号包装箱") }
             h.advance(1500)
         }
-        h.step("07-weigh-tare") { h.waitFor("皮重已下发") { h.hasText("已下发") } }
+        weighStep("07-weigh-tare") { h.waitFor("皮重已下发") { h.hasText("已下发") } }
+        // 方案 C：“276.40 斤”“−4.00 斤”按左栏此刻的字号放得进一行，字号不低于 36（随系统字号）
+        h.run("读数放得进左栏") {
+            val weight = act().findViewById<TextView>(R.id.weight)
+            val avail = weight.width - weight.compoundPaddingLeft - weight.compoundPaddingRight
+            for (reading in listOf("276.40", "-4.00")) {
+                val w = Layout.getDesiredWidth(NumText.weight(act(), reading, "斤"), weight.paint)
+                check(w <= avail) { "$reading 斤放不下：$w > $avail" }
+            }
+            val min = act().resources.getDimension(R.dimen.type_weight_min)
+            check(weight.textSize >= min) { "读数字号 ${weight.textSize} 低于 $min" }
+        }
         val scale = DeviceFactory.fakeScale
-        // FB-5、0.2.2-2.2：秤断开时连接卡片顶替称重框，皮重行仍在、标“待下发”；恢复后重新下发皮重
-        h.step("07a-weigh-scale-lost") {
+        // FB-5、0.2.2-2.2：秤断开时称重框左栏换成连接按钮，右栏与皮重行仍在、皮重标“待下发”；恢复后重新下发皮重
+        weighStep("07a-weigh-scale-lost") {
             scale.reachable = false
             h.waitFor("秤断开") { h.hasText("秤断开了") }
             h.waitFor("断开时仍显示皮重") { h.hasText("2号包装箱") }
@@ -161,21 +222,21 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("重连后皮重已下发") { h.hasText("已下发") }
             h.advance(600)
         }
-        // 0.2.2-2.1：不列皮重热键；皮重行的“换”只露出「称空箱」，再点收起
+        // 0.2.2-2.1：不列皮重热键；皮重行的「称空箱」露出“记为皮重”那张卡，按钮改写“收起”，再点收起
         h.step("07b-weigh-empty-box") {
             h.clickId(R.id.changeTare)
-            h.waitFor("露出称空箱") { h.hasText("称空箱") && h.hasText("收起") }
+            h.waitFor("露出记为皮重") { h.hasText("记为皮重") && h.hasText("收起") }
         }
         h.run("收起称空箱") {
             h.clickId(R.id.changeTare)
-            h.waitFor("称空箱收起") { !h.hasText("称空箱") }
+            h.waitFor("称空箱收起") { !h.hasText("记为皮重") && h.hasText("称空箱") }
             h.advance(600)
         }
-        h.step("08-weigh-settling") {
+        weighStep("08-weigh-settling") {
             scale.placeOneBox(FakeScale.CASE_NETS_C[0])
             h.advance(300)
         }
-        h.step("09-weigh-recorded") { h.advance(1800) }
+        weighStep("09-weigh-recorded") { h.advance(1800) }
         h.step("10-weigh-10boxes") {
             for (i in 1 until FakeScale.CASE_NETS_C.size) {
                 scale.removeLoad()
@@ -183,13 +244,13 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
                 scale.placeOneBox(FakeScale.CASE_NETS_C[i])
                 h.advance(1800)
             }
-            h.waitFor("记满 10 箱") { h.hasText("已称 10 箱") }
-            // FB-14：统计行里的箱数比同行其他字大
-            val stats = act().findViewById<TextView>(R.id.stats)
-            val text = stats.text as Spanned
-            val at = text.indexOf("10")
-            val size = text.getSpans(at, at + 2, AbsoluteSizeSpan::class.java).single().size
-            check(size > stats.textSize) { "箱数没有放大：$size ≤ ${stats.textSize}" }
+            h.waitFor("记满 10 箱") { shown(R.id.countValue) == "10箱" }
+            // 右栏的数字比它的单位大（单位小一号，次级色）
+            val count = act().findViewById<TextView>(R.id.countValue)
+            val text = count.text as Spanned
+            val at = text.indexOf("箱")
+            val unit = text.getSpans(at, at + 1, RelativeSizeSpan::class.java).single().sizeChange
+            check(unit < 1f) { "箱数的单位没有缩小：$unit" }
         }
 
         // 弹层
@@ -228,7 +289,9 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
         // 换了包装箱、尾差加一步、今日行情填 170：计价预览试算不了行情价，本单价写“保存后重算”
         h.step("17b-rule-sheet-edited") {
             h.clickExact("1号包装箱")
-            h.clickExact("+")
+            // 加号是 Lucide 图标，按钮上没有字：按 id 点
+            h.dialogs().last().findViewById<android.view.View>(R.id.coefPlus).performClick()
+            h.advance(50)
             h.dialogs().last().findViewById<EditText>(R.id.priceInput).setText("170")
             h.waitFor("三项都改了") { h.hasDialogText("保存后重算") && h.hasDialogText("改回跟随基准价") }
         }
@@ -266,10 +329,10 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.click("开始收蛋")
             h.waitFor("称重页挡住") { h.hasText("这条规则没有包装箱") }
         }
-        h.step("19-weigh-missing-box") {
+        weighStep("19-weigh-missing-box") {
             scale.placeOneBox(FakeScale.CASE_NETS_C[0])
             h.advance(1800)
-            check(h.hasText("已称 0 箱")) { "缺包装箱时记了箱" }
+            check(shown(R.id.countValue) == "0箱") { "缺包装箱时记了箱" }
         }
         h.step("20-rule-sheet-change") {
             h.clickExact("更换规则")
@@ -282,17 +345,88 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("换上规则的包装箱") { !h.hasText("这条规则没有包装箱") && h.hasText("已下发") }
             h.dismissDialogs()
         }
-        // FB-14：三位数箱数（28 号）加五位数总重，统计行最长的样子；放不下时“斤”不能单独成行
-        h.step("22-weigh-104boxes") {
-            val vm = ViewModelProvider(act(), ReceivingViewModel.Factory(act().appContainer()))[ReceivingViewModel::class.java]
-            // 大重量放在第 1 箱，最近几箱仍是常见的 46 斤上下
-            vm.addManual(5000.0)
-            vm.seedAdaptBoxes(104)
-            vm.editManual(1, 5000.0 + 10424.7 - vm.ui.value.totalNet.toDouble())
+
+        // 称重框的其余状态（方案 C 逐个看）：一次放 3 箱、待拿下、几箱？、重称、负零点、皮重下发失败、手录箱
+        weighStep("21a-weigh-merged3") {
+            scale.placeBoxes(FakeScale.CASE_NETS_C.take(3).toList())
+            h.advance(1800)
+            h.waitFor("一次记 3 箱") { shown(R.id.countValue) == "3箱" && h.hasText("净重（3 箱）") }
+        }
+        // 秤断开再连上时 3 箱还在秤上：要先拿下。模拟秤重连后报的是不稳定读数，再放一次同样的重量让它稳下来
+        weighStep("21b-weigh-hold") {
+            scale.reachable = false
+            h.waitFor("秤断开") { h.hasText("秤断开了") }
+            scale.reachable = true
+            h.waitFor("秤重新连上") { h.hasText("秤已连接") && h.hasText("已下发") }
+            scale.placeBoxes(FakeScale.CASE_NETS_C.take(3).toList())
+            h.advance(1800)
+            h.waitFor("待拿下") { h.hasText("待拿下") }
+        }
+        // 5 箱比标准重、按 6 箱又偏轻：两种都在容差里，等磅秤员点
+        weighStep("21c-weigh-ask") {
+            scale.removeLoad()
+            h.advance(1800)
+            scale.placeBoxes(List(5) { 4820 }, boxTareCenti = 300)
+            h.advance(1800)
+            h.waitFor("问几箱") { h.hasText("几箱？") && h.hasText("6 箱") }
+        }
+        // 点“5 箱”记成一组；再手工加一箱，最近几箱里那一行带“手录”
+        weighStep("21d-weigh-manual") {
+            h.clickExact("5 箱")
+            h.waitFor("记成 5 箱") { shown(R.id.countValue) == "8箱" }
+            scale.removeLoad()
+            h.advance(1800)
+            vm().addManual(46.0)
             h.advance(600)
-            h.waitFor("104 箱、五位数总重") { h.hasText("已称 104 箱 · 10424.7 斤") }
+            h.waitFor("手录的一箱") { shown(R.id.countValue) == "9箱" && h.hasText("手录") }
+        }
+        // 只有单独记的一箱能重称（一组的没有“重称”）
+        weighStep("21e-weigh-reweigh") {
+            h.clickExact("第 9 箱")
+            h.click("重称")
+            h.dismissDialogs()
+            h.waitFor("重称第 9 箱") { h.hasText("净重（重称第 9 箱）") }
+        }
+        weighStep("21f-weigh-negative-zero") {
+            h.clickId(R.id.cancelReweigh)
+            scale.negativeZero = true
+            h.advance(1800)
+            h.waitFor("负零点") { h.hasText("请消除负零点") }
+        }
+        // 模拟秤不会拒收皮重：测试里把这一单的皮重状态直接改成“下发失败”，画出来的样子与真秤没响应时相同
+        weighStep("21g-weigh-tare-failed") {
+            scale.negativeZero = false
+            h.advance(1800)
+            h.waitFor("负零点消除后皮重重新下发") { !h.hasText("请消除负零点") && h.hasText("已下发") }
+            failTareForScreens(vm())
+            h.waitFor("皮重下发失败") { h.hasText("下发失败") && h.hasText("重新设皮重") }
+        }
+        h.run("重新设皮重") {
+            h.clickId(R.id.retryTare)
+            h.waitFor("重新设上皮重") { h.hasText("已下发") && !h.hasText("下发失败") }
+            h.advance(600)
+        }
+        // FB-14：三位数箱数加五位数总重，右栏最长的样子：数字往下缩，不省略、不断行
+        weighStep("22-weigh-104boxes") {
+            val vm = vm()
+            // 大重量放在前面，最近几箱仍是常见的 46 斤上下
+            vm.addManual(5000.0)
+            val big = vm.ui.value.count
+            vm.seedAdaptBoxes(104)
+            vm.editManual(big, 5000.0 + 10424.7 - vm.ui.value.totalNet.toDouble())
+            h.advance(600)
+            h.waitFor("104 箱、五位数总重") { shown(R.id.countValue) == "104箱" && shown(R.id.totalValue) == "10424.7斤" }
         }
 
+        // 同一尺寸下，称重框在空秤、已记录、合并 3 箱、待拿下、几箱？、断开这几个状态下一样高
+        h.run("称重框同高") {
+            File(OUT_ROOT, config).resolve("panel-heights.tsv").writeText(
+                "step\tpanel\tsplit\ttare\n" + panelHeights.entries.joinToString("") { (k, v) -> "$k\t${v.joinToString("\t")}\n" },
+            )
+            val same = listOf("07-weigh-tare", "07a-weigh-scale-lost", "09-weigh-recorded", "21a-weigh-merged3", "21b-weigh-hold", "21c-weigh-ask")
+                .mapNotNull { panelHeights[it]?.first()?.let { v -> it to v } }
+            check(same.map { it.second }.distinct().size <= 1) { "称重框高度随状态变：$same" }
+        }
         h.finish(OUT_ROOT, allowList())
     }
 

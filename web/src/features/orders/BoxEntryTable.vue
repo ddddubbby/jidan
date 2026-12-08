@@ -113,7 +113,7 @@ defineExpose({ focus: () => addEl.value?.focus() })
             v-if="editing === i"
             :ref="setEdit"
             v-model="editVal"
-            class="in numin edin"
+            class="in edin"
             :class="{ bad: editBad }"
             inputmode="decimal"
             :aria-label="`第 ${i + 1} 箱净重`"
@@ -122,6 +122,7 @@ defineExpose({ focus: () => addEl.value?.focus() })
             @input="editBad = false"
           />
           <button v-else class="netbtn" :aria-label="`改第 ${i + 1} 箱净重`" @click="startEdit(i)"><Num :value="jin(n)" unit="斤" /></button>
+          <span v-if="editing === i" class="netbtn edsz" aria-hidden="true"><Num :value="jin(n)" unit="斤" /></span>
         </td>
         <td class="r nb">
           <button v-if="editing !== i" class="btn sm ghost del" :aria-label="`删除第 ${i + 1} 箱`" @click="remove(i)">删除</button>
@@ -130,11 +131,11 @@ defineExpose({ focus: () => addEl.value?.focus() })
       <tr class="addrow">
         <td class="num muted seqc">第 {{ boxes.length + 1 }} 箱</td>
         <td colspan="2">
-          <span class="setrow" style="gap: 8px">
+          <span class="setrow tight">
             <input
               ref="addEl"
               v-model="add"
-              class="in numin"
+              class="in"
               :class="{ bad: !!addErr }"
               inputmode="decimal"
               placeholder="净重，回车添加"
@@ -156,7 +157,7 @@ defineExpose({ focus: () => addEl.value?.focus() })
               placeholder="46.5&#10;45.8&#10;46"
               @paste="onPasteBox"
             ></textarea>
-            <button class="btn sm" style="margin-top: 8px" :disabled="!pasteText.trim()" @click="commitPaste(pasteText)">加入这些箱</button>
+            <button class="btn sm pastego" :disabled="!pasteText.trim()" @click="commitPaste(pasteText)">加入这些箱</button>
           </template>
         </td>
       </tr>
@@ -165,14 +166,44 @@ defineExpose({ focus: () => addEl.value?.focus() })
 </template>
 
 <style>
-.t.boxes td { padding: 4px 12px; height: 46px; }
-.boxes .seqc { width: 96px; white-space: nowrap; }
-.netbtn { padding: 4px 8px; margin-left: -8px; border: 0; border-radius: 8px; background: none; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: underline dashed #b3bab5; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-.netbtn:hover { background: var(--sunken); }
-.boxes .edin { height: 34px; width: 110px; }
-.boxes .del { opacity: 0; color: var(--ink-2); }
-.boxes tr:hover .del, .boxes tr:focus-within .del { opacity: 1; }
-.addrow td { background: #fafbf9; }
-.boxes .addrow input.in { height: 36px; width: 200px; }
-.pastebox { display: block; width: 100%; min-height: 96px; margin-top: 8px; padding: 10px 12px; border: 1.5px dashed var(--edge); border-radius: 8px; background: var(--surface); resize: vertical; font-variant-numeric: tabular-nums; }
+.t.boxes td { height: var(--h-row); padding: var(--sp-1) var(--sp-3); }
+@media (max-width: 639px) {
+  .t.boxes td { padding-inline: var(--sp-2); }
+  /* 手机上“粘贴一列”放在录入框下面，字与录入框的左缘对齐（按钮的透明边 1、内边距 12，录入框探出 8） */
+  .boxes .addrow .setrow.tight { flex-direction: column; align-items: flex-start; gap: var(--sp-1); }
+  .boxes .addrow .setrow.tight > .btn.ghost { margin-left: calc(-1 * (1px + var(--sp-3) + var(--sp-2))); }
+}
+.boxes .seqc { width: 96px; white-space: nowrap; color: var(--ink-2); }
+/* 可点改的净重：数字加单位一条连续的虚下划线。下划线画在 .nv 的下边框上，不用 text-decoration：
+   数字（Inter）和单位（中文字体）是两段字，text-decoration 各画各的，虚线在交界处断开 */
+.netbtn { padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); border: 0; border-radius: var(--r-sm); background: none; font-weight: var(--fw-title); font-variant-numeric: tabular-nums; transition: background-color var(--t-hover) var(--ease-out); }
+.netbtn > .nv { padding-bottom: 2px; border-bottom: 1px dashed var(--edge); transition: border-color var(--t-hover) var(--ease-out); }
+@media (hover: hover) { .netbtn:hover { background: var(--sunken); } .netbtn:hover > .nv { border-bottom-color: var(--ink); } }
+/* 净重一列文字对齐：表头、各箱净重、正在改的数、录入框的占位与输入，都从同一条竖线起；
+   输入框、粘贴框、“加入这些箱”的边框往左探出 8，框里的字正好落在这条线上（净重按钮悬停时的底色也是这样探出去的） */
+.boxes .edin, .boxes .addrow input.in, .boxes .pastebox, .boxes .pastego { margin-left: calc(-1 * var(--sp-2)); }
+.boxes .edin, .boxes .addrow input.in, .boxes .pastebox { padding-left: calc(var(--sp-2) - 1px); }
+.boxes .pastebox { width: calc(100% + var(--sp-2)); }
+.boxes .edin { height: var(--h-btn-sm); width: 110px; }
+/* 手机上改净重的输入框不撑列宽（自身宽 0），最小宽度取这一格的宽再加左边探出去的 8：列宽由各箱的数定，改与不改各列不跳 */
+@media (max-width: 639px) { .boxes .edin { width: 0; min-width: calc(100% + var(--sp-2)); } }
+/* 正在改的那箱的数留一个看不见、不占高的影子（放在格子最后），这一格撑出的列宽和不改时一样 */
+.boxes .edsz { display: block; height: 0; padding-block: 0; overflow: hidden; visibility: hidden; }
+.boxes .del { opacity: 0; color: var(--ink-2); transition: opacity var(--t-hover) var(--ease-out); }
+.boxes tr:focus-within .del { opacity: 1; }
+@media (hover: hover) { .boxes tr:hover .del { opacity: 1; } }
+@media (hover: none) { .boxes .del { opacity: 1; } }
+.addrow td { background: var(--sunken); }
+/* 录入行展开粘贴框后变高：“第 N 箱”贴顶，与输入框同一行 */
+.boxes .addrow td { vertical-align: top; }
+.boxes .addrow td.seqc { padding-top: calc(var(--sp-1) + (var(--h-btn-sm) - var(--lh-sm)) / 2); }
+.boxes .addrow input.in { width: 200px; height: var(--h-btn-sm); }
+.setrow.tight { gap: var(--sp-2); }
+/* 粘贴框是普通输入框：1px 实线控件描边，聚焦时只多一圈焦点环；示例占位字用不可用字色，不像已填的值 */
+.pastebox { display: block; width: 100%; min-height: 96px; margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); resize: vertical; font-variant-numeric: tabular-nums; transition: border-color var(--t-hover) var(--ease-out); }
+@media (hover: hover) { .pastebox:hover { border-color: var(--ink-2); } }
+.pastebox:focus-visible { border-color: var(--ink); }
+.pastebox::placeholder { color: var(--disabled-ink); }
+.pastego { margin-top: var(--sp-2); }
+@media (prefers-reduced-motion: reduce) { .netbtn, .netbtn > .nv, .boxes .del, .pastebox { transition: none !important; } }
 </style>

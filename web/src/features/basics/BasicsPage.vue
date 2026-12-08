@@ -62,18 +62,19 @@ async function flip(run: () => Promise<void>) {
 </script>
 
 <template>
-  <div class="top narrow"><div><h1>规格与皮重</h1></div></div>
-  <div v-if="loadErr" class="result err narrow">
+  <div class="top"><div><h1>规格与皮重</h1></div></div>
+  <div v-if="loadErr" class="result err">
     <b>加载失败</b>{{ loadErr }} <button class="btn sm" @click="load">重试</button>
   </div>
   <template v-else-if="!loading">
-    <div class="top narrow sect first"><h2>包装规格</h2><div class="acts"><button class="btn" @click="openAdd('spec')">新增规格</button></div></div>
-    <table class="t narrow">
-      <thead><tr><th>规格名称</th><th class="r">每箱枚数</th><th class="r">标准净含量 W0</th><th>规则</th><th>启用</th></tr></thead>
+    <div class="top sect first"><h2>包装规格</h2><div class="acts"><button class="btn" @click="openAdd('spec')">新增规格</button></div></div>
+    <div class="twrap">
+    <table class="t">
+      <thead><tr><th>规格名称</th><th class="r">每箱枚数</th><th class="r">标准净含量</th><th>规则</th><th>启用</th></tr></thead>
       <tbody>
         <tr v-for="s in specs" :key="s.id">
           <td>
-            <CellEdit label="规格名称" kind="text" :raw="s.name" :save="(v) => saveSpec(s, { name: v })"><b>{{ s.name }}</b></CellEdit>
+            <CellEdit label="规格名称" kind="text" :raw="s.name" :save="(v) => saveSpec(s, { name: v })"><b class="nb">{{ s.name }}</b></CellEdit>
           </td>
           <td class="r">
             <CellEdit label="每箱枚数" kind="int" :raw="String(s.eggCount)" :save="(v) => saveSpec(s, { eggCount: Number(v) })">{{ s.eggCount }}</CellEdit>
@@ -89,14 +90,16 @@ async function flip(run: () => Promise<void>) {
         <tr v-if="!specs.length"><td colspan="5" class="empty">还没有规格</td></tr>
       </tbody>
     </table>
+    </div>
 
-    <div class="top narrow sect"><h2>包装箱皮重</h2><div class="acts"><button class="btn" @click="openAdd('tare')">新增包装箱</button></div></div>
-    <table class="t narrow">
+    <div class="top sect"><h2>包装箱皮重</h2><div class="acts"><button class="btn" @click="openAdd('tare')">新增包装箱</button></div></div>
+    <div class="twrap">
+    <table class="t">
       <thead><tr><th>包装箱</th><th class="r">皮重</th><th>启用</th><th>APP 热键</th></tr></thead>
       <tbody>
         <tr v-for="t in tares" :key="t.id">
           <td>
-            <CellEdit label="包装箱名称" kind="text" :raw="t.name" :save="(v) => saveTare(t, { name: v })"><b>{{ t.name }}</b></CellEdit>
+            <CellEdit label="包装箱名称" kind="text" :raw="t.name" :save="(v) => saveTare(t, { name: v })"><b class="nb">{{ t.name }}</b></CellEdit>
           </td>
           <td class="r">
             <CellEdit label="皮重" kind="dec" :raw="String(t.tareJin)" :save="(v) => saveTare(t, { tareJin: Number(v) })">{{ t.tareJin }}斤</CellEdit>
@@ -112,18 +115,16 @@ async function flip(run: () => Promise<void>) {
         <tr v-if="!tares.length"><td colspan="4" class="empty">还没有包装箱</td></tr>
       </tbody>
     </table>
+    </div>
   </template>
 
   <BasicNewDrawer v-if="adding" v-model:open="addOpen" :kind="adding" @created="load" />
 </template>
 
+
 <style>
-.top.sect { margin: 28px 0 10px; }
+.top.sect { margin: var(--sp-6) 0 var(--sp-3); align-items: center; }
 .top.sect.first { margin-top: 0; }
-.top.sect h2 { font-size: 19px; }
-.result { margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 15px; }
-.result.ok { background: var(--ok-bg); color: var(--ok-ink); }
-.result.err { background: var(--err-bg); color: var(--err-ink); }
-.result b { display: block; }
-.t td .ie b { font-weight: 600; }
+.top.sect h2 { font-size: var(--fs-md); line-height: var(--lh-md); }
+.t td .ie b { font-weight: var(--fw-label); }
 </style>

@@ -8,10 +8,10 @@ import {
   approveOrder, getOrder, markPushed, nextPending, pushOrder, saveHead, unapproveOrder, voidOrder,
   type HeadPatch, type NextPending, type OrderDetail,
 } from '../../api/orders'
-import { m0Text } from '../../api/rules'
 import { useMeta } from '../../stores/meta'
 import ConfirmDialog from '../../ui/ConfirmDialog.vue'
 import { dot } from '../../ui/date'
+import DotJoin from '../../ui/DotJoin.vue'
 import Num from '../../ui/Num.vue'
 import { toast } from '../../ui/toast'
 import BoxesDrawer from './BoxesDrawer.vue'
@@ -59,21 +59,8 @@ const pill = computed<[string, string]>(() => {
 })
 
 const money = (n?: number) => (n == null ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 2 }))
-const ROUND: Record<string, string> = { HALF: '四舍五入', FLOOR: '抹零', CEIL: '进位' }
-// 算式只是把后端给的各项数字连起来念一遍，不重算；M0 照实写是基准价还是规则单独改的行情价
-const formula = computed(() => {
-  const p = d.value?.pricing
-  if (!p || p.unitPrice == null) return ''
-  const raw = p.rawAvgJin ?? 0
-  const loss = p.lossJin ?? 0
-  // 每箱损耗调整加在均重上再取整（附录 E R-1 行）
-  const adj = loss ? ` ${loss > 0 ? '+' : '−'} 每箱损耗 ${Math.abs(loss)} = ${(raw + loss).toFixed(2)}` : ''
-  const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND[p.roundMode ?? ''] ?? ''}为 ${p.avgJin} 斤`
-  const tail = p.tailJin ?? 0
-  const m0 = String(p.basePrice)
-  if (tail === 0) return `${head}，正好标准，按${m0Text(m0, p.basePriceSource, ' 元/箱')}`
-  return `${head}，${m0Text(m0, p.basePriceSource)} ${tail > 0 ? '+ 多' : '− 少'} ${Math.abs(tail)} 斤 × ${p.coefficient} 元 = ${p.unitPrice} 元/箱`
-})
+// “元/箱”中间放零宽连接符，不在斜杠后断开（只用于显示）
+const PER_BOX = `元/\u2060箱`
 
 // 返回列表时回到原来的页签、关键词与页码（列表把它们放在地址里）；从别处来的就回列表首页
 const backPath = computed(() => {
@@ -169,62 +156,47 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 </script>
 
 <template>
-  <button class="crumb" @click="router.push(backPath)">‹ 采购入库单</button>
+  <button class="crumb" @click="router.push(backPath)"><i class="ic ic-back" aria-hidden="true"></i>采购入库单</button>
 
   <div v-if="error" class="card empty">加载失败：{{ error }} <button class="btn sm" @click="load">重试</button></div>
   <template v-else-if="d">
     <div class="top">
       <div>
-        <h1 class="num">{{ d.code }}</h1>
-        <p>批次 {{ d.batchNo }} · {{ dot(d.bizDate ?? '') }} {{ (d.createdAt ?? '').slice(11, 16) }} {{ d.source === 'WEB' ? '管理端自建' : `${d.operator?.name ?? ''}用 APP 提交` }}</p>
+        <div class="titleline"><h1 class="num">{{ d.code }}</h1><span class="pill stat" :class="pill[1]">{{ pill[0] }}</span></div>
+        <p><DotJoin :items="[`批次 ${d.batchNo}`, `${dot(d.bizDate ?? '')} ${(d.createdAt ?? '').slice(11, 16)}`, d.source === 'WEB' ? '管理端自建' : `${d.operator?.name ?? ''}用 APP 提交`]" /></p>
       </div>
-      <div class="acts"><span class="pill big" :class="pill[1]">{{ pill[0] }}</span></div>
     </div>
 
     <div class="dgrid">
-      <div>
+      <div class="sheet">
         <OrderInfo :d="d" :editable="editable" :save="saveField" @bind-rule="ruleOpen = true" @fix-price="fixPrice" />
         <div class="underrow">
-          <p class="formula">{{ formula }}</p>
           <div class="ops">
             <button class="btn sm" @click="ruleOpen = true">定价规则</button>
-            <button class="btn sm" @click="boxesOpen = true">逐箱流水</button>
+            <!-- 有手录的箱：记号挂在调阅流水的按钮上，审核前一眼看得到 -->
+            <button class="btn sm" @click="boxesOpen = true">逐箱流水<span v-if="manualCount" class="tag">手录 {{ manualCount }} 箱</span></button>
           </div>
         </div>
       </div>
 
-      <aside class="card side-panel">
-        <span class="k">金额</span>
-        <template v-if="d.pricing?.unitPrice != null">
-          <div class="amt"><Num :value="money(d.pricing.amount)" unit="元" /></div>
-          <span class="calc">{{ d.pricing.unitPrice }} 元/箱 × {{ d.pricing.boxCount }} 箱</span>
-          <span v-if="d.submittedDiffers && d.submittedAmount != null" class="was">
-            APP 提交时 {{ d.submittedPrice ?? '—' }} 元/箱 · {{ money(d.submittedAmount) }} 元
-          </span>
-        </template>
-        <template v-else>
-          <div class="amt" style="color: var(--ink-3)">—</div>
-          <div class="fixline"><span class="tag">{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
-        </template>
-        <hr />
-        <div class="row"><span class="muted">累计净重</span><span class="v"><Num :value="d.pricing?.totalJin" unit="斤" /></span></div>
-        <div class="row">
-          <span class="muted">均重</span>
-          <span class="v"><Num :value="d.pricing?.avgJin" unit="斤" /> <small class="muted" style="font-weight: 400">原始 {{ d.pricing?.rawAvgJin?.toFixed(2) }}</small></span>
+      <aside class="card side-panel" :class="{ void: status === 'VOID' }">
+        <div class="sp-amt">
+          <span class="k">金额</span>
+          <template v-if="d.pricing?.unitPrice != null">
+            <div class="amt"><Num :value="money(d.pricing.amount)" unit="元" /></div>
+            <span class="calc">{{ d.pricing.unitPrice }}&nbsp;{{ PER_BOX }} ×&nbsp;{{ d.pricing.boxCount }}&nbsp;箱</span>
+            <span v-if="d.submittedDiffers && d.submittedAmount != null" class="was">
+              APP 提交时 {{ d.submittedPrice ?? '—' }} 元/箱 · {{ money(d.submittedAmount) }} 元
+            </span>
+          </template>
+          <template v-else>
+            <div class="amt none">—</div>
+            <div class="fixline"><span class="warnmark"><span class="ambdot" aria-hidden="true"></span>{{ issues.includes('NO_BASE_PRICE') ? `无 ${dot(d.bizDate ?? '')} 基准价` : '无收购规则' }}</span></div>
+          </template>
         </div>
-        <div class="row"><span class="muted">定价规则</span><span class="v" style="max-width: 190px">{{ d.pricing?.ruleName ?? '—' }}</span></div>
-        <div v-if="manualCount" class="row"><span class="muted">手录</span><span class="v"><span class="tag">{{ manualCount }} 箱</span></span></div>
-
         <div v-if="status === 'APPROVED' && d.pushError" class="result err">
           <b>回传{{ docName }}失败</b><span class="errfull" tabindex="0">{{ d.pushError }}</span>
         </div>
-        <div v-else-if="status === 'APPROVED'" class="result wait">
-          <b>已审核，等待回传{{ docName }}</b>{{ d.approver?.name }} 审核 · 已锁定
-        </div>
-        <div v-else-if="status === 'PUSHED'" class="result ok">
-          <b>已回传好生意{{ docName }}</b><span class="num">单据 {{ d.hsId || '—' }}</span><br />{{ d.approver?.name }} 审核 · 已锁定
-        </div>
-        <div v-else-if="status === 'VOID'" class="result wait"><b>已作废</b>不能修改，批次号不再复用</div>
 
         <div class="act">
           <!-- 回传（含正在审核）中：占住主按钮的位置 -->
@@ -239,10 +211,10 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 
           <template v-else-if="status === 'APPROVED'">
             <button class="btn primary lg" @click="pushGo">{{ d.pushError ? '重新回传' : '回传' }}</button>
-            <button class="btn ghost" @click="unapprove">退回待审核</button>
+            <button class="btn" @click="unapprove">退回待审核</button>
             <Popover v-model:open="markOpen">
-              <PopoverTrigger class="btn ghost">标记为已回传</PopoverTrigger>
-              <PopoverContent class="pop" side="bottom" align="end" :side-offset="6" aria-label="标记为已回传">
+              <PopoverTrigger class="btn">标记为已回传</PopoverTrigger>
+              <PopoverContent class="pop" side="bottom" align="end" :side-offset="6" :collision-padding="16" aria-label="标记为已回传">
                 <label class="field">
                   <span>好生意单号（选填）</span>
                   <input v-model="hsId" class="in" autocomplete="off" aria-label="好生意单号" @keydown.enter.prevent="markGo" />
@@ -255,7 +227,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
           <template v-else>
             <button v-if="next?.id" ref="nextBtn" class="btn dark lg nxt" :title="next.vendorName" @click="goNext">下一张待审核：<span class="nxtname">{{ next.vendorName }}</span></button>
             <template v-else>
-              <p class="muted" style="margin: 0; font-size: 13px">待审核已清空</p>
+              <p class="note">待审核已清空</p>
               <button ref="nextBtn" class="btn lg" @click="router.push('/orders')">回列表</button>
             </template>
           </template>
@@ -266,53 +238,67 @@ const goNext = () => router.push('/orders/' + next.value!.id)
     <BoxesDrawer v-model:open="boxesOpen" :order="d" @changed="load" />
     <OrderRuleDrawer v-model:open="ruleOpen" :order="d" @changed="load" />
 
-    <ConfirmDialog v-model:open="approveOpen" :title="manualPush ? '审核这张单？' : '审核并回传好生意？'" :confirm-text="manualPush ? '审核' : '审核并回传'" @confirm="approveGo">
+    <ConfirmDialog v-model:open="approveOpen" :title="manualPush ? '审核这张单？' : `审核并回传到「${meta.book}」？`" :confirm-text="manualPush ? '审核' : '审核并回传'" @confirm="approveGo">
+      <template v-if="!manualPush" #title>审核并回传到<span class="book">「{{ meta.book }}」？</span></template>
       <div class="amt"><Num :value="money(d.pricing?.amount)" unit="元" /></div>
-      <p class="calc" style="margin: 0">{{ d.vendor?.name }} · {{ d.product?.name }} {{ d.spec?.name }}<br />{{ d.pricing?.boxCount }} 箱 × {{ d.pricing?.unitPrice }} 元/箱</p>
-      <p class="muted" style="margin: 14px 0 0; font-size: 13px">
-        {{ manualPush ? `审核后单据锁定；回传到「${meta.book}」要另外点“回传”` : `回传到「${meta.book}」，之后单据锁定` }}
-      </p>
     </ConfirmDialog>
-    <ConfirmDialog v-model:open="voidOpen" title="作废这张单？" confirm-text="作废" tone="dark" @confirm="voidGo">
-      <p class="muted" style="margin: 10px 0 0">作废后不能恢复、不能修改，批次号不再复用。</p>
-    </ConfirmDialog>
+    <ConfirmDialog v-model:open="voidOpen" title="作废这张单？" confirm-text="作废" tone="danger" @confirm="voidGo" />
   </template>
 </template>
 
 <style>
-.pill.big { font-size: 15px; padding: 4px 12px; }
-.underrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 10px; }
-.underrow .formula { margin: 6px 0 0; min-width: 0; overflow-wrap: anywhere; }
-.ops { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; flex: none; }
-.formula { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.side-panel { position: sticky; top: 24px; padding: 20px; }
-.side-panel .k { font-size: 15px; font-weight: 600; color: var(--ink-2); }
-.amt { margin: 4px 0 2px; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.calc { font-size: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.was { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.fixline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.side-panel hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
-.side-panel .row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 15px; }
-.side-panel .row .muted { flex: none; white-space: nowrap; }
-.side-panel .row .v { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.side-panel .act { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 18px; }
+/* 单号和状态同一行；状态标签用不可用底、不描边，和页面底分得开 */
+.titleline { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
+.pill.stat { padding: 2px var(--sp-2); border-color: transparent; background: var(--disabled-bg); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.pill.stat.err { background: var(--err-bg); }
+.dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-5); align-items: start; }
+/* 左边整张单据是一张纸：表头、商品行、操作栏在同一块白底里，用细线分开；操作栏两个按钮靠右 */
+.sheet { min-width: 0; background: var(--surface); border: var(--hair); border-radius: var(--r-lg); }
+.underrow { display: flex; justify-content: flex-end; padding: var(--sp-3) var(--sp-5); border-top: var(--hair); }
+.ops { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: flex-end; }
+.side-panel { position: sticky; top: var(--sp-5); padding: var(--sp-5); }
+.side-panel .k { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
+.amt { margin: var(--sp-1) 0; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-title); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* 算不出金额：同样 28 号的“—”，正文字重、次级字，与新建单的金额卡一样 */
+.amt.none { color: var(--ink-2); font-weight: var(--fw-body); }
+/* 作废单的金额不再算数：次级字加删除线，不用强调色 */
+.side-panel.void .amt { color: var(--ink-2); text-decoration: line-through; text-decoration-thickness: 1px; }
+/* 单位不划线：行内块不接父级的删除线；行内块也不吃 text-autospace，间距手补成与正常金额一致 */
+.side-panel.void .amt .nu { display: inline-block; margin-left: var(--sp-1); }
+.calc { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.was { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fixline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
+.sp-amt > .calc, .sp-amt > .was { display: block; }
+.side-panel .result { margin: var(--sp-4) 0 0; }
+/* 主按钮占满一行；退回、标记两个次按钮并排等分；作废、提示各占一行 */
+.side-panel .act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); margin-top: var(--sp-5); }
 .side-panel .act .btn { width: 100%; }
-.side-panel .result { overflow-wrap: anywhere; }
-.side-panel .result.wait { background: var(--sunken); color: var(--ink-2); }
+.side-panel .act > .lg, .side-panel .act > .red, .side-panel .act > .note { grid-column: 1 / -1; }
+.side-panel .act .note { margin: 0; text-align: center; }
 /* 好生意返回的失败原因可能很长：完整显示，太长就在框里滚动 */
 .errfull { display: block; max-height: min(180px, 30vh); overflow-y: auto; }
-/* 下一张的农户名可能很长：按钮里省略，鼠标停上去看全名 */
-.nxt { max-width: 100%; white-space: pre; }
+/* 下一张的农户名可能很长：按钮里省略，鼠标停上去看全名。全角冒号自带空白，不再叠按钮的间隙 */
+.btn.nxt { max-width: 100%; gap: 0; }
 .nxtname { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.markrow { display: flex; justify-content: flex-end; margin-top: 8px; }
-@media (max-width: 1100px) {
-  .side-panel { position: static; order: -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
-  .side-panel > hr { display: none; }
-  .side-panel > .k, .side-panel > .amt, .side-panel > .calc, .side-panel > .was, .side-panel > .fixline { grid-column: 1; }
-  .side-panel > .row, .side-panel > .result { grid-column: 2; }
-  /* 单列时卡片在最上面，主按钮贴在视口底边，长报错把它顶下去时也够得着 */
-  .side-panel > .act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: sticky; bottom: 0; z-index: 2; margin: 14px -20px -20px; padding: 12px 20px; border-radius: 0 0 12px 12px; background: var(--surface); box-shadow: 0 -8px 12px -8px rgba(0,0,0,.12); }
+.markrow { display: flex; justify-content: flex-end; margin-top: var(--sp-3); }
+/* 审核确认框标题里的账套名：放不下时整段换到下一行，不在名称中间断开；比一行还长才在空格处折 */
+.dialog .book { display: inline-block; max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 1099px) {
+  .dgrid { grid-template-columns: minmax(0, 1fr); }
+  /* 单列时金额卡在最上面：左列金额，回传失败的原因在右列 */
+  .side-panel { position: static; order: -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-5); align-items: start; }
+  .side-panel .result { margin: 0; }
+  /* 主按钮贴在视口底边，长报错把它顶下去时也够得着；按钮靠右，主按钮在最右 */
+  .side-panel > .act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-2); position: sticky; bottom: 0; z-index: var(--z-sticky); margin: var(--sp-4) calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5); border-top: var(--hair); border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); background: var(--surface); }
   .side-panel > .act .btn { width: auto; }
-  .side-panel > .act .btn.lg { flex: 1 1 220px; }
+  .side-panel > .act .btn.lg { order: 1; flex: 0 1 320px; }
+  .underrow { padding-inline: var(--sp-4); }
+}
+@media (max-width: 639px) {
+  .side-panel { grid-template-columns: minmax(0, 1fr); padding: var(--sp-4); }
+  .side-panel .result { margin-top: var(--sp-3); }
+  .side-panel > .act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: var(--sp-4) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); }
+  .side-panel > .act .btn { width: 100%; }
+  .side-panel > .act .btn.lg { order: 0; }
 }
 </style>

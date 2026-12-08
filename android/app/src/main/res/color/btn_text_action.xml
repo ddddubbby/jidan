@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 页脚主操作的字：activated（还缺前提）次级灰，字重 400 由 showTodo 换；齐了白字 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_enabled="false" android:color="@color/ink_3" />
-    <item android:state_activated="true" android:color="@color/ok_ink" />
+    <item android:state_enabled="false" android:color="@color/disabled_ink" />
+    <item android:state_activated="true" android:color="@color/ink_2" />
     <item android:color="@color/on_accent" />
 </selector>

@@ -279,8 +279,8 @@ data class DoneUiState(
 
 /**
  * 称重框上面的皮重卡片（0.2.2-2.1）。皮重来自所选规则的包装箱，称重页不列热键。
- * [MISSING_BOX]：规则没有包装箱，这一单没有皮重。状态机锁着，秤上放什么都不记箱；卡片高亮“换规则”，另有「称空箱」。
- * [EMPTY_BOX]：有皮重，磅秤员点了皮重行的“换”，卡片里只有「称空箱」（2.1 箱型不符那一问业务方没回答，入口保持原样）。
+ * [MISSING_BOX]：规则没有包装箱，这一单没有皮重。状态机锁着，秤上放什么都不记箱；卡片高亮“换规则”，另有「记为皮重」。
+ * [EMPTY_BOX]：有皮重，磅秤员点了皮重行的“称空箱”，卡片里只有「记为皮重」（2.1 箱型不符那一问业务方没回答，入口保持原样）。
  */
 enum class TareCard { NONE, EMPTY_BOX, MISSING_BOX }
 
@@ -296,9 +296,9 @@ data class WeighUiState(
     val k: Int = 1,
     val candidates: Pair<Int, Int>? = null,
     val tare: Tare? = null,
-    /** 磅秤员点了皮重行的“换”，「称空箱」露出来；再点一次收起。 */
+    /** 磅秤员点了皮重行的“称空箱”，「记为皮重」露出来；再点一次收起。 */
     val emptyBoxOpen: Boolean = false,
-    /** 称重皮（称空箱）按钮的当下状态。 */
+    /** 称重皮（「记为皮重」）按钮的当下状态。 */
     val emptyBox: EmptyBoxState = EmptyBoxState(connected = false, platform = null, stable = false),
     val boxes: List<Box> = emptyList(),
     val reweighSeq: Int? = null,
@@ -1090,7 +1090,7 @@ class ReceivingViewModel(
         clear()
     }
 
-    /** 皮重行的“换”：露出或收起「称空箱」。 */
+    /** 皮重行的“称空箱”：露出或收起「记为皮重」。 */
     fun toggleEmptyBox() {
         _ui.update { it.copy(emptyBoxOpen = !it.emptyBoxOpen) }
     }

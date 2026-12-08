@@ -48,7 +48,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 
 /**
- * 0.2.2-2.1：称重页不列皮重热键，皮重来自所选规则的包装箱；规则没有包装箱时挡住称重，按钮直达换规则；「称空箱」照旧。
+ * 0.2.2-2.1：称重页不列皮重热键，皮重来自所选规则的包装箱；规则没有包装箱时挡住称重，按钮直达换规则；「记为皮重」照旧。
  *
  * 真跑 `ReceivingViewModel`、`WeighController`，秤是 `FakeScale`，后端由 MockWebServer 按 `api/openapi.json` 的形状回放。
  * 秤和后端都是模拟的，未经实物验证。
@@ -275,7 +275,7 @@ class MissingBoxTest {
         assertEquals(TareSync.Sent, vm.ui.value.tareSync)
         assertEquals(TareCard.NONE, vm.ui.value.tareCard)
 
-        // 皮重行的“换”：露出「称空箱」，再点收起
+        // 皮重行的“称空箱”：露出「记为皮重」，再点收起
         vm.toggleEmptyBox()
         assertEquals(TareCard.EMPTY_BOX, vm.ui.value.tareCard)
         vm.toggleEmptyBox()

@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { listAccounts, resetPassword, setAccountEnabled, type Account, type WithPassword } from '../../api/accounts'
 import { errorText } from '../../api/http'
 import ConfirmDialog from '../../ui/ConfirmDialog.vue'
+import { dot } from '../../ui/date'
 import { fmtPhone } from '../../ui/phone'
 import { toast } from '../../ui/toast'
 import AccountDrawer from './AccountDrawer.vue'
@@ -92,18 +93,18 @@ async function copy() {
   }
 }
 
-const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
+const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
 </script>
 
 <template>
-  <div class="top narrow">
+  <div class="top">
     <div><h1>磅秤员账号</h1></div>
     <div class="acts"><button class="btn dark" @click="drawer = true">新增磅秤员</button></div>
   </div>
 
-  <div v-if="error" class="result err narrow" role="alert">{{ error }}</div>
+  <div v-if="error" class="result err" role="alert">{{ error }}</div>
 
-  <table class="t narrow">
+  <table class="t">
     <thead>
       <tr><th>姓名</th><th>手机号（登录名）</th><th class="narrowhide">最近登录</th><th>状态</th><th class="r"></th></tr>
     </thead>
@@ -112,16 +113,18 @@ const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
         <td class="acname"><b>{{ a.name }}</b></td>
         <td class="num nb">{{ fmtPhone(a.phone ?? '') }}</td>
         <td class="num muted nb narrowhide">{{ when(a.lastLoginAt) }}</td>
-        <td><span class="pill" :class="{ ok: a.enabled }">{{ a.enabled ? '启用' : '已停用' }}</span></td>
+        <td><span :class="a.enabled ? 'nb' : 'stx'">{{ a.enabled ? '启用' : '已停用' }}</span></td>
         <td class="r nb">
-          <button class="btn sm ghost" @click="askReset(a)">重置密码</button>
-          <button class="btn sm ghost" @click="toggle(a)">{{ a.enabled ? '停用' : '启用' }}</button>
+          <span class="acops">
+            <button class="link" @click="askReset(a)">重置密码</button>
+            <button class="link" @click="toggle(a)">{{ a.enabled ? '停用' : '启用' }}</button>
+          </span>
         </td>
       </tr>
       <tr v-if="loaded && !accounts.length">
         <td colspan="5" class="empty">
           还没有磅秤员账号
-          <div style="margin-top: 12px"><button class="btn primary" @click="drawer = true">新增磅秤员</button></div>
+          <div class="acts"><button class="btn primary" @click="drawer = true">新增磅秤员</button></div>
         </td>
       </tr>
     </tbody>
@@ -130,22 +133,30 @@ const when = (t?: string) => (t ? t.replace('T', ' ').slice(0, 16) : '—')
   <AccountDrawer v-model:open="drawer" :accounts="accounts" @created="onCreated" />
 
   <ConfirmDialog v-model:open="resetOpen" :title="`重置${resetting?.name ?? ''}的密码？`" confirm-text="重置密码" tone="dark" @confirm="doReset">
-    <p class="muted" style="margin: 10px 0 0">{{ resetting?.name }}正在用的 APP 会退出登录，旧密码不能再用</p>
+    <p>{{ resetting?.name }}正在用的 APP 会退出登录，旧密码不能再用</p>
   </ConfirmDialog>
 
   <ConfirmDialog v-model:open="pwOpen" :title="shown?.title ?? ''" confirm-text="完成" hide-cancel>
-    <p class="muted" style="margin: 6px 0 0">{{ shown?.name }} · <span class="num">{{ fmtPhone(shown?.phone ?? '') }}</span></p>
+    <p>{{ shown?.name }} · <span class="num">{{ fmtPhone(shown?.phone ?? '') }}</span></p>
     <div class="pwshow">
       <b data-testid="initial-password">{{ shown?.password }}</b>
       <button class="btn sm" @click="copy">{{ copyState === 'ok' ? '已复制' : copyState === 'fail' ? '复制失败，手动抄下' : '复制' }}</button>
     </div>
-    <p class="muted" style="margin: 10px 0 0; font-size: 13px">只显示这一次</p>
+    <p class="note">只显示这一次</p>
   </ConfirmDialog>
 </template>
+
 
 <style>
 /* 姓名可能很长：在格子里换行，但不窄到一行一个字；窄屏时最近登录先让位 */
 .acname { min-width: 9em; overflow-wrap: anywhere; }
-.pwshow { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; flex-wrap: wrap; }
-.pwshow b { font-size: 34px; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+.acname b { font-weight: var(--fw-label); }
+.acops { display: inline-flex; align-items: center; gap: var(--sp-4); }
+@media (max-width: 639px) {
+  /* 手机上两个操作上下叠放，姓名不再撑宽：整行放得进一屏，操作完整可见 */
+  .acname { min-width: 0; }
+  .acops { flex-direction: column; align-items: flex-end; gap: var(--sp-1); }
+}
+.pwshow { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-4) 0 0; flex-wrap: wrap; }
+.pwshow b { font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 </style>

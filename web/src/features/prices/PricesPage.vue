@@ -44,6 +44,8 @@ const back = computed(() => {
 })
 
 const missing = computed(() => rows.value.filter((r) => r.price == null))
+// 状态后面那句补充（只用于显示）：录了价写保存后复位了几条规则，没录写有几张待审核在等
+const noteOf = (r: Row) => (r.price != null ? r.refreshed : waiting.value[r.name] ? `${waiting.value[r.name]} 张待审核在等` : '')
 const canCopy = computed(() => missing.value.some((r) => r.prev != null))
 
 async function load() {
@@ -146,37 +148,39 @@ function backTo() {
 </script>
 
 <template>
-  <button v-if="back" class="btn backbtn" @click="backTo">‹ 回到{{ back.label }}</button>
-  <div class="top narrow">
+  <button v-if="back" class="crumb" @click="backTo"><i class="ic ic-back" aria-hidden="true"></i>回到{{ back.label }}</button>
+  <div class="top">
     <div><h1>每日基准价</h1></div>
     <div class="acts">
-      <button class="btn ghost" @click="go(-1)">‹ 前一天</button>
+      <button class="btn ghost" @click="go(-1)"><i class="ic ic-back" aria-hidden="true"></i>前一天</button>
       <span class="num pdate">{{ dot(date) }}{{ date === today() ? ' · 今天' : '' }}</span>
-      <button class="btn ghost" :disabled="isToday" @click="go(1)">后一天 ›</button>
+      <button class="btn ghost" :disabled="isToday" @click="go(1)">后一天<i class="ic ic-next" aria-hidden="true"></i></button>
     </div>
   </div>
 
-  <div v-if="loadErr" class="result err narrow">
+  <div v-if="loadErr" class="result err">
     <b>加载失败</b>{{ loadErr }} <button class="btn sm" @click="load">重试</button>
   </div>
   <template v-else-if="!loading">
     <div v-if="missing.length" class="strip">
       <div class="sitem">
-        {{ missing.length }} 个规格未录
-        <button v-if="canCopy" class="btn sm" @click="copyPrev">全部沿用前一天</button>
+        <span class="ambdot" aria-hidden="true"></span>
+        <span>{{ missing.length }} 个规格未录</span>
+        <button v-if="canCopy" class="link" @click="copyPrev">全部沿用前一天</button>
       </div>
     </div>
 
-    <table class="t narrow">
+    <div class="twrap">
+    <table class="t prices">
       <thead>
-        <tr><th>规格</th><th class="r">标准净含量</th><th class="r">前一天</th><th style="width: 180px">基准价（元/箱）</th><th>状态</th></tr>
+        <tr><th>规格</th><th class="r">标准净含量</th><th class="r mhide">前一天</th><th class="pcol">基准价（元/箱）</th><th>状态</th></tr>
       </thead>
       <tbody>
         <template v-for="r in rows" :key="r.specId">
         <tr :class="{ errfirst: !!r.err }">
-          <td class="spname"><b>{{ r.name }}</b></td>
+          <td class="spname"><b>{{ r.name }}</b><small v-if="r.prev != null" class="prevsm">前一天 <Num :value="r.prev" /></small></td>
           <td class="r"><Num :value="r.stdNetJin" unit="斤" /></td>
-          <td class="r"><Num :value="r.prev" /></td>
+          <td class="r mhide"><Num :value="r.prev" /></td>
           <td>
             <input
               :ref="(el) => (inputs[r.specId] = el as HTMLInputElement | null)"
@@ -192,35 +196,57 @@ function backTo() {
           </td>
           <td class="nb">
             <span v-if="r.err" class="inline-err">没存上</span>
-            <template v-else-if="r.price != null">
-              <span class="muted okmark">{{ r.saved ? '已保存' : '已录' }}</span>
-              <span v-if="r.refreshed" class="muted waitnote">{{ r.refreshed }}</span>
-            </template>
-            <template v-else>
-              <span class="tag">未录</span>
-              <span v-if="waiting[r.name]" class="muted waitnote">{{ waiting[r.name] }} 张待审核在等</span>
-            </template>
+            <span v-else-if="r.price != null" class="muted okmark">{{ r.saved ? '已保存' : '已录' }}</span>
+            <span v-else class="warnmark"><span class="ambdot" aria-hidden="true"></span>未录</span>
+            <span v-if="!r.err && noteOf(r)" class="muted waitnote">{{ noteOf(r) }}</span>
           </td>
         </tr>
+        <!-- 手机上状态格窄：那句补充另起一行、跨整行显示，不拆开“待审核” -->
+        <tr v-if="!r.err && noteOf(r)" class="noterow"><td colspan="5"><span class="muted">{{ noteOf(r) }}</span></td></tr>
         <!-- 报错可能很长：单独占一行显示全文，不挤在窄格子里 -->
         <tr v-if="r.err" class="errrow"><td colspan="5"><span class="inline-err" role="alert">{{ r.err }}</span></td></tr>
         </template>
-        <tr v-if="!rows.length"><td colspan="5" class="empty">没有启用的规格 <button class="btn sm" style="margin-left: 10px" @click="router.push('/basics')">去新增规格</button></td></tr>
+        <tr v-if="!rows.length"><td colspan="5" class="empty">没有启用的规格 <button class="btn sm" @click="router.push('/basics')">去新增规格</button></td></tr>
       </tbody>
     </table>
+    </div>
   </template>
 </template>
 
+
 <style>
-.pdate { font-weight: 600; min-width: 112px; text-align: center; }
-.okmark { font-weight: 600; }
+.pdate { min-width: 112px; font-weight: var(--fw-title); text-align: center; }
+.okmark { font-weight: var(--fw-label); }
+.pcol { width: 180px; }
 .t tr.errfirst td { border-bottom: 0; }
-.t tr.errrow td { padding-top: 0; background: var(--err-bg); }
+.t tr.errrow td { height: auto; padding-top: 0; background: var(--err-bg); }
 .spname { min-width: 9em; overflow-wrap: anywhere; }
-.waitnote { margin-left: 8px; font-size: 13px; }
-.backbtn { margin: -6px 0 10px; }
-.result { margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 15px; }
-.result.ok { background: var(--ok-bg); color: var(--ok-ink); }
-.result.err { background: var(--err-bg); color: var(--err-ink); }
-.result b { display: block; }
+.t.prices .prevsm { display: none; }
+.waitnote { margin-left: var(--sp-2); font-size: var(--fs-xs); line-height: var(--lh-xs); }
+.t.prices .noterow { display: none; }
+/* 宽屏上补充行不显示，但它占着“最后一行”：真正的最后一行照样去掉底线、圆好两个角 */
+.t.prices tbody tr:has(+ .noterow:last-child) td { border-bottom: 0; }
+.t.prices tbody tr:has(+ .noterow:last-child) td:first-child { border-bottom-left-radius: calc(var(--r-lg) - 1px); }
+.t.prices tbody tr:has(+ .noterow:last-child) td:last-child { border-bottom-right-radius: calc(var(--r-lg) - 1px); }
+.top .btn.ghost:disabled { background: none; border-color: transparent; }
+/* “后一天”的箭头对齐页面内容的右缘（与别的页右上角主按钮的右缘同一条线）：按钮右侧留白伸到页边外 */
+.top .acts > .btn.ghost:last-child { margin-right: calc(-1 * var(--sp-4)); }
+@media (max-width: 639px) {
+  /* 手机上前一天列让位，输入框收窄，输入框和状态都留在屏内 */
+  .t.prices .mhide { display: none; }
+  .t.prices .pcol { width: auto; }
+  .t.prices .in { width: 96px; }
+  .t.prices .spname { min-width: 0; white-space: nowrap; }
+  /* 前一天那一列让位了，前一天的价写在规格名下面 */
+  .t.prices .prevsm { display: block; color: var(--ink-2); }
+  /* 状态格只放“已录 / 未录”；补充的那句挪到下面自己那一行，从规格名的左缘起，一行写完 */
+  .t.prices .waitnote { display: none; }
+  .t.prices .noterow { display: table-row; }
+  .t.prices tbody tr:has(+ .noterow:last-child) td:first-child, .t.prices tbody tr:has(+ .noterow:last-child) td:last-child { border-radius: 0; }
+  .t.prices tr:has(+ .noterow) td { border-bottom: 0; }
+  .t.prices .noterow td { height: auto; padding-top: 0; font-size: var(--fs-xs); line-height: var(--lh-xs); }
+  /* 日期切换折到标题下面时，改为“前一天”的箭头对齐标题左缘 */
+  .top .acts > .btn.ghost:last-child { margin-right: 0; }
+  .top .acts > .btn.ghost:first-child { margin-left: calc(-1 * var(--sp-4)); }
+}
 </style>

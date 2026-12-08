@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 不是按钮控件、却像文字按钮一样可点的一块（完成页“商品 规格 · N 箱 ›”）：按下与文字按钮同一种水波，4 圆角 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/ripple">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/white" />
+            <corners android:radius="@dimen/radius_small" />
+        </shape>
+    </item>
+</ripple>

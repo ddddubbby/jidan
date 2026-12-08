@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import brandMark from '../../assets/brand.png'
 import { useRoute, useRouter } from 'vue-router'
 import { login } from '../../api/auth'
 import { errorText } from '../../api/http'
@@ -64,7 +65,7 @@ function next() {
 <template>
   <div class="login">
     <form class="card" @submit.prevent="next">
-      <div class="brand"><span class="mark" aria-hidden="true"></span><span><b>收蛋</b><small>管理端</small></span></div>
+      <div class="brand"><img class="mark" :src="brandMark" alt="" /><span><b>收蛋</b><small>管理端</small></span></div>
       <div class="formgrid">
         <label class="field">
           <span>手机号</span>
@@ -76,17 +77,21 @@ function next() {
         </label>
         <p class="inline-err" role="alert">{{ error }}</p>
         <button v-if="step === 'busy'" type="button" class="btn primary lg" disabled><span class="spin"></span> 登录中</button>
-        <button v-else type="submit" class="btn primary lg">登录</button>
+        <!-- 两格都填了才是炭黑主按钮；没填完是“还差”那种弱化样式，点了照旧直达还缺的那一格 -->
+        <button v-else type="submit" class="btn lg" :class="step === 'go' ? 'primary' : 'todo'">登录</button>
       </div>
     </form>
   </div>
 </template>
 
+
 <style>
-.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-.login .card { width: min(400px, 100%); padding: 32px; }
-.login .brand { padding: 0 0 24px; }
-.login .inline-err { margin: -6px 0 0; min-height: 20px; }
-.formgrid { display: grid; gap: 16px; }
+.login { min-height: 100vh; display: grid; place-items: center; padding: var(--sp-5); }
+.login .card { width: min(380px, 100%); padding: var(--sp-6); }
+.login .brand { padding: 0 0 var(--sp-6); }
+.login .brand .mark { width: 40px; height: 40px; }
+.login .inline-err { min-height: var(--lh-sm); margin-top: calc(-1 * var(--sp-2)); }
 .formgrid .btn.lg { width: 100%; }
+/* 浏览器自动填好的账号密码在用户碰页面前读不到值，按“都填了”显示 */
+.login .card:has(input:autofill) .btn.todo { background: var(--ink); border-color: var(--ink); color: var(--on-accent); font-weight: var(--fw-label); }
 </style>

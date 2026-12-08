@@ -87,16 +87,15 @@ async function save() {
   }
 }
 
-// 取整规则卡片上的示例（只是说明文字，不参与计算）
+// 选中项下面的一行小字（只是显示，不参与计算）：均重取整给示例，标签内容列出字段；顿号之间的词组不拆开见 settings.css 的 .optnote
 const roundDesc = { half: '92.1 → 92 斤 · 92.5 → 93 斤', floor: '92.1 → 92 斤 · 92.5 → 92 斤', ceil: '92.1 → 93 斤 · 92.5 → 93 斤' }
-const timingDesc = { 'per-box': '记一箱打一张', 'after-confirm': '确认计量完毕后按箱序号依次打' }
-const contentDesc = { minimal: '净重、批次、批次序号、二维码', full: '商品、规格、净重、农户、日期、仓库、批次、批次序号、二维码，共 9 项' }
+const contentDesc = { minimal: '净重、批次、批次序号、二维码', full: '商品、规格、净重、农户、日期、仓库、批次、批次序号、二维码' }
 </script>
 
 <template>
-  <div class="top"><div><h1>系统设置</h1><p>全公司统一；只影响之后的单据和待审核单据</p></div></div>
+  <div class="top"><div><h1>系统设置</h1></div></div>
 
-  <div v-if="error" class="result err" role="alert" style="max-width: 880px">
+  <div v-if="error" class="result err setmax" role="alert">
     {{ error }} <button class="btn sm" @click="load">重试</button>
   </div>
 
@@ -108,67 +107,74 @@ const contentDesc = { minimal: '净重、批次、批次序号、二维码', ful
 
     <section v-if="def('print.timing')" class="setcard">
       <h3>标签打印方式</h3>
-      <ChoiceOpts v-model="draft['print.timing']" :def="def('print.timing')!" :desc="timingDesc" />
+      <ChoiceOpts v-model="draft['print.timing']" :def="def('print.timing')!" />
     </section>
 
     <section v-if="def('label.content')" class="setcard">
       <h3>标签内容</h3>
       <ChoiceOpts v-model="draft['label.content']" :def="def('label.content')!" :desc="contentDesc" />
-      <p class="muted" style="margin: 8px 0 0; font-size: 13px">两种都不印均重</p>
     </section>
 
     <section v-if="def('device.scale-model') && def('device.printer-model')" class="setcard">
       <h3>设备型号</h3>
-      <div class="setrow" style="align-items: flex-start; gap: 24px">
-        <div style="flex: 1; min-width: 240px">
-          <p class="muted" style="margin: 0 0 6px; font-size: 13px; font-weight: 600">电子秤</p>
-          <ChoiceOpts v-model="draft['device.scale-model']" :def="def('device.scale-model')!" label="电子秤型号" />
+      <div class="setcols">
+        <div>
+          <p class="sub3">电子秤</p>
+          <select id="set-device.scale-model" v-model="draft['device.scale-model']" class="in sel" aria-label="电子秤型号">
+            <option v-for="c in def('device.scale-model')!.choices" :key="c.value" :value="c.value ?? ''">{{ c.label }}</option>
+          </select>
         </div>
-        <div style="flex: 1; min-width: 240px">
-          <p class="muted" style="margin: 0 0 6px; font-size: 13px; font-weight: 600">标签打印机</p>
-          <ChoiceOpts v-model="draft['device.printer-model']" :def="def('device.printer-model')!" label="打印机型号" />
+        <div>
+          <p class="sub3">标签打印机</p>
+          <select id="set-device.printer-model" v-model="draft['device.printer-model']" class="in sel" aria-label="打印机型号">
+            <option v-for="c in def('device.printer-model')!.choices" :key="c.value" :value="c.value ?? ''">{{ c.label }}</option>
+          </select>
         </div>
       </div>
-      <p class="muted" style="margin: 8px 0 0; font-size: 13px">APP 按所选型号连接对应的设备</p>
     </section>
 
     <section v-if="def('weigh.empty-below-jin')" class="setcard">
       <h3>空秤阈值</h3>
       <div class="setrow">
-        <input id="set-weigh.empty-below-jin" v-model="draft['weigh.empty-below-jin']" class="in numin" inputmode="decimal" style="width: 72px; height: 38px" aria-label="空秤阈值（斤）" />
-        <span class="muted">斤</span>
+        <span class="muted">低于</span>
+        <input id="set-weigh.empty-below-jin" v-model="draft['weigh.empty-below-jin']" class="in numin w-sm" inputmode="decimal" aria-label="空秤阈值（斤）" />
+        <span class="muted">斤算空秤</span>
       </div>
-      <p class="muted" style="margin: 8px 0 0; font-size: 13px">{{ def('weigh.empty-below-jin')!.hint }}</p>
     </section>
 
     <section v-if="def('invoice.type')" class="setcard">
       <h3>回传好生意</h3>
-      <div v-if="def('push.doc-type')" class="setrow" style="margin-bottom: 12px">
-        <span class="muted" style="margin-right: 12px">单据类型</span>
-        <div class="seg" role="group" aria-label="回传单据类型">
-          <button v-for="c in def('push.doc-type')!.choices" :key="c.value" type="button" :aria-pressed="draft['push.doc-type'] === c.value" @click="draft['push.doc-type'] = c.value ?? ''">{{ c.label }}</button>
+      <!-- 标签列 + 控件列：两排按钮从同一条竖线起 -->
+      <div class="setform">
+        <template v-if="def('push.doc-type')">
+          <span class="muted">单据类型</span>
+          <div class="seg" role="group" aria-label="回传单据类型">
+            <button v-for="c in def('push.doc-type')!.choices" :key="c.value" type="button" :aria-pressed="draft['push.doc-type'] === c.value" @click="draft['push.doc-type'] = c.value ?? ''">{{ c.label }}</button>
+          </div>
+        </template>
+        <span class="muted">开票</span>
+        <div class="setrow">
+          <div class="seg" role="group" aria-label="开票类型">
+            <button v-for="c in def('invoice.type')!.choices" :key="c.value" type="button" :aria-pressed="draft['invoice.type'] === c.value" @click="draft['invoice.type'] = c.value ?? ''">{{ c.label }}</button>
+          </div>
+          <span class="inrow gapl">
+            <span class="muted">税率</span>
+            <input id="set-invoice.tax-rate" v-model="draft['invoice.tax-rate']" class="in numin w-sm" inputmode="decimal" aria-label="税率（%）" />
+            <span class="muted">%</span>
+          </span>
         </div>
       </div>
-      <div class="setrow">
-        <div class="seg" role="group" aria-label="开票类型">
-          <button v-for="c in def('invoice.type')!.choices" :key="c.value" type="button" :aria-pressed="draft['invoice.type'] === c.value" @click="draft['invoice.type'] = c.value ?? ''">{{ c.label }}</button>
-        </div>
-        <span class="muted" style="margin-left: 12px">税率</span>
-        <input id="set-invoice.tax-rate" v-model="draft['invoice.tax-rate']" class="in numin" inputmode="decimal" style="width: 72px; height: 38px" aria-label="税率（%）" />
-        <span class="muted">%</span>
-      </div>
-      <p v-if="def('push.doc-type')" class="muted" style="margin: 8px 0 0; font-size: 13px">{{ def('push.doc-type')!.hint }}</p>
     </section>
 
     <section v-if="def('label.width-mm')" class="setcard">
       <h3>标签纸</h3>
       <div class="setrow">
         <span class="muted">宽</span>
-        <input id="set-label.width-mm" v-model="draft['label.width-mm']" class="in numin" inputmode="decimal" style="width: 72px; height: 38px" aria-label="标签纸宽（mm）" />
+        <input id="set-label.width-mm" v-model="draft['label.width-mm']" class="in numin w-sm" inputmode="decimal" aria-label="标签纸宽（mm）" />
         <span class="muted">高</span>
-        <input id="set-label.height-mm" v-model="draft['label.height-mm']" class="in numin" inputmode="decimal" style="width: 72px; height: 38px" aria-label="标签纸高（mm）" />
+        <input id="set-label.height-mm" v-model="draft['label.height-mm']" class="in numin w-sm" inputmode="decimal" aria-label="标签纸高（mm）" />
         <span class="muted">间隙</span>
-        <input id="set-label.gap-mm" v-model="draft['label.gap-mm']" class="in numin" inputmode="decimal" style="width: 64px; height: 38px" aria-label="标签纸间隙（mm）" />
+        <input id="set-label.gap-mm" v-model="draft['label.gap-mm']" class="in numin w-sm" inputmode="decimal" aria-label="标签纸间隙（mm）" />
         <span class="muted">mm</span>
       </div>
     </section>

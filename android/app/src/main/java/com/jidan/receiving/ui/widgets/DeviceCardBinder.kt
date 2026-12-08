@@ -45,9 +45,9 @@ object DeviceCardBinder {
             action = linkAction(gate, status, pairedId, searchedEmpty, link.stalled.value), isScale = true,
             onAction = dispatch(link, onAction),
         )
-        // 连上后显示这台秤的实时读数：按一下自己的秤盘，数字跟着动，就是连对了
+        // 连上后在“已连接”下面显示这台秤的实时读数：按一下自己的秤盘，数字跟着动，就是连对了
         binding.devReading.isVisible = connected
-        binding.devStatus.isVisible = !connected
+        binding.devStatus.isVisible = true
         if (connected) binding.devReading.text = NumText.row(binding.root.context, reading ?: "--.--", "斤")
         binding.devTag.isVisible = connected && batteryLow
         binding.devTag.text = "电量低"
@@ -106,7 +106,8 @@ object DeviceCardBinder {
         onAction: (LinkActionKind) -> Unit,
     ) {
         val ctx = binding.root.context
-        binding.devName.text = if (pairedId.isNullOrBlank()) ctx.getString(R.string.devices_unpaired) else deviceModelText(modelKey, pairedId)
+        binding.devName.text = if (pairedId.isNullOrBlank()) ctx.getString(R.string.devices_unpaired) else deviceModelName(modelKey)
+        binding.devTail.text = if (pairedId.isNullOrBlank()) "" else deviceTail(pairedId)
         binding.devStatus.text = statusText
         binding.devStatus.setTextColor(ContextCompat.getColor(ctx, tone.ink))
         binding.devAction.isEnabled = action != LinkActionKind.CONNECTING
@@ -190,10 +191,11 @@ object DeviceCardBinder {
     ) {
         val ctx = binding.root.context
         binding.lineName.text = name
-        binding.lineModel.text = if (pairedId.isNullOrBlank()) "" else deviceModelText(modelKey, pairedId)
+        binding.lineModel.text = if (pairedId.isNullOrBlank()) "" else deviceModelName(modelKey)
+        binding.lineTail.text = if (pairedId.isNullOrBlank()) "" else deviceTail(pairedId)
         binding.lineStatus.text = statusText
         val ink = when (tone) {
-            StatusTone.OK -> R.color.ok_ink
+            StatusTone.OK -> R.color.ink
             StatusTone.WARN -> R.color.warn_ink
             StatusTone.ERR -> R.color.err_ink
             StatusTone.BUSY -> R.color.ink_2

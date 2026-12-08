@@ -14,7 +14,7 @@ import com.google.android.material.button.MaterialButton
 import com.jidan.receiving.R
 import kotlin.math.roundToInt
 
-/** 一排选项里的一个（原型 `.seg button`）：名称，名称下一行小字（如“1.5 斤 · 上一单”），选中为墨底白字。 */
+/** 一排选项里的一个（原型 `.seg button`）：名称，名称下一行小字（如“1.5 斤 · 上一单”），选中为勃艮第红底白字。 */
 class ChoiceItem(
     val label: String,
     val badge: String? = null,
@@ -35,7 +35,7 @@ object ChoiceGrid {
         }.coerceAtLeast(1)
     }
 
-    /** 名称加小字：小字是名称的 [badgeRatio] 倍，绿色（要注意的黄色，选中的白色）。 */
+    /** 名称加小字：小字是名称的 [badgeRatio] 倍，次级灰（要注意的琥珀色，选中的白色）。 */
     fun text(context: Context, item: ChoiceItem, badgeRatio: Float): CharSequence {
         val text = SpannableStringBuilder(item.label)
         if (!item.badge.isNullOrBlank()) {
@@ -44,7 +44,7 @@ object ChoiceGrid {
             val tone = when {
                 item.selected -> R.color.on_accent
                 item.warn -> R.color.warn_ink
-                else -> R.color.ok_ink
+                else -> R.color.ink_2
             }
             text.setSpan(RelativeSizeSpan(badgeRatio), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             text.setSpan(

@@ -5,6 +5,7 @@ import { getArchive, getArchiveStatus, syncArchive, type ArchivePage, type Archi
 import { getChanjetStatus, type ChanjetStatus } from '../../api/chanjet'
 import { errorText } from '../../api/http'
 import { getMeta } from '../../api/nav'
+import { dot } from '../../ui/date'
 import { fmtPhone } from '../../ui/phone'
 import { toast } from '../../ui/toast'
 import '../../styles/settings.css'
@@ -98,7 +99,7 @@ onMounted(() => {
 })
 
 const everSynced = computed(() => !!status.value?.lastSyncedAt)
-const lastSync = computed(() => (status.value?.lastSyncedAt ? status.value.lastSyncedAt.replace('T', ' ').slice(0, 16) : ''))
+const lastSync = computed(() => (status.value?.lastSyncedAt ? dot(status.value.lastSyncedAt.replace('T', ' ').slice(0, 16)) : ''))
 const pages = computed(() => Math.max(1, Math.ceil((data.value?.total ?? 0) / (data.value?.pageSize || 20))))
 const isVendors = computed(() => tab.value === 'vendors')
 const isProducts = computed(() => tab.value === 'products')
@@ -109,7 +110,7 @@ const cols = computed(() => 2 + (isVendors.value || isProducts.value ? 1 : 0))
   <div class="top">
     <div><h1>好生意档案</h1></div>
     <div class="acts">
-      <span class="muted" style="font-size: 13px">{{ everSynced ? '上次同步 ' + lastSync : '还没有同步过' }}</span>
+      <span class="muted syncat">{{ everSynced ? '上次同步 ' + lastSync : '还没有同步过' }}</span>
       <button v-if="syncing" class="btn" disabled><span class="spin"></span> 正在同步</button>
       <RouterLink v-else-if="waitingTicket" class="btn todo" to="/options#chanjet-ticket" data-testid="wait-ticket">等待开放平台推送 appTicket</RouterLink>
       <button v-else class="btn" :class="everSynced ? 'dark' : 'primary'" @click="sync">从好生意同步</button>
@@ -146,7 +147,7 @@ const cols = computed(() => 2 + (isVendors.value || isProducts.value ? 1 : 0))
           <template v-if="q.trim()">没有匹配的档案</template>
           <template v-else-if="!everSynced">
             还没有档案
-            <div style="margin-top: 12px">
+            <div class="acts">
               <RouterLink v-if="waitingTicket" class="btn todo" to="/options#chanjet-ticket">等待开放平台推送 appTicket</RouterLink>
               <button v-else class="btn primary" :disabled="syncing" @click="sync">从好生意同步</button>
             </div>
@@ -164,6 +165,7 @@ const cols = computed(() => 2 + (isVendors.value || isProducts.value ? 1 : 0))
   </div>
 </template>
 
+
 <style>
-.pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 14px; }
+.syncat { font-size: var(--fs-xs); line-height: var(--lh-xs); }
 </style>

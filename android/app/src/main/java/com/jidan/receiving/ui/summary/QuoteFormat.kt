@@ -53,22 +53,33 @@ fun roundModeLabel(mode: String?): String = when (mode?.uppercase(Locale.ROOT)) 
 }
 
 /**
- * 均重行公式（原型 `formulaLine` + `priceLine`）。
- * 数字与单位（“1 元”“181 元/箱”）之间用不换行空格、单位内部加 WORD JOINER，折行时不拆开，
- * 末行不会只剩一个“箱”字（[TextGlue]）。去掉这两种字符后就是原型的文字。
+ * 均重行公式（原型 `formulaLine` + `priceLine`）分两段：取整一句、算式。汇总页用 [com.jidan.receiving.ui.widgets.DotLine]
+ * 连成一行（v7 APP-08“一行算式”），放不下时在两段之间换行、不画点。
+ * 段内只在“=”前可以折行（取整一句另可在“四舍五入为”前）：算式自己也放不下时“= 181 元/箱”整体到下一行，
+ * 不会有只剩一个运算符或只剩一个数的行。别处都用不换行空格、WORD JOINER 粘住（[TextGlue]），末行也不会只剩一个“箱”字。
+ * 去掉这两种字符、两段用“ · ”连起来就是原型的文字（数字与单位之间按 UI-3 统一加一个空格）。没有单价时是空的。
  */
-fun formulaLine(q: QuoteResult): String {
-    if (q.unitPrice == null || q.boxCount <= 0) return ""
+fun formulaParts(q: QuoteResult): List<String> {
+    if (q.unitPrice == null || q.boxCount <= 0) return emptyList()
     val raw = q.rawAvgJin?.let { String.format(Locale.US, "%.2f", it) } ?: "—"
     val avg = formatNum(q.avgJin)
     val round = roundModeLabel(q.roundMode)
-    // 规则带每箱损耗时加在称得均重上再取整，与 Web 算式同一写法：均重 92.10 − 每箱损耗 1 = 91.10 四舍五入为 91斤
+    // 规则带每箱损耗时加在称得均重上再取整，与 Web 算式同一写法：均重 92.10 − 每箱损耗 1 = 91.10 四舍五入为 91 斤
     val loss = q.lossJin?.takeIf { abs(it) > 0.000_000_1 }?.let { l ->
         val adjusted = q.rawAvgJin?.let { String.format(Locale.US, "%.2f", it + l) } ?: "—"
-        " ${if (l > 0) "+" else "−"} 每箱损耗 ${formatNum(abs(l))} = $adjusted"
+        "${op(if (l > 0) "+" else "−")}${TextGlue.noBreak("每箱损耗")}$NB${formatNum(abs(l))}$EQ$adjusted"
     }.orEmpty()
-    return "均重 $raw$loss ${round}为 ${avg}斤，${priceLine(q)}"
+    val rounded = "${TextGlue.noBreak("均重")}$NB$raw$loss ${TextGlue.noBreak("${round}为")}$NB${TextGlue.withUnit(avg, "斤")}"
+    return listOf(rounded, priceLine(q))
 }
+
+private const val NB = TextGlue.NBSP
+
+/** 算式里的“+ − ×”：两侧都是不换行空格，运算符和两边的项不分开。 */
+private fun op(sym: String) = "$NB$sym$NB"
+
+/** “=”：前面是普通空格（段内唯一能折行的地方），后面不断开。 */
+private const val EQ = " =$NB"
 
 /**
  * M0 一项，与 Web 的 `m0Text` 同一写法：跟随基准价是“基准 180”，规则今日单独改过是“规则行情 170”。
@@ -76,18 +87,18 @@ fun formulaLine(q: QuoteResult): String {
  */
 fun priceLine(q: QuoteResult): String {
     val price = formatNum(q.basePrice)
-    val base = if (q.basePriceSource == "RULE") "规则行情 $price" else "基准 $price"
+    val base = TextGlue.noBreak(if (q.basePriceSource == "RULE") "规则行情" else "基准") + NB + price
     val unit = TextGlue.withUnit(formatNum(q.unitPrice), "元/箱")
-    val avg = formatNum(q.avgJin)
+    val avg = TextGlue.withUnit(formatNum(q.avgJin), "斤")
     val diff = q.priceDiff ?: 0.0
     if (abs(diff) < 0.000_000_1) {
-        return "$base，均重正好 ${avg}斤 = $unit"
+        return "$base${TextGlue.WJ}${TextGlue.noBreak("，均重正好")}$NB$avg$EQ$unit"
     }
     val coefText = q.coefficient?.let {
         BigDecimal.valueOf(it).setScale(4, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
     } ?: "—"
     val coef = TextGlue.withUnit(coefText, "元")
-    val tail = formatNum(abs(q.tailJin ?: 0.0))
-    val sign = if (diff > 0) "+ 多" else "− 少"
-    return "$base $sign ${tail}斤 × $coef = $unit"
+    val tail = TextGlue.withUnit(formatNum(abs(q.tailJin ?: 0.0)), "斤")
+    val sign = if (diff > 0) op("+") + "多" else op("−") + "少"
+    return "$base$sign$NB$tail${op("×")}$coef$EQ$unit"
 }

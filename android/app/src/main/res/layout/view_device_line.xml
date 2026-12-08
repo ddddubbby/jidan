@@ -18,15 +18,28 @@
         android:layout_height="wrap_content"
         android:maxLines="1" />
 
-    <TextView
-        android:id="@+id/lineModel"
-        style="@style/Text.Num.Caption"
+    <!-- 型号与“··尾号”分两段：窄时只省略型号，尾号永远完整 -->
+    <com.jidan.receiving.ui.widgets.DeviceModelLine
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="10dp"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="1" />
+        android:layout_marginHorizontal="12dp"
+        android:layout_weight="1">
+
+        <TextView
+            android:id="@+id/lineModel"
+            style="@style/Text.Num.Caption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/lineTail"
+            style="@style/Text.Num.Caption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1" />
+    </com.jidan.receiving.ui.widgets.DeviceModelLine>
 
     <TextView
         android:id="@+id/lineStatus"
@@ -34,11 +47,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:maxLines="1"
-        android:textSize="@dimen/text_15" />
+        android:textSize="@dimen/text_14" />
 
+    <!-- 文字按钮自带 12 的左右内边距：右边收回 8，按钮上的字靠近卡片右缘，与上下行的状态字对齐 -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/lineAction"
-        style="@style/Widget.Jidan.Button.Text.Accent"
+        style="@style/Widget.Jidan.Button.Text.Ink"
         android:layout_width="wrap_content"
         android:layout_height="@dimen/button_small_height"
         android:layout_marginStart="4dp"

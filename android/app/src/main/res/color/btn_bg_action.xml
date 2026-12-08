@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 页脚主操作：不可用灰；activated（还缺前提、照样能点，与 Web .btn.todo 同一套）凹面底；齐了炭黑底 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false" android:color="@color/disabled_bg" />
-    <item android:state_activated="true" android:state_pressed="true" android:color="@color/sunken" />
-    <item android:state_activated="true" android:color="@color/surface" />
-    <item android:state_pressed="true" android:color="@color/accent_press" />
-    <item android:color="@color/accent" />
+    <item android:state_activated="true" android:color="@color/sunken" />
+    <item android:state_pressed="true" android:color="@color/ink_press" />
+    <item android:color="@color/ink" />
 </selector>

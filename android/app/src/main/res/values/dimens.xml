@@ -1,64 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  尺寸令牌，取自 lab/app-sim.html。原型手机屏内宽 370px，APP 常见 360 到 411dp：
-  按 1 CSS px = 1dp/sp 换算（开发规格 9.5；手机是“窄屏按内容排”，不是整体缩放），
-  所以原型图与 APP 图并排时 APP 略宽，不是字号差。
--->
+<!-- 尺寸令牌，与 Web 同一套：doc/产品需求/UI重构需求与设计规范-完整版.md 第 3.3、3.4、3.8 节。布局里不写这以外的字号。 -->
 <resources>
-    <!-- 字号：原型用到的各级 -->
+    <!-- 字阶：说明 12、小 14、中 16、大 20、特大 28；两档读数 64、96 -->
     <dimen name="text_12">12sp</dimen>
-    <dimen name="text_13">13sp</dimen>
     <dimen name="text_14">14sp</dimen>
-    <dimen name="text_15">15sp</dimen>
     <dimen name="text_16">16sp</dimen>
-    <dimen name="text_17">17sp</dimen>
-    <dimen name="text_18">18sp</dimen>
-    <dimen name="text_19">19sp</dimen>
-    <dimen name="text_22">22sp</dimen>
-    <dimen name="text_26">26sp</dimen>
+    <dimen name="text_20">20sp</dimen>
     <dimen name="text_28">28sp</dimen>
-    <dimen name="text_34">34sp</dimen>
     <dimen name="text_64">64sp</dimen>
     <dimen name="text_96">96sp</dimen>
 
-    <!-- 字号按用途：页面标题 / 区块标签 / 正文 / 说明 / 称重大数字 / 金额大数字 -->
-    <dimen name="type_page_title">@dimen/text_26</dimen>
-    <dimen name="type_section">@dimen/text_19</dimen>
-    <dimen name="type_label">@dimen/text_13</dimen>
-    <dimen name="type_body">@dimen/text_15</dimen>
-    <dimen name="type_caption">@dimen/text_13</dimen>
-    <dimen name="type_weight">@dimen/text_96</dimen>
+    <!-- 字阶按用途：单位与标签 / 次要说明 / 正文、按钮、列表 / 区块标题 / 页标题与箱数 / 金额 / 称重读数 -->
+    <dimen name="type_label">@dimen/text_12</dimen>
+    <dimen name="type_caption">@dimen/text_14</dimen>
+    <dimen name="type_body">@dimen/text_16</dimen>
+    <dimen name="type_section">@dimen/text_20</dimen>
+    <dimen name="type_page_title">@dimen/text_28</dimen>
     <dimen name="type_amount">@dimen/text_64</dimen>
-    <!-- 称重页统计行“已称 N 箱”里的 N（FB-14：一眼看清记了几箱） -->
-    <dimen name="type_count">@dimen/text_28</dimen>
+    <!-- 分栏称重框（方案 C）左栏的读数：设计稿的 56，不在上面的字阶里（字阶的 96 是改版前整宽称重框用的）；放不下时往下缩，最小 36。
+         右栏每项 64 高（随字号缩放），比两行字加上下留白略高：数字缩小时格子不跟着矮，称重框各状态同高 -->
+    <dimen name="type_weight">56sp</dimen>
+    <dimen name="type_weight_min">36sp</dimen>
+    <dimen name="weigh_stat_cell">64sp</dimen>
 
-    <!-- 控件高度 -->
+    <!-- 控件尺寸：主按钮 56，次按钮 48，紧凑按钮 40（点击区补到 48），输入框 48 -->
     <dimen name="button_height">56dp</dimen>
-    <dimen name="button_large_height">60dp</dimen>
-    <dimen name="button_small_height">44dp</dimen>
-    <dimen name="button_compact_height">40dp</dimen>
-    <dimen name="input_height">52dp</dimen>
-    <dimen name="input_large_height">56dp</dimen>
-    <dimen name="row_height">60dp</dimen>
+    <dimen name="button_small_height">48dp</dimen>
+    <dimen name="input_height">48dp</dimen>
+    <dimen name="touch_min">48dp</dimen>
 
-    <!-- 圆角只有两档（界面去AI味准则 V5）：小——输入框、标签、提示条、小按钮（44dp 及以下）；
-         大——卡片、面板、称重框、弹层、56dp 及以上的按钮。两头全圆的条与胶囊用 pill。 -->
-    <dimen name="radius_small">8dp</dimen>
-    <dimen name="radius_large">16dp</dimen>
+    <!-- 圆角两档：小 4（输入框、标签、按钮），大 8（卡片、弹层、称重框）；两头全圆用 pill -->
+    <dimen name="radius_small">4dp</dimen>
+    <dimen name="radius_large">8dp</dimen>
     <dimen name="radius_pill">999dp</dimen>
 
-    <!-- 描边 -->
+    <!-- 描边：细线（line 色）、控件描边（edge 色）都是 1；焦点 2 -->
     <dimen name="stroke_hairline">1dp</dimen>
-    <dimen name="stroke_control">1.5dp</dimen>
-    <dimen name="stroke_panel">2dp</dimen>
+    <dimen name="stroke_control">1dp</dimen>
+    <dimen name="stroke_focus">2dp</dimen>
 
-    <!-- 间距 -->
+    <!-- 间距：只用 4、8、12、16、24、32、48 -->
     <dimen name="page_padding">16dp</dimen>
-    <dimen name="page_padding_wide">20dp</dimen>
-    <dimen name="gap_tight">6dp</dimen>
-    <dimen name="gap">10dp</dimen>
-    <dimen name="card_padding_h">14dp</dimen>
-    <dimen name="panel_padding">16dp</dimen>
-    <dimen name="chip_padding_h">10dp</dimen>
-    <dimen name="chip_padding_v">3dp</dimen>
+    <dimen name="chip_padding_h">12dp</dimen>
+    <dimen name="chip_padding_v">4dp</dimen>
 </resources>

@@ -28,8 +28,8 @@ watch(toastOn, (on) => {
 </template>
 
 <style>
-.toast { position: fixed; inset: auto auto 28px 50%; margin: 0; border: 0; width: max-content; height: auto; z-index: 2000; max-width: min(560px, calc(100vw - 32px)); transform: translate(-50%, 16px); opacity: 0; padding: 10px 16px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 600; overflow-wrap: anywhere; max-height: 40vh; overflow: hidden; transition: transform 200ms var(--ease-out), opacity 200ms ease; pointer-events: none; }
+.toast { position: fixed; inset: auto auto var(--sp-6) 50%; margin: 0; border: 0; width: max-content; height: auto; z-index: var(--z-toast); max-width: min(560px, calc(100vw - 32px)); transform: translate(-50%, var(--sp-4)); opacity: 0; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-lg); background: var(--ink); color: var(--on-accent); font-weight: var(--fw-label); box-shadow: var(--shadow-float); overflow-wrap: anywhere; max-height: 40vh; overflow: hidden; transition: transform var(--t-state) var(--ease-out), opacity var(--t-state) var(--ease-out); pointer-events: none; }
 .toast.on { transform: translate(-50%, 0); opacity: 1; }
-@starting-style { .toast.on { transform: translate(-50%, 16px); opacity: 0; } }
+@starting-style { .toast.on { transform: translate(-50%, var(--sp-4)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 </style>

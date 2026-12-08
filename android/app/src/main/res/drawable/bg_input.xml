@@ -1,36 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  输入框：白底、1.5dp 边线色（edge）、8dp 圆角（原型 .input / .lfield input）。
-  焦点：强调色 2dp 边，边里一圈淡光晕（画在框内，输入框大小不变）；activated 表示出错：红边（原型 .lfields.bad）。
+  输入框：白底、1dp 控件描边、4 圆角。
+  焦点：2dp 勃艮第红描边（UI 重构规范 3.4 焦点环）；activated 表示出错：2dp 报错描边（同 Web .bad 的 1px 边 + 1px 内描边），旁边另有报错文字或按钮写明原因。
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_activated="true">
         <shape android:shape="rectangle">
             <solid android:color="@color/surface" />
-            <stroke android:width="@dimen/stroke_control" android:color="@color/err_ink" />
+            <stroke android:width="@dimen/stroke_focus" android:color="@color/err_ink" />
             <corners android:radius="@dimen/radius_small" />
         </shape>
     </item>
     <item android:state_focused="true">
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="@color/surface" />
-                    <stroke android:width="@dimen/stroke_panel" android:color="@color/accent" />
-                    <corners android:radius="@dimen/radius_small" />
-                </shape>
-            </item>
-            <item
-                android:bottom="2dp"
-                android:left="2dp"
-                android:right="2dp"
-                android:top="2dp">
-                <shape android:shape="rectangle">
-                    <stroke android:width="3dp" android:color="@color/glow" />
-                    <corners android:radius="@dimen/radius_small" />
-                </shape>
-            </item>
-        </layer-list>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface" />
+            <stroke android:width="@dimen/stroke_focus" android:color="@color/accent" />
+            <corners android:radius="@dimen/radius_small" />
+        </shape>
     </item>
     <item>
         <shape android:shape="rectangle">

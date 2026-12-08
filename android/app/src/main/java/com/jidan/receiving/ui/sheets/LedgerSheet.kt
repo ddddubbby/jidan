@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -23,6 +24,7 @@ import com.jidan.receiving.ui.weigh.ReceivingViewModel
 import com.jidan.receiving.ui.weigh.WeighUiState
 import com.jidan.receiving.ui.widgets.NumText
 import com.jidan.receiving.ui.widgets.TextGlue
+import com.jidan.receiving.ui.widgets.columnWidth
 import kotlinx.coroutines.launch
 
 class LedgerSheet : JidanSheet() {
@@ -95,10 +97,17 @@ class LedgerSheet : JidanSheet() {
         // 不用打印时（print.enabled = off）整列标签都不出现
         b.colLabel.isVisible = state.printEnabled
         b.rows.removeAllViews()
-        state.boxes.forEach { box -> b.rows.addView(row(b.rows, box, state, sameTare)) }
+        val rows = state.boxes.map { box -> row(b.rows, box, state, sameTare) }
+        // 序号列按三位数量，表头与每行同宽：上百箱时净重列也不随序号位数左右挪
+        rows.firstOrNull()?.let { first ->
+            val seqWidth = first.ledgerSeq.columnWidth(getString(R.string.ledger_row_seq, 888))
+            b.colSeq.updateLayoutParams { width = seqWidth }
+            rows.forEach { it.ledgerSeq.width = seqWidth }
+        }
+        rows.forEach { b.rows.addView(it.root) }
     }
 
-    private fun row(parent: ViewGroup, box: Box, state: WeighUiState, sameTare: Boolean): View {
+    private fun row(parent: ViewGroup, box: Box, state: WeighUiState, sameTare: Boolean): ViewLedgerRowBinding {
         val r = ViewLedgerRowBinding.inflate(layoutInflater, parent, false)
         val ctx = requireContext()
         r.ledgerSeq.text = getString(R.string.ledger_row_seq, box.seq)
@@ -122,12 +131,12 @@ class LedgerSheet : JidanSheet() {
             }
         }
         bindLabelCell(r, box, state)
-        return r.root
+        return r
     }
 
     /**
      * 标签这一格（原型 .log 最后一列）。每箱都能打，不限次数（v7 第 9 章第 8 条）：
-     * 已打出的 ✓ 加“再打”（标签贴坏、污损）；没打出来的“补打”；完成后一次打印而还没确认的是“待打印”，不到打的时候。
+     * 已打出的对勾加“再打”（标签贴坏、污损）；没打出来的“补打”；完成后一次打印而还没确认的是“待打印”，不到打的时候。
      * 打印机此刻有问题时按钮不变，下面写原因，点了去设备弹层处理。确认计量后、完成页同样可用。
      */
     private fun bindLabelCell(r: ViewLedgerRowBinding, box: Box, state: WeighUiState) {
@@ -136,6 +145,7 @@ class LedgerSheet : JidanSheet() {
         if (!state.printEnabled) return
         val warnable = state.printPerBox || state.locked
         r.ledgerState.isVisible = false
+        r.ledgerCheck.isVisible = false
         r.ledgerPrint.isVisible = false
         r.ledgerReason.isVisible = false
         if (!box.printed && !warnable) {
@@ -143,11 +153,7 @@ class LedgerSheet : JidanSheet() {
             r.ledgerState.text = getString(R.string.ledger_label_pending)
             return
         }
-        if (box.printed) {
-            r.ledgerState.isVisible = true
-            r.ledgerState.text = "✓"
-            r.ledgerState.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink_2))
-        }
+        r.ledgerCheck.isVisible = box.printed
         r.ledgerPrint.isVisible = action != null
         r.ledgerPrint.text = getString(if (box.printed) R.string.print_again else R.string.ledger_reprint)
         // 没打出来的按黄底黄边（原型 .log .unprinted），已打出的是安静的文字按钮

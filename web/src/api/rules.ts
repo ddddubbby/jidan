@@ -56,12 +56,18 @@ type M0Source = S['Result']['basePriceSource'] | null
  * 审核后的单只冻结了数、没记来源，写“行情”
  */
 export const m0Name = (source?: M0Source) => (source === 'RULE' ? '规则行情' : source === 'BASE' ? '基准' : '行情')
-/** 算式里的 M0 一项：基准 180、规则行情 190；unit 写在数后 */
-export const m0Text = (price: string, source?: M0Source, unit = '') => `${m0Name(source)} ${price}${unit}`
 export const fmtPhone = (p: string) => (/^\d{11}$/.test(p) ? `${p.slice(0, 3)} ${p.slice(3, 7)} ${p.slice(7)}` : p)
+/** 每箱损耗调整的数（只用于显示）：+0.5、−1、0 */
+export const lossNum = (v: number | null | undefined) => (!v ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}`)
 /** 每箱损耗调整的写法：+0.5 斤、−1 斤、0 写 0 斤 */
-export const lossText = (v: number | null | undefined) =>
-  !v ? '0 斤' : `${v > 0 ? '+' : '−'}${Math.abs(v)} 斤`
-/** 一句话写清规则打包了什么：粉蛋 360枚/箱，2号包装箱 4 斤，每箱损耗 −1 斤 */
-export const packText = (r: RuleView) =>
-  `${r.productName} ${r.specName}${r.tareName ? `，${r.tareName} ${r.tareJin} 斤` : ''}${r.lossJin ? `，每箱损耗 ${lossText(r.lossJin)}` : ''}`
+export const lossText = (v: number | null | undefined) => `${lossNum(v)} 斤`
+/**
+ * 规则打包了什么，逐项列出（只用于显示，各处用 ui/DotJoin.vue 以“ · ”连起来），顺序与 APP 换规则的候选行一致，损耗为 0 不写：
+ * 粉蛋 360枚/箱 · 2号包装箱 4 斤 · 每斤尾差 0.4 元 · 每箱损耗 −1 斤
+ */
+export const packItems = (r: RuleView) => [
+  `${r.productName} ${r.specName}`,
+  ...(r.tareName ? [`${r.tareName} ${r.tareJin} 斤`] : []),
+  `每斤尾差 ${r.coef} 元`,
+  ...(r.lossJin ? [`每箱损耗 ${lossText(r.lossJin)}`] : []),
+]

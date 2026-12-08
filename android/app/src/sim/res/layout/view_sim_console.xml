@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 模拟台：开发规格 11.4 子集 + 三个异常开关；未经实物验证 -->
+<!-- 模拟台：开发规格 11.4 子集 + 三个异常开关；未经实物验证。并排的按钮之间留 8dp（各让 4dp） -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -29,9 +29,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginEnd="4dp"
                 android:text="@string/sim_place_one"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/placeThree"
@@ -39,9 +40,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginStart="4dp"
                 android:text="@string/sim_place_three"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
         </LinearLayout>
 
         <LinearLayout
@@ -55,9 +57,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginEnd="4dp"
                 android:text="@string/sim_place_empty"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/remove"
@@ -65,9 +68,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginStart="4dp"
                 android:text="@string/sim_remove"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -102,9 +106,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginEnd="4dp"
                 android:text="@string/sim_no_paper"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/openCover"
@@ -112,9 +117,11 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
                 android:text="@string/sim_open_cover"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/printerOk"
@@ -122,9 +129,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginStart="4dp"
                 android:text="@string/sim_printer_ok"
                 android:textAllCaps="false"
-                android:textSize="@dimen/text_13" />
+                android:textSize="@dimen/text_14" />
         </LinearLayout>
 
         <TextView

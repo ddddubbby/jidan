@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  底部弹层（F4-5，原型 .sheet）：白底、顶上 16 圆角、遮罩 45%；把手与标题栏在 layout/view_sheet_head.xml。
-  称重页打开的流水、单箱、设备、放弃提示都用它（ui/sheets/JidanSheet.kt）。
+  底部弹层：白底、顶上 8 圆角、遮罩约等于炭黑 50%（系统遮罩只能调黑的浓度，0.4 的黑与炭黑 50% 落在白底上明暗相近）；
+  把手与标题栏在 layout/view_sheet_head.xml。称重页打开的流水、单箱、设备、放弃提示都用它（ui/sheets/JidanSheet.kt）。
 -->
 <resources>
-    <style name="ThemeOverlay.Jidan.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+    <style name="ThemeOverlay.Jidan.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.Jidan.BottomSheet</item>
-        <item name="android:backgroundDimAmount">0.45</item>
+        <item name="android:backgroundDimAmount">0.4</item>
     </style>
-    <style name="Widget.Jidan.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+    <style name="Widget.Jidan.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
         <item name="backgroundTint">@color/surface</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Jidan.Sheet</item>
     </style>
@@ -20,38 +20,40 @@
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
 
-    <!-- 弹层标题（原型 .sheet-head h2：19）与右上角的“关闭”（17、600、次级灰） -->
+    <!-- 弹层标题（20 / 600）与右上角的“关闭”（16 / 500，次级灰） -->
     <style name="Text.SheetTitle" parent="Text.Value" />
     <style name="Widget.Jidan.Button.Text.Close">
+        <item name="android:textColor">@color/btn_text_quiet</item>
         <item name="android:minWidth">64dp</item>
-        <item name="android:textSize">@dimen/text_17</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
-    <!-- 定价规则弹层的表（原型 .sheet-table）：左边 15 / 次级灰 / 500，右边 17 / 600 右对齐，行间发丝线，上下各 9 -->
-    <style name="RuleTableRow" parent="">
-        <item name="android:orientation">horizontal</item>
-        <item name="android:paddingVertical">9dp</item>
-    </style>
+    <!-- 定价规则弹层里可改各项的名称（包装箱、每斤尾差、每箱损耗、今日行情价）：14 / 次级灰 / 500 -->
     <style name="Text.RuleKey" parent="Text.Section">
         <item name="android:paddingEnd">8dp</item>
     </style>
-    <!-- 规则名较长时在窄屏、大字号下折成两行：均衡折行，末行不会只剩一个字 -->
-    <style name="Text.RuleValue" parent="Text.Num.Strong">
-        <item name="android:gravity">end</item>
-        <item name="android:breakStrategy">balanced</item>
-    </style>
-    <!-- 尾差步进器中间的数字（原型 .stepper output）：22 粗，至少 64 宽 -->
+    <!-- 步进器中间的数字：20 / 600，宽度由布局固定；放不下时缩小，不换行、不截断 -->
     <style name="Text.Num.Stepper">
-        <item name="android:fontFamily">@font/inter_bold</item>
-        <item name="android:textSize">@dimen/text_22</item>
-        <item name="android:minWidth">64dp</item>
+        <item name="android:textSize">@dimen/type_section</item>
         <item name="android:gravity">center</item>
         <item name="android:maxLines">1</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">@dimen/text_12</item>
+        <item name="android:autoSizeMaxTextSize">@dimen/type_section</item>
     </style>
-    <!-- 本单收购价（原型 .preview b）：20 粗，单位用 NumText 缩小 -->
+    <!-- 步进器的减、加：48 见方的描边按钮，只有 20dp 的 Lucide 图标，不可点时图标随字色变灰 -->
+    <style name="Widget.Jidan.Button.Outlined.Stepper" parent="Widget.Jidan.Button.Outlined.Small">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconTint">@color/btn_text_ink</item>
+    </style>
+    <!-- 本单收购价：20 / 600，单位用 NumText 缩小 -->
     <style name="Text.Num.Preview">
-        <item name="android:fontFamily">@font/inter_bold</item>
-        <item name="android:textSize">20sp</item>
+        <item name="android:textSize">@dimen/type_section</item>
     </style>
 </resources>

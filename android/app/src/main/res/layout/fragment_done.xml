@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="@color/bg"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -19,9 +19,9 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
+            android:paddingHorizontal="@dimen/page_padding"
             android:paddingTop="24dp"
-            android:paddingBottom="72dp">
+            android:paddingBottom="48dp">
 
             <FrameLayout
                 android:id="@+id/check"
@@ -50,11 +50,13 @@
                     android:layout_height="wrap_content"
                     android:text="@string/done_submitted" />
 
+                <!-- 状态标：与 Web 详情页的状态标签同构造（.pill.stat），disabled_bg 底、无边、ink_2 字 -->
                 <TextView
                     style="@style/Tagline"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
+                    android:backgroundTint="@color/disabled_bg"
                     android:text="@string/done_pending" />
             </LinearLayout>
 
@@ -63,7 +65,7 @@
                 style="@style/Text.Value"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="16dp"
                 android:gravity="center" />
 
             <!-- 金额：Inter 大数字 + 小一档的“元”，按基线对齐；字号按位数缩小（原型 .amt） -->
@@ -87,7 +89,7 @@
                     style="@style/Text.Value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="8dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/summary_yuan"
                     android:textColor="@color/ink_2"
@@ -104,24 +106,27 @@
                 android:textColor="@color/warn_ink"
                 android:visibility="gone" />
 
-            <!-- “商品 规格 · N 箱 ›”：点开流水（原型 .done-line） -->
-            <com.google.android.material.button.MaterialButton
+            <!-- “商品 规格 · N 箱 · M 斤 ›”：点开流水（原型 .done-line）。放不下时在商品规格后的点处换成两行、不画点，箭头与整块竖直居中。
+                 箭头是这行字自己的 drawableEnd：分行时按扣掉箭头后的宽来量，不会把箭头挤出去 -->
+            <com.jidan.receiving.ui.widgets.DotLine
                 android:id="@+id/ledgerLine"
-                style="@style/Widget.Jidan.Button.Text"
+                style="@style/Text.Num"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:fontFamily="@font/inter_semibold"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_text_tap"
+                android:clickable="true"
+                android:drawableEnd="@drawable/ic_chevron_right_20"
+                android:drawablePadding="4dp"
+                android:focusable="true"
+                android:gravity="center"
                 android:minHeight="@dimen/button_small_height"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
                 android:textColor="@color/ink"
-                android:textSize="@dimen/text_17"
-                app:icon="@drawable/ic_chevron_right"
-                app:iconGravity="textEnd"
-                app:iconPadding="2dp"
-                app:iconSize="20dp"
-                app:iconTint="@null" />
+                android:textSize="@dimen/text_16" />
 
-            <TextView
+            <com.jidan.receiving.ui.widgets.DotLine
                 android:id="@+id/sub"
                 style="@style/Text.Num.Lead"
                 android:layout_width="match_parent"
@@ -130,7 +135,7 @@
 
             <TextView
                 android:id="@+id/batch"
-                style="@style/Text.Caption"
+                style="@style/Text.Num.Caption"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -167,7 +172,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/again"
-            style="@style/Widget.Jidan.Button.Large"
+            style="@style/Widget.Jidan.Button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/done_again" />

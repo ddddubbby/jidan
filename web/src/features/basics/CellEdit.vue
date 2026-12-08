@@ -61,8 +61,9 @@ async function commit(close: () => void) {
   </InlineEdit>
 </template>
 
+
 <style>
-.celledit { display: flex; align-items: center; gap: 8px; }
-.celledit .in { width: 180px; height: 38px; }
-.celler { margin-top: 6px; max-width: 260px; }
+.celledit { display: flex; align-items: center; gap: var(--sp-2); }
+.celledit .in { width: 180px; }
+.inline-err.celler { margin-top: var(--sp-2); max-width: 260px; }
 </style>

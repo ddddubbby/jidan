@@ -15,11 +15,12 @@
         android:orientation="vertical"
         android:paddingStart="@dimen/page_padding"
         android:paddingEnd="@dimen/page_padding"
-        android:paddingBottom="20dp">
+        android:paddingBottom="24dp">
 
-        <TextView
+        <!-- “规格 · 日期 基准价（元/箱）”：放不下时在点处换行、不画点 -->
+        <com.jidan.receiving.ui.widgets.DotLine
             android:id="@+id/priceLabel"
-            style="@style/Text.FieldLabel"
+            style="@style/Text.Num.Label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:labelFor="@id/priceInput" />
@@ -29,7 +30,7 @@
             style="@style/Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:fontFamily="@font/inter_medium"
             android:fontFeatureSettings="tnum"
             android:imeOptions="actionDone"
@@ -49,8 +50,8 @@
             style="@style/Widget.Jidan.Button.Action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="16dp"
             android:minHeight="56dp"
-            android:textSize="@dimen/text_17" />
+            android:textSize="@dimen/text_16" />
     </LinearLayout>
 </LinearLayout>

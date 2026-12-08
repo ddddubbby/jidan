@@ -8,9 +8,10 @@ import {
   getBatch, listWarehouses, quote, searchVendors, submitOrder,
   type NamedRow, type QuoteResult, type VendorRow,
 } from '../../api/orderCreate'
-import { listRules, m0Text, packText, type RuleView } from '../../api/rules'
+import { listRules, packItems, type RuleView } from '../../api/rules'
 import { useMeta } from '../../stores/meta'
 import DateField from '../../ui/DateField.vue'
+import DotJoin from '../../ui/DotJoin.vue'
 import { dot, today } from '../../ui/date'
 import Num from '../../ui/Num.vue'
 import { fmtPhone } from '../../ui/phone'
@@ -65,7 +66,6 @@ const shownRules = computed(() => {
   const words = ruleQ.value.trim().split(/\s+/).filter(Boolean)
   return rules.value.filter((r) => words.every((w) => `${r.name} ${r.productName} ${r.specName} ${r.tareName ?? ''}`.includes(w)))
 })
-const warehouseName = computed(() => warehouses.value.find((w) => w.id === warehouseId.value)?.name ?? '')
 
 const done = computed<Record<StepKey, boolean>>(() => ({
   farmer: !!vendor.value,
@@ -81,25 +81,14 @@ const stepMark = (k: StepKey) => (done.value[k] ? '✓' : STEPS.findIndex(([x]) 
 // ---- 总数：箱数、总重用整数分算，不引入浮点误差；均重按后端取整规则 ----
 const totalJin = computed(() => boxes.value.reduce((s, n) => s + Math.round(n * 100), 0) / 100)
 const jin = (n: number) => String(Math.round(n * 100) / 100)
-const money = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// 金额只用于显示（金额卡），写法与单据详情相同：千分位，整数不补 .00
+const money = (n: number) => n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 const num = (n: number) => String(Math.round(n * 100) / 100)
 
 const issues = computed(() => result.value?.issues ?? [])
 const noBase = computed(() => issues.value.includes('NO_BASE_PRICE'))
-const ROUND_NAME: Record<string, string> = { HALF: '四舍五入', FLOOR: '抹零', CEIL: '进位' }
-const formula = computed(() => {
-  const r = result.value
-  if (!r || r.unitPrice == null) return ''
-  const raw = r.rawAvgJin ?? 0
-  const loss = r.lossJin ?? 0
-  // 每箱损耗调整加在均重上再取整（附录 E R-1 行）
-  const adj = loss ? ` ${loss > 0 ? '+' : '−'} 每箱损耗 ${num(Math.abs(loss))} = ${(raw + loss).toFixed(2)}` : ''
-  const head = `均重 ${raw.toFixed(2)}${adj} ${ROUND_NAME[r.roundMode ?? 'HALF']}为 ${num(r.avgJin ?? 0)} 斤`
-  const x = r.tailJin ?? 0
-  const m0 = num(r.basePrice ?? 0)
-  if (x === 0) return `${head}，正好标准，按${m0Text(m0, r.basePriceSource, ' 元/箱')}`
-  return `${head}，${m0Text(m0, r.basePriceSource)} ${x > 0 ? '+ 多' : '− 少'} ${num(Math.abs(x))} 斤 × ${num(r.coefficient ?? 0)} 元 = ${num(r.unitPrice)} 元/箱`
-})
+// “元/箱”中间放零宽连接符，不在斜杠后断开（只用于显示）
+const PER_BOX = `元/\u2060箱`
 
 // ---- 主按钮：还缺哪一步 / 缺什么就写什么，点了直达 ----
 interface Primary { text: string; kind: 'todo' | 'fix' | 'primary'; disabled?: boolean; go: () => void }
@@ -115,7 +104,7 @@ function focusStep(k: StepKey) {
   const el = document.getElementById('st-' + k)
   el?.scrollIntoView({ block: 'center' })
   if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    el.animate([{ boxShadow: '0 0 0 0 rgba(11,107,58,.45)' }, { boxShadow: '0 0 0 10px rgba(11,107,58,0)' }], { duration: 500, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+    el.animate([{ boxShadow: '0 0 0 0 var(--pulse)' }, { boxShadow: '0 0 0 10px transparent' }], { duration: 500, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   }
   if (k === 'farmer') qEl.value?.focus()
   else if (k === 'boxes') boxTable.value?.focus()
@@ -284,15 +273,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <button class="crumb" @click="router.push('/orders')">‹ 采购入库单</button>
+  <button class="crumb" @click="router.push('/orders')"><i class="ic ic-back" aria-hidden="true"></i>采购入库单</button>
   <div class="top"><div><h1>新建入库单</h1></div></div>
 
   <div v-if="loadErr" class="card empty">加载失败：{{ loadErr }}</div>
   <div v-else class="nw-grid">
     <div class="nw-steps">
       <!-- 1 农户 -->
-      <section id="st-farmer" class="card nw-step" :class="stepState('farmer')">
-        <div class="lbl"><i>{{ stepMark('farmer') }}</i>农户</div>
+      <section id="st-farmer" class="nw-step" :class="stepState('farmer')">
+        <div class="lbl"><i><span v-if="stepState('farmer') === 'done'" class="ic ic-check" aria-hidden="true"></span><template v-else>{{ stepMark('farmer') }}</template></i>农户</div>
         <div>
           <div v-if="vendor" class="setrow">
             <b class="nw-big">{{ vendor.name }}</b>
@@ -311,7 +300,7 @@ onBeforeUnmount(() => {
             />
             <div v-if="hits.length" class="pick">
               <button v-for="h in hits" :key="h.id" @click="pickVendor(h)">
-                <span>{{ h.name }}</span><span class="muted num">{{ h.phones.map(fmtPhone).join('　') }}</span>
+                <span>{{ h.name }}</span><DotJoin end class="muted num nw-phones" :items="h.phones.map(fmtPhone)" />
               </button>
             </div>
             <div v-else-if="q.trim() && hitsFor === q.trim()" class="pick"><button disabled>没有匹配的农户</button></div>
@@ -320,27 +309,25 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- 2 定价规则：按名称选，商品、规格、包装箱、每箱损耗都在规则里 -->
-      <section id="st-rule" class="card nw-step" :class="stepState('rule')">
-        <div class="lbl"><i>{{ stepMark('rule') }}</i>定价规则</div>
+      <section id="st-rule" class="nw-step" :class="stepState('rule')">
+        <div class="lbl"><i><span v-if="stepState('rule') === 'done'" class="ic ic-check" aria-hidden="true"></span><template v-else>{{ stepMark('rule') }}</template></i>定价规则</div>
         <div>
           <div v-if="rule" class="setrow">
             <b class="nw-big">{{ rule.name }}</b>
             <button class="btn sm ghost" @click="ruleId = null">换一条</button>
           </div>
-          <div v-if="rule" class="muted nw-pack">
-            {{ packText(rule) }}，每斤尾差 {{ rule.coef }} 元
-          </div>
+          <DotJoin v-if="rule" class="muted nw-pack" :items="packItems(rule)" />
           <template v-else-if="vendor">
             <input v-if="rules.length > 6" v-model="ruleQ" class="in" placeholder="规则名称、商品或规格" autocomplete="off" aria-label="筛选定价规则" />
-            <div v-if="shownRules.length" class="pick">
+            <div v-if="shownRules.length" class="pick rulepick fade-y">
               <button v-for="r in shownRules" :key="r.id" @click="pickRule(r.id)">
-                <span><b>{{ r.name }}</b><span class="muted nw-pack">{{ packText(r) }}</span></span>
-                <small v-if="priceOf(r.specId) == null" class="tag">无基准价</small>
+                <span><b>{{ r.name }}</b><DotJoin class="muted nw-pack" :items="packItems(r)" /></span>
+                <small v-if="priceOf(r.specId) == null" class="muted nobase">无基准价</small>
               </button>
             </div>
             <div v-else-if="rules.length" class="pick"><button disabled>没有匹配的规则</button></div>
             <template v-else>
-              <p class="muted" style="margin: 0 0 8px">没有启用的收购规则</p>
+              <p class="muted nw-none">没有启用的收购规则</p>
               <RouterLink class="btn todo" to="/rules">去新建收购规则</RouterLink>
             </template>
           </template>
@@ -348,8 +335,8 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- 4 仓库与日期 -->
-      <section id="st-warehouse" class="card nw-step" :class="stepState('warehouse')">
-        <div class="lbl"><i>{{ stepMark('warehouse') }}</i>仓库与日期</div>
+      <section id="st-warehouse" class="nw-step" :class="stepState('warehouse')">
+        <div class="lbl"><i><span v-if="stepState('warehouse') === 'done'" class="ic ic-check" aria-hidden="true"></span><template v-else>{{ stepMark('warehouse') }}</template></i>仓库与日期</div>
         <div class="setrow">
           <div class="seg">
             <button v-for="w in warehouses" :key="w.id" :aria-pressed="warehouseId === w.id" :disabled="ruleId == null" @click="pickWarehouse(w.id)">{{ w.name }}</button>
@@ -359,13 +346,15 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- 5 逐箱净重 -->
-      <section id="st-boxes" class="card nw-step" :class="stepState('boxes')">
-        <div class="lbl"><i>{{ stepMark('boxes') }}</i>逐箱净重</div>
+      <section id="st-boxes" class="nw-step" :class="stepState('boxes')">
+        <div class="lbl"><i><span v-if="stepState('boxes') === 'done'" class="ic ic-check" aria-hidden="true"></span><template v-else>{{ stepMark('boxes') }}</template></i>逐箱净重</div>
         <div>
           <template v-if="warehouseId != null">
-            <div v-if="boxes.length" class="nw-sum">
-              <b class="num">{{ boxes.length }} 箱，共 {{ jin(totalJin) }}斤<template v-if="result && result.boxCount">，均重 {{ num(result.avgJin ?? 0) }}斤</template></b>
-            </div>
+            <DotJoin v-if="boxes.length" class="num nw-sum">
+              <Num :value="boxes.length" unit="箱" />
+              <Num :value="jin(totalJin)" unit="斤" />
+              <span v-if="result && result.boxCount">均重 <Num :value="num(result.avgJin ?? 0)" unit="斤" /></span>
+            </DotJoin>
             <div class="twrap"><BoxEntryTable ref="boxTable" v-model="boxes" /></div>
           </template>
         </div>
@@ -376,71 +365,95 @@ onBeforeUnmount(() => {
       <span class="k">金额</span>
       <template v-if="result && result.unitPrice != null && boxes.length">
         <div class="nw-amt"><Num :value="money(result.amount ?? 0)" unit="元" /></div>
-        <span class="nw-calc">{{ num(result.unitPrice) }} 元/箱 × {{ result.boxCount }} 箱</span>
-        <p class="nw-formula">{{ formula }}</p>
+        <span class="nw-calc">{{ num(result.unitPrice) }}&nbsp;{{ PER_BOX }} ×&nbsp;{{ result.boxCount }}&nbsp;箱</span>
       </template>
       <template v-else-if="result && noBase">
-        <div class="nw-amt" style="color: var(--ink-3)">—</div>
+        <div class="nw-amt none">—</div>
         <div class="nw-fixline">
-          <span class="tag">无 {{ dot(date) }} 基准价</span>
-          <button class="btn sm fix" @click="fixPrice">录入</button>
+          <span class="warnmark"><span class="ambdot" aria-hidden="true"></span>无 {{ dot(date) }} 基准价</span>
+          <button class="link" @click="fixPrice">录入</button>
         </div>
       </template>
-      <div v-else class="nw-amt" style="color: var(--ink-3)">—</div>
+      <div v-else class="nw-amt none">—</div>
       <p v-if="quoteErr" class="inline-err" role="alert">{{ quoteErr }}</p>
 
       <div class="act">
         <button class="btn lg" :class="primary.kind" :disabled="primary.disabled" @click="primary.go">{{ primary.text }}</button>
-        <p v-if="saveErr" class="inline-err" role="alert" tabindex="0" style="margin: 0">{{ saveErr }}</p>
-        <p v-if="boxes.length && warehouseId != null && !active" class="muted" style="margin: 0; font-size: 13px">
-          {{ warehouseName }} · {{ dot(date) }} 收购
-        </p>
+        <p v-if="saveErr" class="inline-err" role="alert" tabindex="0">{{ saveErr }}</p>
       </div>
     </aside>
   </div>
 </template>
 
 <style>
-.nw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-.nw-steps { display: grid; gap: 14px; min-width: 0; }
-.nw-step { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: 16px; padding: 16px 20px; }
-.nw-step .lbl { padding-top: 8px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.nw-step .lbl i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; border: 2px solid #a3aba6; color: var(--ink-3); }
-.nw-step.done .lbl i, .nw-step.active .lbl i { background: var(--accent); border-color: var(--accent); color: #fff; }
-.nw-step.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.nw-step.todo { opacity: .55; }
-.nw-big { font-size: 17px; }
+.nw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-5); align-items: start; }
+/* 四步在同一张纸上，用细线分开；当前一步只用强调色的序号与标题，不铺底色；没轮到的标题用次级字 */
+.nw-steps { display: grid; min-width: 0; background: var(--surface); border: var(--hair); border-radius: var(--r-lg); }
+.nw-step { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: var(--sp-4); padding: var(--sp-5); border-top: var(--hair); }
+.nw-step:first-child { border-top: 0; border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0; }
+.nw-step:last-child { border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); }
+.nw-step .lbl { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--h-input); font-weight: var(--fw-title); }
+.nw-step .lbl i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid var(--edge); border-radius: 50%; font-style: normal; font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
+.nw-step .lbl i .ic { width: 14px; height: 14px; }
+.nw-step.done .lbl i { background: var(--ink); border-color: var(--ink); color: var(--on-accent); }
+.nw-step.active .lbl { color: var(--accent); }
+.nw-step.active .lbl i { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.nw-step.todo .lbl { color: var(--ink-2); }
+.nw-big { font-size: var(--fs-md); line-height: var(--lh-md); }
+.nw-none { margin: 0 0 var(--sp-2); }
 .nw-combo { position: relative; max-width: 420px; }
-.nw-combo .pick { position: absolute; left: 0; right: 0; top: 46px; z-index: 5; box-shadow: 0 10px 24px rgba(0,0,0,.1); }
-.pick { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; max-height: 260px; overflow-y: auto; background: var(--surface); }
-.pick button { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; }
+.nw-combo .pick { position: absolute; left: 0; right: 0; top: calc(var(--h-input) + var(--sp-1)); z-index: var(--z-drawer); margin: 0; box-shadow: var(--shadow-float); }
+.pick { margin-top: var(--sp-2); border: var(--hair); border-radius: var(--r-lg); max-height: 260px; overflow-y: auto; background: var(--surface); }
+.pick button { display: flex; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: var(--h-btn); padding: var(--sp-2) var(--sp-3); border: 0; border-bottom: var(--hair); background: var(--surface); text-align: left; transition: background-color var(--t-hover) var(--ease-out); }
 .pick button:last-child { border-bottom: 0; }
-.pick button .tag { align-self: center; }
+.pick button:disabled { color: var(--ink-2); cursor: default; }
+.pick button .nobase { align-self: center; flex: none; }
 .pick button .num { flex: none; white-space: nowrap; }
-.pick button:hover:not(:disabled) { background: var(--sunken); }
-.nw-pack { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; }
+/* 一位农户几个号码：项与项之间一个点，右对齐；放不下只在号码之间折行 */
+.pick button .nw-phones { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: right; }
+.nw-phones .dj-i { white-space: nowrap; }
+@media (hover: hover) { .pick button:hover:not(:disabled) { background: var(--sunken); } }
+.pick b { font-weight: var(--fw-label); }
+.nw-pack { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .pick button > span:first-child { min-width: 0; }
-.nw-sum { margin-bottom: 10px; }
-.nw-side { position: sticky; top: 24px; padding: 20px; }
-.nw-side .k { font-size: 15px; font-weight: 600; color: var(--ink-2); }
-.nw-amt { margin: 4px 0 2px; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.nw-calc { font-size: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.nw-formula { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.nw-fixline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.nw-side .act { display: grid; gap: 8px; margin-top: 18px; }
+/* 每条规则两行字（名称、包装），高 = 上下留白 8+8、两行 22+4+18、分隔线 1 = 61。露出 4 条半，截在半行处一看就知道还能往下滚 */
+.pick.rulepick { max-height: calc(4.5 * 61px); }
+/* 已录几箱、共几斤、均重：写法同 APP 的“已称 5 箱 · 460.6 斤”，数与单位之间空一格 */
+.nw-sum { margin-bottom: var(--sp-3); font-weight: var(--fw-label); }
+.nw-sum .nu::before { content: " "; }
+.nw-steps .twrap { border: var(--hair); }
+.nw-steps .t.boxes { border: 0; }
+.nw-side { position: sticky; top: var(--sp-5); padding: var(--sp-5); }
+.nw-side .k { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
+.nw-amt { margin: var(--sp-1) 0; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-title); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* 还没有金额：同样 28 号的“—”，正文字重、次级字，不画成一道灰条 */
+.nw-amt.none { color: var(--ink-2); font-weight: var(--fw-body); }
+.nw-calc { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.nw-fixline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+.nw-side > .inline-err { margin-top: var(--sp-2); }
+.nw-side .act { display: grid; gap: var(--sp-2); margin-top: var(--sp-5); }
 .nw-side .act .btn { width: 100%; white-space: normal; text-align: center; }
 /* 提交失败的原因可能很长：框内滚动，不把按钮顶出窗口 */
 .nw-side .act .inline-err { max-height: 9em; overflow-y: auto; }
-@media (max-width: 1100px) {
+@media (max-width: 1099px) {
   .nw-grid { grid-template-columns: minmax(0, 1fr); }
   .nw-side { position: static; order: -1; }
   /* 单列时金额卡在最上面，逐箱录入在下面：保存按钮固定在窗口底边，录上百箱也够得着 */
-  .nw-side .act { position: fixed; left: var(--side); right: 0; bottom: 0; z-index: 5; margin: 0; padding: 12px 20px; justify-items: end; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -8px 16px -8px rgba(0,0,0,.14); }
+  .nw-side .act { position: fixed; left: var(--side); right: 0; bottom: 0; z-index: var(--z-sticky); margin: 0; padding: var(--sp-3) var(--sp-5); justify-items: end; background: var(--surface); border-top: var(--hair); }
   .nw-side .act .btn { width: min(100%, 420px); }
   .nw-side .act p { max-width: 100%; text-align: right; }
   .nw-side .act .inline-err { max-height: 4.6em; }
+  .nw-steps { margin-bottom: calc(2 * var(--sp-7)); }
+  /* 底边固定的保存条高 = 大按钮加上下留白：键盘、聚焦把输入框滚进视野时，停在条的上面（条高加 16） */
+  html:has(.nw-side .act) { scroll-padding-bottom: calc(var(--h-btn-lg) + 2 * var(--sp-3) + var(--sp-4)); }
 }
 @media (max-width: 720px) {
-  .nw-step { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .nw-step { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-4); }
+  .nw-step .lbl { min-height: 0; }
 }
+@media (max-width: 639px) {
+  .nw-side { padding: var(--sp-4); }
+  .nw-side .act { left: 0; padding: var(--sp-3) var(--sp-4); }
+}
+@media (prefers-reduced-motion: reduce) { .pick button { transition: none !important; } }
 </style>

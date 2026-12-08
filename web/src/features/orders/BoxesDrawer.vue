@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { errorText } from '../../api/http'
 import { getRecords, saveBoxes, type BoxRec, type OrderDetail, type OrderRecords } from '../../api/orders'
+import DotJoin from '../../ui/DotJoin.vue'
 import Drawer from '../../ui/Drawer.vue'
 import Num from '../../ui/Num.vue'
 import { dot } from '../../ui/date'
@@ -21,8 +22,9 @@ const rec = ref<OrderRecords>()
 const loadErr = ref('')
 const busy = ref(false)
 const onlyManual = ref(false)
-// 打开抽屉那一刻的箱数、均重、单价、金额：改动后与现值并排，旧值划掉
+// 打开抽屉那一刻的箱数、均重、单价、金额：这次打开后改过流水，页脚才出现，变了的项前面带划掉的旧值
 const base = ref<{ n?: number; avg?: number; price?: number; amount?: number }>({})
+const touched = ref(false)
 
 const editing = ref(-1) // 正在改的箱序号
 const editVal = ref('')
@@ -41,6 +43,8 @@ const nextSeq = computed(() => boxes.value.reduce((m, b) => Math.max(m, b.seq ??
 const nMan = computed(() => boxes.value.filter((b) => b.manual).length)
 const rows = computed(() => (onlyManual.value ? boxes.value.filter((b) => b.manual) : boxes.value))
 const groups = computed(() => rec.value?.groups ?? [])
+// 称重时间：Web 录的单、旧单整列都没有，就不占这一列
+const hasTime = computed(() => boxes.value.some((b) => b.weighedAt))
 const p = computed(() => props.order.pricing)
 
 const jin = (n?: number | null) => String(Math.round((n ?? 0) * 100) / 100)
@@ -69,6 +73,7 @@ watch(open, (o) => {
   if (!o) return
   const pr = props.order.pricing
   base.value = { n: pr?.boxCount, avg: pr?.avgJin, price: pr?.unitPrice, amount: pr?.amount }
+  touched.value = false
   onlyManual.value = false
   editing.value = -1
   add.value = ''
@@ -82,6 +87,7 @@ async function save(next: BoxRec[]) {
   busy.value = true
   try {
     await saveBoxes(props.order, next)
+    touched.value = true
     await loadRec()
     emit('changed')
     return true
@@ -147,13 +153,13 @@ async function addBoxes() {
 </script>
 
 <template>
-  <Drawer v-model:open="open" title="逐箱流水" :sub="`${order.batchNo} · ${order.pricing?.boxCount ?? 0} 箱`" :foot-class="editable ? 'stats' : undefined">
+  <Drawer v-model:open="open" title="逐箱流水" :sub="`${order.batchNo} · ${order.pricing?.boxCount ?? 0} 箱`">
     <p v-if="loadErr" class="inline-err" role="alert">加载失败：{{ loadErr }} <button class="btn sm" @click="loadRec">重试</button></p>
     <template v-else-if="rec">
       <!-- 只看手录放在表格上方：表头要留给称重时间、包装箱、皮重 -->
       <div class="boxbar">
         <div class="groups" aria-label="同重归类">
-          <span v-for="g in groups.slice(0, 10)" :key="g.jin">{{ jin(g.jin) }}斤-{{ g.boxes }}箱</span>
+          <span v-for="g in groups.slice(0, 10)" :key="g.jin">{{ `${jin(g.jin)}\u00a0斤 ×\u00a0${g.boxes}\u00a0箱` }}</span>
           <span v-if="groups.length > 10">另 {{ groups.length - 10 }} 种</span>
         </div>
         <button v-if="nMan" class="mfilter" :aria-pressed="onlyManual" @click="onlyManual = !onlyManual">{{ onlyManual ? '看全部' : `只看手录 ${nMan} 箱` }}</button>
@@ -162,19 +168,19 @@ async function addBoxes() {
       <table class="t boxes">
         <thead>
           <tr>
-            <th class="seqc">箱序号</th><th>称重时间</th><th>净重</th><th>包装箱</th><th class="r">皮重</th><th></th>
+            <th class="seqc">箱序号</th><th v-if="hasTime" class="mhide">称重时间</th><th>净重</th><th>包装箱</th><th class="r">皮重</th><th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="b in rows" :key="b.seq">
             <td class="num seqc">第 {{ b.seq }} 箱</td>
-            <td class="num nb">{{ when(b.weighedAt) }}</td>
+            <td v-if="hasTime" class="num nb mhide">{{ when(b.weighedAt) }}</td>
             <td class="nb">
               <input
                 v-if="editing === b.seq"
                 :ref="setEdit"
                 v-model="editVal"
-                class="in numin edin"
+                class="in edin"
                 :class="{ bad: editBad }"
                 inputmode="decimal"
                 :aria-label="`第 ${b.seq} 箱净重`"
@@ -185,7 +191,8 @@ async function addBoxes() {
               <button v-else-if="editable" class="netbtn" :disabled="busy" :aria-label="`改第 ${b.seq} 箱净重`" @click="startEdit(b)"><Num :value="jin(b.netJin)" unit="斤" /></button>
               <b v-else class="num"><Num :value="jin(b.netJin)" unit="斤" /></b>
               <span v-if="b.manual" class="tag">手录</span>
-              <span v-if="b.manual && b.rawJin != null && editing !== b.seq" class="orig">秤读数 {{ jin(b.rawJin) }}斤</span>
+              <span v-if="b.manual && b.rawJin != null" class="orig">秤读数 {{ jin(b.rawJin) }}斤</span>
+              <span v-if="editing === b.seq" class="netbtn edsz" aria-hidden="true"><Num :value="jin(b.netJin)" unit="斤" /></span>
             </td>
             <!-- 没用包装箱（Web 录的净重、APP 没设皮重）两格都是 — -->
             <td class="nb">{{ b.tareName || '—' }}</td>
@@ -203,13 +210,13 @@ async function addBoxes() {
           </tr>
           <tr v-if="editable && !onlyManual" class="addrow">
             <td class="num muted seqc">第 {{ nextSeq }} 箱</td>
-            <td></td>
+            <td v-if="hasTime" class="mhide"></td>
             <td colspan="4">
-              <span class="setrow" style="gap: 8px">
+              <span class="setrow tight">
                 <input
                   ref="addEl"
                   v-model="add"
-                  class="in numin"
+                  class="in"
                   :class="{ bad: !!addErr }"
                   inputmode="decimal"
                   placeholder="净重，回车添加"
@@ -228,27 +235,35 @@ async function addBoxes() {
     </template>
     <p v-else class="muted">加载中…</p>
 
-    <template v-if="editable" #foot>
-      <div><span class="k">箱数</span><span class="v"><s v-if="base.n !== p?.boxCount">{{ base.n }}</s>{{ p?.boxCount }}</span></div>
-      <div><span class="k">均重</span><span class="v"><s v-if="base.avg !== p?.avgJin">{{ base.avg }}</s><Num :value="p?.avgJin" unit="斤" /></span></div>
-      <div>
-        <span class="k">单价</span>
-        <span class="v"><s v-if="base.price != null && p?.unitPrice != null && base.price !== p.unitPrice">{{ base.price }}</s>{{ p?.unitPrice ?? '—' }}</span>
-      </div>
-      <div>
-        <span class="k">金额</span>
-        <span class="v"><s v-if="base.amount != null && p?.amount != null && base.amount !== p.amount">{{ money(base.amount) }}</s>{{ money(p?.amount) }}</span>
-      </div>
+    <template v-if="editable && touched" #foot>
+      <DotJoin class="bxsum" end>
+        <span><template v-if="base.n !== p?.boxCount"><s>{{ base.n }}</s>{{ ' ' }}</template>{{ p?.boxCount }} 箱</span>
+        <span>均重 <template v-if="base.avg !== p?.avgJin"><s>{{ base.avg }}</s>{{ ' ' }}</template>{{ p?.avgJin ?? '—' }} 斤</span>
+        <span><template v-if="base.price != null && p?.unitPrice != null && base.price !== p.unitPrice"><s>{{ base.price }}</s>{{ ' ' }}</template>{{ p?.unitPrice ?? '—' }} 元/箱</span>
+        <span><template v-if="base.amount != null && p?.amount != null && base.amount !== p.amount"><s>{{ money(base.amount) }}</s>{{ ' ' }}</template>{{ money(p?.amount) }} 元</span>
+      </DotJoin>
     </template>
   </Drawer>
 </template>
 
 <style>
-.boxes .orig { display: block; font-size: 12px; color: var(--ink-2); }
-.boxbar { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; }
-.groups { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
-.groups span { padding: 2px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--sunken); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.mfilter { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
-.mfilter:hover { background: var(--sunken); }
-.mfilter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.boxes .orig { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
+.boxbar { display: flex; align-items: flex-start; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
+.groups { flex: 1; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
+.groups span { white-space: nowrap; padding: 1px var(--sp-2); border: var(--hair); border-radius: var(--r-sm); background: var(--sunken); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
+.mfilter { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--h-btn-xs); padding: 0 var(--sp-3); border: var(--ctl); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); white-space: nowrap; transition: background-color var(--t-hover) var(--ease-out), border-color var(--t-hover) var(--ease-out); }
+@media (hover: hover) { .mfilter:hover { border-color: var(--ink); } }
+.mfilter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-accent); }
+.boxes td .tag { margin-left: var(--sp-2); }
+/* 改过流水后的页脚：一行写完箱数、均重、单价、金额，放不下只在项与项之间折行，折行处不画点；旧值划掉、用次级字 */
+.bxsum { text-align: right; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.bxsum s { color: var(--ink-2); font-weight: var(--fw-body); }
+/* 手机上抽屉只有一屏宽：称重时间让位，格子收紧，表格留在页边距以内 */
+@media (max-width: 639px) {
+  .t.boxes .mhide { display: none; }
+  .t.boxes .seqc { width: auto; }
+  .t.boxes .del { padding-inline: var(--sp-2); }
+  /* “手录”记号换到净重下面一行，不再把净重格撑宽到抽屉外 */
+  .t.boxes td .tag { display: block; width: max-content; margin: 2px 0 0; }
+}
 </style>

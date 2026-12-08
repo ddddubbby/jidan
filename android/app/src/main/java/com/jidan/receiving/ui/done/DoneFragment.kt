@@ -1,6 +1,7 @@
 package com.jidan.receiving.ui.done
 
 import android.os.Bundle
+import android.text.SpannableStringBuilder
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -25,6 +26,8 @@ import com.jidan.receiving.ui.summary.formatNum
 import com.jidan.receiving.ui.weigh.DoneUiState
 import com.jidan.receiving.ui.weigh.ReceivingNav
 import com.jidan.receiving.ui.weigh.ReceivingViewModel
+import com.jidan.receiving.ui.widgets.NumText
+import com.jidan.receiving.ui.widgets.TextGlue
 import com.jidan.receiving.ui.widgets.bindReprint
 import com.jidan.receiving.ui.widgets.fitAmount
 import kotlinx.coroutines.launch
@@ -88,21 +91,14 @@ class DoneFragment : Fragment() {
             b.amountValue.text = money
             b.amountValue.fitAmount(money.length + 1, insetDp = 2 * 20f + 8f)
         }
-        val total = state.totalNetJin?.let { Jin.of(it).format() } ?: "—"
-        b.ledgerLine.text = getString(
-            R.string.done_ledger_line,
-            "${state.productName} ${state.specName}".trim(),
-            state.boxCount,
-            total,
-        )
+        val ctx = requireContext()
+        b.ledgerLine.setParts("${state.productName} ${state.specName}".trim(), ledgerCount(state))
         val avg = state.avgJin?.let { formatNum(it) } ?: "—"
-        val unit = state.unitPrice?.let { formatNum(it) }
-        b.sub.text = if (unit != null) {
-            getString(R.string.done_sub, avg, unit)
-        } else {
-            getString(R.string.done_sub_avg_only, avg)
-        }
-        b.batch.text = getString(R.string.done_batch, state.batchNo)
+        b.sub.setParts(
+            NumText.dashes(ctx, getString(R.string.done_avg, avg)),
+            state.unitPrice?.let { getString(R.string.done_price, formatNum(it)) },
+        )
+        b.batch.text = NumText.batch(ctx, state.batchNo)
         val job = state.printJob
         b.printProgress.isVisible = job != null
         if (job != null) {
@@ -121,6 +117,17 @@ class DoneFragment : Fragment() {
             onPrint = { vm.reprintUnprinted() },
             onFixPrinter = { DevicesSheet().show(parentFragmentManager, DevicesSheet.TAG) },
         )
+    }
+
+    /**
+     * “5 箱 · 460.6 斤”：与称重页、汇总页同一写法，箱、斤 缩小变灰（NumText）。
+     * 两段粘成一整段：放不下时只在商品规格后面换行，不把“460.6 斤”单独挤到下一行。
+     */
+    private fun ledgerCount(state: DoneUiState): CharSequence {
+        val ctx = requireContext()
+        return SpannableStringBuilder(NumText.row(ctx, state.boxCount.toString(), "箱"))
+            .append("${TextGlue.NBSP}·${TextGlue.NBSP}")
+            .append(state.totalNetJin?.let { NumText.row(ctx, Jin.of(it).format(), "斤") } ?: NumText.dash(ctx))
     }
 
     override fun onDestroyView() {

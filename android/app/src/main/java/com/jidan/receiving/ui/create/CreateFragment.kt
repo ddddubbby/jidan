@@ -8,9 +8,10 @@ import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -22,7 +23,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Space
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
+import androidx.annotation.DimenRes
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
@@ -40,6 +41,7 @@ import com.jidan.receiving.appContainer
 import com.jidan.receiving.data.FarmerDto
 import com.jidan.receiving.databinding.FragmentCreateBinding
 import com.jidan.receiving.databinding.SheetBasePriceBinding
+import com.jidan.receiving.databinding.SheetLeaveBinding
 import com.jidan.receiving.databinding.ViewChoiceButtonBinding
 import com.jidan.receiving.databinding.ViewListRowBinding
 import com.jidan.receiving.databinding.ViewStepRailBinding
@@ -49,7 +51,10 @@ import com.jidan.receiving.ui.summary.formatNum
 import com.jidan.receiving.ui.update.bindUpdateEntry
 import com.jidan.receiving.ui.widgets.DeviceCardBinder
 import com.jidan.receiving.ui.widgets.NumText
+import com.jidan.receiving.ui.widgets.TextGlue
+import com.jidan.receiving.ui.widgets.WarnMark
 import com.jidan.receiving.ui.widgets.dp
+import com.jidan.receiving.ui.widgets.showTodo
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
@@ -84,7 +89,7 @@ class CreateFragment : Fragment() {
         val b = binding ?: return
         val c = requireContext().appContainer()
 
-        b.subtitle.text = LocalDate.now().format(DAY)
+        b.subtitle.text = LocalDate.now().format(TITLE_DAY)
         b.account.setOnClickListener { confirmLogout() }
         b.action.setOnClickListener { onAction() }
         b.tail.addTextChangedListener(object : TextWatcher {
@@ -172,23 +177,32 @@ class CreateFragment : Fragment() {
         }
     }
 
+    /** 退出登录前问一句：与“放弃这一单？”同一个底部弹层（sheet_leave），红描边“退出登录”、炭黑“取消”。 */
     private fun confirmLogout() {
-        AlertDialog.Builder(requireContext())
-            .setMessage(R.string.logout)
-            .setPositiveButton(R.string.logout) { _, _ ->
-                requireContext().appContainer().clearSession()
-                // 演示版没有登录页：回到一张空白建单页（已重新以演示账号登录）
-                findNavController().navigate(
-                    if (DemoMode.enabled) R.id.action_global_to_create else R.id.action_global_to_login,
-                )
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        val v = SheetLeaveBinding.inflate(layoutInflater)
+        val sheet = BottomSheetDialog(requireContext(), R.style.ThemeOverlay_Jidan_BottomSheetDialog)
+        v.head.sheetTitle.text = getString(R.string.logout_title)
+        v.head.sheetClose.isVisible = false
+        v.abandon.text = getString(R.string.logout)
+        v.keepWeighing.text = getString(R.string.logout_cancel)
+        v.keepWeighing.setOnClickListener { sheet.dismiss() }
+        v.abandon.setOnClickListener {
+            sheet.dismiss()
+            requireContext().appContainer().clearSession()
+            // 演示版没有登录页：回到一张空白建单页（已重新以演示账号登录）
+            findNavController().navigate(
+                if (DemoMode.enabled) R.id.action_global_to_create else R.id.action_global_to_login,
+            )
+        }
+        sheet.setContentView(v.root)
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.show()
     }
 
     private fun render(state: CreateUiState) {
         val b = binding ?: return
-        b.account.text = if (state.operatorName.isBlank()) "›" else "${state.operatorName} ›"
+        b.account.text = state.operatorName
         b.error.isVisible = state.error.isNotBlank()
         b.error.text = state.error
         b.updateEntry.bindUpdateEntry(state.update)
@@ -225,9 +239,9 @@ class CreateFragment : Fragment() {
         renderWarehouseStep(b, state, active)
         renderPriceSheet(state)
 
-        // 还差几步：白底绿边（仍可点，点了直达缺的那步）；齐了：绿底
+        // 还差几步：弱化样式（仍可点，点了直达缺的那步）；齐了：炭黑底
         b.action.isEnabled = true
-        b.action.isActivated = !state.ready
+        b.action.showTodo(!state.ready)
         b.action.text = if (state.ready) {
             getString(R.string.create_start)
         } else {
@@ -294,7 +308,7 @@ class CreateFragment : Fragment() {
         b.farmerList.isVisible = rows.isNotEmpty()
         val tail = if (state.byName) "" else state.query
         rows.forEachIndexed { i, f ->
-            if (i > 0) b.farmerList.addView(divider())
+            b.farmerList.addView(divider())
             val selected = !showRecent && f.id == state.farmerId
             b.farmerList.addView(
                 listRow(
@@ -353,13 +367,8 @@ class CreateFragment : Fragment() {
         if (rule != null && !isActive) {
             b.ruleTitle.text = getString(R.string.create_step_rule)
             b.ruleSummary.text = rule.name
-            b.ruleHints.removeAllViews()
-            b.ruleHints.addView(
-                TextView(requireContext()).apply {
-                    setTextAppearance(R.style.TextAppearance_Jidan_Hint)
-                    text = packText(rule)
-                },
-            )
+            // 每一段整体不断开（“每箱损耗 −1 斤”不拆到两行）
+            b.ruleHints.setParts(*packParts(rule).map { TextGlue.noBreak(it.replace(' ', TextGlue.NBSP)) }.toTypedArray())
             b.stepRule.setOnClickListener { vm.edit(CreateStep.RULE) }
         } else {
             b.ruleTitle.text = getString(if (isActive) R.string.create_ask_rule else R.string.create_step_rule)
@@ -374,8 +383,6 @@ class CreateFragment : Fragment() {
                     listOf(
                         Choice(
                             label = getString(if (state.loading) R.string.create_rules_loading else R.string.create_rules_reload),
-                            badge = null,
-                            warn = false,
                             selected = false,
                         ) { if (!state.loading) vm.loadCatalog() },
                     ),
@@ -384,20 +391,25 @@ class CreateFragment : Fragment() {
                     tagline(getString(if (state.oldBackend) R.string.create_rules_old_backend else R.string.create_no_rules)),
                     0,
                 )
+                b.ruleChoices.addView(divider(), 0)
                 return
             }
-            fillChoices(
-                b.ruleChoices,
-                state.rules.map { r ->
-                    val noPrice = r.basePrice == null
-                    Choice(
-                        label = r.name,
-                        badge = if (noPrice) getString(R.string.create_no_base_price) else null,
-                        warn = noPrice,
+            // 与农户、仓库同样的分隔线列表：名称在左（16 / 500），没录基准价的行尾一句琥珀小字
+            b.ruleChoices.removeAllViews()
+            state.rules.forEachIndexed { i, r ->
+                b.ruleChoices.addView(divider())
+                b.ruleChoices.addView(
+                    listRow(
+                        parent = b.ruleChoices,
+                        main = SpannableString(r.name).apply {
+                            setSpan(NumText.TypefaceSpanCompat(MEDIUM), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        },
+                        side = if (r.basePrice == null) getString(R.string.create_no_base_price) else null,
                         selected = r.id == state.ruleId,
-                    ) { vm.selectRule(r) }
-                },
-            )
+                        sideWarn = true,
+                    ) { vm.selectRule(r) },
+                )
+            }
         }
     }
 
@@ -415,13 +427,13 @@ class CreateFragment : Fragment() {
             text.append('\n')
             val start = text.length
             text.append(getString(R.string.create_market_rule, formatNum(own)))
-            text.setSpan(RelativeSizeSpan(13f / 15f), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_14)), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             text.setSpan(
                 ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.ink_2)),
                 start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }
-        b.marketPrice.text = text
+        b.marketPrice.text = if (m.basePrice == null) WarnMark.of(requireContext(), text) else text
         b.marketPrice.setTextColor(
             ContextCompat.getColor(requireContext(), if (m.basePrice == null) R.color.warn_ink else R.color.ink),
         )
@@ -430,7 +442,7 @@ class CreateFragment : Fragment() {
 
     /**
      * 改价弹层跟着 [PriceEdit] 走：有就开着并刷新，没有就关。保存中不能关，免得失败的原话没处看。
-     * 打开时先取服务器当日与最新价：取到之前按钮写“正在取基准价”，没取到写“重新获取基准价”，日期也等取到再写。
+     * 打开时先取服务器当日与最新价：取到之前按钮写“正在获取基准价”，没取到写“重新获取基准价”，日期也等取到再写。
      */
     private fun renderPriceSheet(state: CreateUiState) {
         val edit = state.priceEdit
@@ -441,8 +453,11 @@ class CreateFragment : Fragment() {
         val v = priceViews ?: openPriceSheet()
         val m = edit.market
         val specName = m?.specName ?: state.market?.specName.orEmpty()
-        v.priceLabel.text = m?.let { getString(R.string.price_sheet_label, specName, it.date.format(DAY)) }
-            ?: getString(R.string.price_sheet_label_spec, specName)
+        if (m == null) {
+            v.priceLabel.setParts(getString(R.string.price_sheet_label, specName))
+        } else {
+            v.priceLabel.setParts(specName, getString(R.string.price_sheet_label, m.date.format(DAY)))
+        }
         syncingPrice = true
         if (v.priceInput.text?.toString() != edit.input) {
             v.priceInput.setText(edit.input)
@@ -453,8 +468,8 @@ class CreateFragment : Fragment() {
         v.priceError.isVisible = edit.error.isNotBlank()
         v.priceError.text = edit.error
         val check = edit.check
-        // 还缺什么：白底绿边、写明缺的，点了光标回到输入框（没取到基准价就是重取）；能存：绿底“保存”
-        v.priceSave.isActivated = check !is PriceInput.Ok
+        // 还缺什么：弱化样式、写明缺的，点了光标回到输入框（没取到基准价就是重取）；能存：炭黑底“保存”
+        v.priceSave.showTodo(check !is PriceInput.Ok)
         v.priceSave.isEnabled = !edit.saving && !edit.loading
         v.priceSave.text = when {
             edit.saving -> getString(R.string.price_sheet_saving)
@@ -538,7 +553,7 @@ class CreateFragment : Fragment() {
             b.warehouseList.removeAllViews()
             val lastId = requireContext().appContainer().prefs.lastWarehouseId
             state.warehouses.forEachIndexed { i, w ->
-                if (i > 0) b.warehouseList.addView(divider())
+                b.warehouseList.addView(divider())
                 b.warehouseList.addView(
                     listRow(
                         parent = b.warehouseList,
@@ -570,36 +585,41 @@ class CreateFragment : Fragment() {
 
     /**
      * 一步的三种样子（原型 .step[data-state]）：
-     * 未做：灰圆标、一行灰标题；进行中：绿实心圆标、浅绿卡片展开；做完：绿圆标打勾、一行“小标签 + 大值 + ›”，点了改。
-     * 圆标的上边距各不相同（14 / 18 / 20dp），竖线从圆标下沿连到下一步圆标，做完的一段是绿的。
+     * 未做：灰圆标、一行灰标题；进行中：勃艮第红实心圆标（当前步骤只靠它标出）、白卡片（细线描边）展开；
+     * 做完：炭黑圆标打勾、一行“小标签 + 大值 + ›”，点了改。
+     * 圆标的上边距各不相同（12 / 24 / 16dp，各自对准那一步标题的中线），竖线从圆标下沿连到下一步圆标，做完的一段是炭黑的。
      */
     private fun styleStep(v: StepViews, index: Int, state: StepState, last: Boolean, prevDone: Boolean) {
         val ctx = requireContext()
         val r = v.rail
         val circleTop = when (state) {
-            StepState.TODO -> 14
-            StepState.ACTIVE -> 18
-            StepState.DONE -> 20
+            StepState.TODO -> 12
+            StepState.ACTIVE -> 24
+            StepState.DONE -> 16
         }
         (r.railCircle.layoutParams as FrameLayout.LayoutParams).topMargin = dp(circleTop)
         r.railCircle.setBackgroundResource(
-            if (state == StepState.TODO) R.drawable.bg_step_num_todo else R.drawable.bg_step_num_on,
+            when (state) {
+                StepState.TODO -> R.drawable.bg_step_num_todo
+                StepState.ACTIVE -> R.drawable.bg_step_num_on
+                StepState.DONE -> R.drawable.bg_step_num_done
+            },
         )
         r.railCircle.requestLayout()
         r.railNum.text = (index + 1).toString()
         r.railNum.isVisible = state != StepState.DONE
         r.railNum.setTextColor(
-            ContextCompat.getColor(ctx, if (state == StepState.TODO) R.color.ink_3 else R.color.on_accent),
+            ContextCompat.getColor(ctx, if (state == StepState.TODO) R.color.ink_2 else R.color.on_accent),
         )
         r.railCheck.isVisible = state == StepState.DONE
 
         r.railLineTop.isVisible = index > 0
         r.railLineTop.layoutParams.height = dp(circleTop)
-        r.railLineTop.setBackgroundColor(ContextCompat.getColor(ctx, if (prevDone) R.color.accent else R.color.line))
+        r.railLineTop.setBackgroundColor(ContextCompat.getColor(ctx, if (prevDone) R.color.ink else R.color.line))
         r.railLineBottom.isVisible = !last
         (r.railLineBottom.layoutParams as FrameLayout.LayoutParams).topMargin = dp(circleTop + 32)
         r.railLineBottom.setBackgroundColor(
-            ContextCompat.getColor(ctx, if (state == StepState.DONE) R.color.accent else R.color.line),
+            ContextCompat.getColor(ctx, if (state == StepState.DONE) R.color.ink else R.color.line),
         )
         r.railLineTop.requestLayout()
         r.railLineBottom.requestLayout()
@@ -607,22 +627,22 @@ class CreateFragment : Fragment() {
         val lp = v.card.layoutParams as LinearLayout.LayoutParams
         when (state) {
             StepState.ACTIVE -> {
-                v.card.background = ContextCompat.getDrawable(ctx, R.drawable.bg_step_active)
-                v.card.setPadding(dp(14), dp(16), dp(16), dp(18))
+                v.card.background = ContextCompat.getDrawable(ctx, R.drawable.bg_card)
+                v.card.setPadding(dp(16), dp(16), dp(16), dp(16))
                 lp.topMargin = dp(8)
-                lp.bottomMargin = dp(20)
+                lp.bottomMargin = dp(24)
                 v.card.minimumHeight = 0
                 v.card.gravity = Gravity.TOP
                 v.title.setTextAppearance(R.style.TextAppearance_Jidan_StepActive)
-                v.title.minHeight = dp(28)
+                v.title.minHeight = dp(32)
                 v.title.setPadding(0, 0, 0, dp(12))
             }
             StepState.DONE -> {
                 v.card.background = null
                 v.card.setPadding(dp(12), dp(12), 0, dp(12))
                 lp.topMargin = 0
-                lp.bottomMargin = dp(6)
-                v.card.minimumHeight = dp(72)
+                lp.bottomMargin = dp(8)
+                v.card.minimumHeight = dp(64)
                 v.card.gravity = Gravity.CENTER_VERTICAL
                 v.title.setTextAppearance(R.style.TextAppearance_Jidan_StepDone)
                 v.title.minHeight = dp(18)
@@ -632,11 +652,11 @@ class CreateFragment : Fragment() {
                 v.card.background = null
                 v.card.setPadding(dp(12), 0, 0, 0)
                 lp.topMargin = 0
-                lp.bottomMargin = dp(6)
+                lp.bottomMargin = dp(8)
                 v.card.minimumHeight = 0
                 v.card.gravity = Gravity.TOP
                 v.title.setTextAppearance(R.style.TextAppearance_Jidan_StepTodo)
-                v.title.minHeight = dp(60)
+                v.title.minHeight = dp(56)
                 v.title.setPadding(0, 0, 0, 0)
             }
         }
@@ -645,8 +665,15 @@ class CreateFragment : Fragment() {
         v.chev.isVisible = state == StepState.DONE
     }
 
+    /**
+     * 步骤卡里列表的细线，每行上面一条（第一条压在标题下）。左右各伸出 12，与 [listRow] 选中、按下的底色同宽
+     * （同 Web `.pick`），线和底色的边对齐；字仍与步骤标题同一左缘。
+     */
     private fun divider(): View = View(requireContext()).apply {
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).also {
+            it.marginStart = -dp(12)
+            it.marginEnd = -dp(12)
+        }
         setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.line))
     }
 
@@ -664,17 +691,32 @@ class CreateFragment : Fragment() {
 
     // ---------- 列表行、选项按钮 ----------
 
+    /**
+     * 步骤卡里的一行：文字与步骤标题同一左缘；选中、按下的底色左右各伸出 12，伸进卡片的内边距里，
+     * 字不贴着底色的边，底色的左右边与 [divider] 对齐（卡片既不裁子视图，也不裁到内边距，见 fragment_create）。
+     * [sideWarn]：行尾小字是“需要处理但不阻断”的提醒（无基准价），12 号琥珀字，前面一个琥珀点（[WarnMark]）。
+     */
     private fun listRow(
         parent: LinearLayout,
         main: CharSequence,
         side: String?,
         selected: Boolean,
+        sideWarn: Boolean = false,
         onClick: () -> Unit,
     ): View {
         val row = ViewListRowBinding.inflate(layoutInflater, parent, false)
+        row.rowRoot.setPaddingRelative(dp(12), row.rowRoot.paddingTop, dp(12), row.rowRoot.paddingBottom)
+        (row.rowRoot.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            marginStart = -dp(12)
+            marginEnd = -dp(12)
+        }
         row.rowMain.text = main
         row.rowSide.isVisible = side != null
-        row.rowSide.text = side
+        row.rowSide.text = if (sideWarn && side != null) WarnMark.of(requireContext(), side) else side
+        if (sideWarn) {
+            row.rowSide.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_12))
+            row.rowSide.setTextColor(ContextCompat.getColor(requireContext(), R.color.warn_ink))
+        }
         row.rowRoot.isSelected = selected
         row.rowRoot.setOnClickListener { onClick() }
         return row.root
@@ -682,8 +724,6 @@ class CreateFragment : Fragment() {
 
     private class Choice(
         val label: String,
-        val badge: String?,
-        val warn: Boolean,
         val selected: Boolean,
         val onClick: () -> Unit,
     )
@@ -727,22 +767,7 @@ class CreateFragment : Fragment() {
 
     private fun choiceButton(item: Choice, parent: LinearLayout): View {
         val btn = ViewChoiceButtonBinding.inflate(layoutInflater, parent, false).root
-        val text = SpannableStringBuilder(item.label)
-        if (!item.badge.isNullOrBlank()) {
-            val start = text.length
-            text.append('\n').append(item.badge)
-            val tone = when {
-                item.selected -> R.color.on_accent
-                item.warn -> R.color.warn_ink
-                else -> R.color.ok_ink
-            }
-            text.setSpan(RelativeSizeSpan(13f / 17f), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            text.setSpan(
-                ForegroundColorSpan(ContextCompat.getColor(requireContext(), tone)),
-                start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
-        }
-        btn.text = text
+        btn.text = item.label
         btn.isSelected = item.selected
         btn.setOnClickListener { item.onClick() }
         return btn
@@ -757,19 +782,19 @@ class CreateFragment : Fragment() {
             out.append('\n')
             val start = out.length
             out.append(formatPhone(phone))
-            subSpans(out, start, out.length, 15f / 19f, bold = false)
+            subSpans(out, start, out.length, R.dimen.text_16, bold = false)
         }
         return out
     }
 
-    /** 副行（手机号）：小一档、次级灰、Inter 数字；[bold] 为真时用墨色 Inter 粗体（匹配上的尾号）。 */
-    private fun subSpans(out: SpannableStringBuilder, start: Int, end: Int, size: Float, bold: Boolean) {
+    /** 副行（手机号）：字阶里小一档（[size]，null 不改）、次级灰、Inter 数字；[bold] 为真时用墨色 Inter 600（匹配上的尾号）。 */
+    private fun subSpans(out: SpannableStringBuilder, start: Int, end: Int, @DimenRes size: Int?, bold: Boolean) {
         val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        if (size != 1f) out.setSpan(RelativeSizeSpan(size), start, end, flags)
+        if (size != null) out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(size)), start, end, flags)
         out.setSpan(StyleSpan(Typeface.NORMAL), start, end, flags)
         val color = if (bold) R.color.ink else R.color.ink_2
         out.setSpan(ForegroundColorSpan(ContextCompat.getColor(requireContext(), color)), start, end, flags)
-        val font = ResourcesCompat.getFont(requireContext(), if (bold) R.font.inter_bold else R.font.inter_medium)
+        val font = ResourcesCompat.getFont(requireContext(), if (bold) R.font.inter_semibold else R.font.inter_medium)
         if (font != null) out.setSpan(NumText.TypefaceSpanCompat(font), start, end, flags)
     }
 
@@ -785,13 +810,13 @@ class CreateFragment : Fragment() {
             f.phones.take(1)
         }
         val out = SpannableStringBuilder(f.name)
-        out.setSpan(StyleSpan(Typeface.BOLD), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        out.setSpan(NumText.TypefaceSpanCompat(NumText.SEMIBOLD), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         val code = f.hsCode?.takeIf { withCode && it.isNotBlank() }
         if (code != null) {
             out.append('\n')
             val from = out.length
             out.append(code)
-            subSpans(out, from, out.length, 15f / 17f, bold = false)
+            subSpans(out, from, out.length, R.dimen.text_14, bold = false)
         }
         if (phones.isNotEmpty()) {
             out.append(if (code != null) "  " else "\n")
@@ -801,21 +826,23 @@ class CreateFragment : Fragment() {
                 val from = out.length
                 val shown = formatPhone(p)
                 out.append(shown)
-                subSpans(out, from, out.length, 15f / 17f, bold = false)
+                subSpans(out, from, out.length, R.dimen.text_14, bold = false)
                 val matched = query.length == 4 && p.filter(Char::isDigit).endsWith(query)
-                if (matched && shown.length >= 4) subSpans(out, out.length - 4, out.length, 1f, bold = true)
+                if (matched && shown.length >= 4) subSpans(out, out.length - 4, out.length, null, bold = true)
             }
             if (start == out.length) out.delete(start - 1, start)
         }
         return out
     }
 
+    /** 列表里的名称：600（字阶只有 400 / 500 / 600）。 */
     private fun bold(s: String): CharSequence =
-        SpannableString(s).apply { setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+        SpannableString(s).apply { setSpan(NumText.TypefaceSpanCompat(NumText.SEMIBOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
 
-    private fun formatPhone(p: String): String {
+    /** “136 0351 1234”：等宽数字，三段间距一致。 */
+    private fun formatPhone(p: String): CharSequence {
         val d = p.filter(Char::isDigit)
-        return if (d.length == 11) "${d.substring(0, 3)} ${d.substring(3, 7)} ${d.substring(7)}" else p
+        return NumText.tabular(if (d.length == 11) "${d.substring(0, 3)} ${d.substring(3, 7)} ${d.substring(7)}" else p)
     }
 
     override fun onResume() {
@@ -831,5 +858,11 @@ class CreateFragment : Fragment() {
 
     private companion object {
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.M.d")
+
+        /** 页标题下的今天：两位月日，与 Web 一致（“2026.12.08”）。 */
+        val TITLE_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd")
+
+        /** 定价规则行的名称：500。 */
+        val MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 }

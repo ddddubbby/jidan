@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 对照 lab/app-sim.html screenSummary（.scr-summary）：顶栏（返回、农户、批次 · 仓库）、金额卡、
-     四行事实（商品 / 定价规则 › / 收购流水 › / 均重，发丝线隔开）、打印进度与补打贴在页脚上方、页脚主按钮。
+     收据式明细四行（商品 / 定价规则 › / 收购流水 › / 均重，发丝线隔开）、打印进度与补打贴在页脚上方、页脚主按钮。
      缺基准价、缺规则时金额卡里写缺什么，页脚主按钮同名直达；不用米黄底，只在文字前放一个琥珀圆点。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="@color/bg"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -18,18 +18,13 @@
         android:paddingEnd="@dimen/page_padding"
         android:paddingBottom="12dp">
 
-        <!-- 44 高的点按范围；左负边距抵掉按钮自己的内边距，字形与标题左对齐（原型 .back-text） -->
+        <!-- 返回计量（原型 .back-text）：与称重页的返回键同一个样式，图标框贴着页边距 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/back"
-            style="@style/Widget.Jidan.Button.Text"
+            style="@style/Widget.Jidan.Button.Back"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="-12dp"
-            android:layout_marginBottom="2dp"
-            android:fontFamily="sans-serif-medium"
-            android:text="@string/summary_back"
-            android:textColor="@color/ink"
-            android:textSize="@dimen/text_17" />
+            android:text="@string/summary_back" />
 
         <TextView
             android:id="@+id/title"
@@ -38,13 +33,12 @@
             android:layout_height="wrap_content"
             android:lineSpacingMultiplier="1.1" />
 
-        <TextView
+        <com.jidan.receiving.ui.widgets.DotLine
             android:id="@+id/subtitle"
-            style="@style/Text.Body"
+            style="@style/Text.Num.Lead"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/ink_2" />
+            android:layout_marginTop="4dp" />
     </LinearLayout>
 
     <View
@@ -65,17 +59,17 @@
             android:orientation="vertical"
             android:padding="@dimen/page_padding">
 
-            <!-- 金额卡（原型 .money-card）：浅灰底、16 圆角；金额缩小以一行放下，“元”小一档 -->
+            <!-- 金额卡（原型 .money-card）：与其他卡片同一种处理（白底、1dp 细线、8 圆角）；金额缩小以一行放下，“元”小一档 -->
             <LinearLayout
                 android:id="@+id/moneyCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_panel"
+                android:background="@drawable/bg_card"
                 android:orientation="vertical"
-                android:paddingStart="18dp"
+                android:paddingStart="16dp"
                 android:paddingTop="16dp"
-                android:paddingEnd="18dp"
-                android:paddingBottom="18dp">
+                android:paddingEnd="16dp"
+                android:paddingBottom="16dp">
 
                 <TextView
                     android:id="@+id/moneyLabel"
@@ -88,7 +82,7 @@
                     android:id="@+id/amountRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
                     android:layout_marginBottom="4dp"
                     android:baselineAligned="true"
                     android:orientation="horizontal">
@@ -105,7 +99,7 @@
                         style="@style/Text.Value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="8dp"
                         android:fontFamily="sans-serif-medium"
                         android:text="@string/summary_yuan"
                         android:textColor="@color/ink_2"
@@ -142,28 +136,26 @@
                         style="@style/Widget.Jidan.Button.Outlined.Small"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="12dp"
                         android:text="@string/summary_bind_rule"
                         android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 事实行（原型 .facts / .fact）：左边小标签 + 值，可点的行右边一个箭头；行与行之间发丝线 -->
+            <!-- 明细（收据式）：每行左边标签、右边数值，行间发丝线。只有定价规则、收购流水可点，带箭头；
+                 定价规则的算式是这一行下面的 12 号小字。第一行上面不画线：紧挨着金额卡的边，再加一条就是两道分隔 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:divider="@drawable/bg_hairline"
                 android:orientation="vertical"
-                android:showDividers="beginning|middle|end">
+                android:showDividers="middle|end">
 
                 <LinearLayout
+                    style="@style/FactRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="64dp"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="2dp"
-                    android:paddingVertical="10dp">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         style="@style/Text.Caption"
@@ -173,27 +165,24 @@
 
                     <TextView
                         android:id="@+id/factProduct"
-                        style="@style/Text.Num.Strong"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        style="@style/Text.FactValue"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/factRule"
+                    style="@style/FactRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:minHeight="64dp"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="2dp"
-                    android:paddingVertical="10dp">
+                    android:orientation="vertical">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:orientation="horizontal">
 
                         <TextView
                             style="@style/Text.Caption"
@@ -203,72 +192,60 @@
 
                         <TextView
                             android:id="@+id/factRuleValue"
-                            style="@style/Text.Strong"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content" />
-
-                        <TextView
-                            android:id="@+id/factFormula"
-                            style="@style/Text.Num.Caption"
-                            android:layout_width="match_parent"
+                            style="@style/Text.FactValue"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:visibility="gone" />
+                            android:layout_weight="1" />
+
+                        <ImageView
+                            style="@style/FactChevron"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right" />
                     </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_marginStart="12dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron_right" />
+                    <com.jidan.receiving.ui.widgets.DotLine
+                        android:id="@+id/factFormula"
+                        style="@style/Text.Num.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/factLedger"
+                    style="@style/FactRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:minHeight="64dp"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="2dp"
-                    android:paddingVertical="10dp">
+                    android:background="?attr/selectableItemBackground">
 
-                    <LinearLayout
+                    <TextView
+                        style="@style/Text.Caption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/summary_ledger" />
+
+                    <com.jidan.receiving.ui.widgets.DotLine
+                        android:id="@+id/factLedgerValue"
+                        style="@style/Text.FactValue"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/Text.Caption"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/summary_ledger" />
-
-                        <TextView
-                            android:id="@+id/factLedgerValue"
-                            style="@style/Text.Num.Strong"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content" />
-                    </LinearLayout>
+                        android:layout_weight="1" />
 
                     <ImageView
+                        style="@style/FactChevron"
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:layout_marginStart="12dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right" />
                 </LinearLayout>
 
                 <LinearLayout
+                    style="@style/FactRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="64dp"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="2dp"
-                    android:paddingVertical="10dp">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         style="@style/Text.Caption"
@@ -278,9 +255,10 @@
 
                     <TextView
                         android:id="@+id/factAvg"
-                        style="@style/Text.Num.Strong"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        style="@style/Text.FactValue"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -296,7 +274,7 @@
                 style="@style/Surface.Sunken"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:orientation="vertical"
                 android:visibility="gone">
 
@@ -342,7 +320,7 @@
         android:paddingEnd="@dimen/page_padding"
         android:paddingBottom="@dimen/page_padding">
 
-        <!-- 缺什么时（activated）白底绿边绿字，仍可点，点了去补那一项；齐了才是绿底白字的“提交单据” -->
+        <!-- 缺什么时（showTodo）凹面底、细线边、灰字，仍可点，点了去补那一项；齐了才是炭黑底白字的“提交单据” -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/primary"
             style="@style/Widget.Jidan.Button.Action"

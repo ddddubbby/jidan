@@ -783,7 +783,7 @@ class WeighControllerTest {
         assertEquals("秤没有响应清皮指令", ui.tareError)
         assertNull(ui.tare)
 
-        // 放一只 2.5斤 的空箱：读数不喂状态机，“称空箱”不可按
+        // 放一只 2.5斤 的空箱：读数不喂状态机，“记为皮重”不可按
         fake.placeEmptyBox(250)
         settle()
         assertNull(ctl.machine!!.platformNow)
@@ -1377,7 +1377,7 @@ class WeighControllerTest {
         runCurrent()
         assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)
 
-        // 放一只空箱：读数 1.4、未去皮。零点没归正，仍是负零点，皮重不下发，称空箱不可按
+        // 放一只空箱：读数 1.4、未去皮。零点没归正，仍是负零点，皮重不下发，“记为皮重”不可按
         scale.placeEmptyBox()
         settle()
         assertEquals(WeighPhase.NEGATIVE_ZERO, ctl.machine!!.phase)

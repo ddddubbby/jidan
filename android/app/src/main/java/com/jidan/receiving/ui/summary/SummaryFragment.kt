@@ -1,12 +1,12 @@
 package com.jidan.receiving.ui.summary
 
 import android.os.Bundle
-import android.text.SpannableStringBuilder
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -28,8 +28,10 @@ import com.jidan.receiving.ui.weigh.ReceivingNav
 import com.jidan.receiving.ui.weigh.ReceivingViewModel
 import com.jidan.receiving.ui.weigh.SummaryUiState
 import com.jidan.receiving.ui.widgets.NumText
+import com.jidan.receiving.ui.widgets.WarnMark
 import com.jidan.receiving.ui.widgets.bindReprint
 import com.jidan.receiving.ui.widgets.fitAmount
+import com.jidan.receiving.ui.widgets.showTodo
 import kotlinx.coroutines.launch
 
 class SummaryFragment : Fragment() {
@@ -103,18 +105,27 @@ class SummaryFragment : Fragment() {
         b.factRuleValue.setTextColor(ContextCompat.getColor(requireContext(), if (unbound) R.color.warn_ink else R.color.ink))
     }
 
-    /** “10 箱 · 460.5 斤”：斤 缩小变灰，与均重、称重页同一套（NumText）。 */
-    private fun ledgerValue(boxCount: Int, totalJin: Double?): CharSequence {
-        val head = getString(R.string.summary_ledger_count, boxCount)
-        if (totalJin == null) return "$head · —"
-        return SpannableStringBuilder(head).append(" · ")
-            .append(NumText.row(requireContext(), Jin.of(totalJin).format(), "斤"))
+    /** 金额算不出来的原因（无基准价、无收购规则）：琥珀字前一个琥珀点，与 Web 订单页的 .warnmark 一致。 */
+    private fun setWarn(b: FragmentSummaryBinding, @StringRes text: Int) {
+        b.warnTag.text = WarnMark.of(requireContext(), getString(text))
+    }
+
+    /** “10 箱 · 460.5 斤”：箱、斤 都缩小变灰，与均重、称重页同一套（NumText）。 */
+    private fun showLedger(b: FragmentSummaryBinding, boxCount: Int, totalJin: Double?) {
+        val ctx = requireContext()
+        b.factLedgerValue.setParts(
+            NumText.row(ctx, boxCount.toString(), "箱"),
+            totalJin?.let { NumText.row(ctx, Jin.of(it).format(), "斤") } ?: NumText.dash(ctx),
+        )
     }
 
     private fun render(state: SummaryUiState) {
         val b = binding ?: return
         b.title.text = state.farmerName
-        b.subtitle.text = getString(R.string.summary_subtitle, state.batchNo, state.warehouseName)
+        b.subtitle.setParts(
+            state.batchNo.takeIf { it.isNotBlank() }?.let { NumText.batch(requireContext(), it) },
+            state.warehouseName,
+        )
         b.factProduct.text = "${state.productName} ${state.specName}".trim()
 
         val q = state.quote
@@ -128,31 +139,36 @@ class SummaryFragment : Fragment() {
             b.warnRow.isVisible = false
             setUnbound(b, true)
             b.factFormula.isVisible = false
-            b.factLedgerValue.text = "—"
-            b.factAvg.text = "—"
+            b.factLedgerValue.setParts(NumText.dash(requireContext()))
+            b.factAvg.text = NumText.dash(requireContext())
         } else {
             val ruleName = q.ruleName?.takeIf { it.isNotBlank() }
             b.factRuleValue.text = ruleName ?: getString(R.string.summary_rule_unbound)
             setUnbound(b, ruleName == null)
-            val formula = formulaLine(q)
-            b.factFormula.isVisible = formula.isNotBlank()
-            b.factFormula.text = formula
-            b.factLedgerValue.text = ledgerValue(q.boxCount, q.totalJin)
-            b.factAvg.text = q.avgJin?.let { NumText.row(requireContext(), formatNum(it), "斤") } ?: "—"
+            val formula = formulaParts(q)
+            b.factFormula.isVisible = formula.isNotEmpty()
+            b.factFormula.setParts(*formula.map { NumText.dashes(requireContext(), it) }.toTypedArray())
+            showLedger(b, q.boxCount, q.totalJin)
+            b.factAvg.text = q.avgJin?.let { NumText.row(requireContext(), formatNum(it), "斤") } ?: NumText.dash(requireContext())
 
             when {
                 pendingAllowed -> {
                     b.amountRow.isVisible = true
                     b.amountCalc.isVisible = false
+                    // “待定价”是状态不是金额：特大档、琥珀字（与完成页同一写法）
                     b.amountValue.text = getString(R.string.summary_pending_price)
-                    b.amountValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
+                    b.amountValue.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_28))
+                    b.amountValue.setTextColor(ContextCompat.getColor(requireContext(), R.color.warn_ink))
                     b.amountUnit.isVisible = false
                     b.warnRow.isVisible = true
-                    b.warnTag.text = when {
-                        q.noBasePrice && state.m0Retried -> getString(R.string.summary_still_no_base)
-                        q.noBasePrice -> getString(R.string.summary_no_base)
-                        else -> getString(R.string.summary_no_rule)
-                    }
+                    setWarn(
+                        b,
+                        when {
+                            q.noBasePrice && state.m0Retried -> R.string.summary_still_no_base
+                            q.noBasePrice -> R.string.summary_no_base
+                            else -> R.string.summary_no_rule
+                        },
+                    )
                     b.warnBind.isVisible = q.noRule
                 }
                 q.noBasePrice -> {
@@ -160,9 +176,7 @@ class SummaryFragment : Fragment() {
                     b.amountCalc.isVisible = false
                     b.amountUnit.isVisible = true
                     b.warnRow.isVisible = true
-                    b.warnTag.text = getString(
-                        if (state.m0Retried) R.string.summary_still_no_base else R.string.summary_no_base,
-                    )
+                    setWarn(b, if (state.m0Retried) R.string.summary_still_no_base else R.string.summary_no_base)
                     b.warnBind.isVisible = false
                 }
                 q.noRule -> {
@@ -170,7 +184,7 @@ class SummaryFragment : Fragment() {
                     b.amountCalc.isVisible = false
                     b.amountUnit.isVisible = true
                     b.warnRow.isVisible = true
-                    b.warnTag.text = getString(R.string.summary_no_rule)
+                    setWarn(b, R.string.summary_no_rule)
                     b.warnBind.isVisible = true
                 }
                 else -> {
@@ -179,7 +193,8 @@ class SummaryFragment : Fragment() {
                     b.amountUnit.isVisible = true
                     val money = formatMoney(q.amount)
                     b.amountValue.text = money
-                    b.amountValue.fitAmount(money.length + 1, insetDp = 2 * 16f + 2 * 18f + 2f)
+                    b.amountValue.setTextColor(ContextCompat.getColor(requireContext(), R.color.accent))
+                    b.amountValue.fitAmount(money.length + 1, insetDp = 2 * 16f + 2 * 16f + 2f)
                     b.amountCalc.text = getString(
                         R.string.summary_calc,
                         formatNum(q.unitPrice),
@@ -212,8 +227,8 @@ class SummaryFragment : Fragment() {
         }
 
         val blockMissing = !state.allowWithoutPrice
-        // 还缺一项（没有计价结果、缺基准价、没选规则）：主按钮写明缺什么并高亮，点了去补；齐了才是绿底的“提交单据”
-        b.primary.isActivated = q == null || q.noRule || (blockMissing && q.noBasePrice)
+        // 还缺一项（没有计价结果、缺基准价、没选规则）：主按钮写明缺什么并高亮，点了去补；齐了才是炭黑底的“提交单据”
+        b.primary.showTodo(q == null || q.noRule || (blockMissing && q.noBasePrice))
         when {
             state.submitting -> {
                 b.primary.isEnabled = false

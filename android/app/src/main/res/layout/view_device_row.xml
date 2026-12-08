@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对照原型 devSection 里的 .dev：型号 ··尾号 / 实时读数或状态 / 右边是这台设备此刻唯一的一个连接操作（打印机另有“打一张测试标签”） -->
+<!-- 对照原型 devSection 里的 .dev：型号 ··尾号 / 状态 / 实时读数或黄色小标 / 右边是这台设备此刻唯一的一个连接操作（打印机另有“打一张测试标签”）。
+     文字一列顶对齐；操作列的宽度由设备弹层把两台设备拉成一样 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
+    android:gravity="top"
     android:orientation="horizontal"
     android:paddingTop="4dp"
     android:paddingBottom="8dp">
@@ -14,27 +15,44 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <LinearLayout
+        <!-- 型号 ··尾号只占一行：两段分开排，放不下时只省略型号，结尾的区分位永远完整（没配对时只有“未配对”一段） -->
+        <com.jidan.receiving.ui.widgets.DeviceModelLine
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content">
 
             <TextView
                 android:id="@+id/devName"
                 style="@style/Text.Strong"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
                 android:textStyle="normal" />
-        </LinearLayout>
+
+            <TextView
+                android:id="@+id/devTail"
+                style="@style/Text.Strong"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:textStyle="normal" />
+        </com.jidan.receiving.ui.widgets.DeviceModelLine>
+
+        <TextView
+            android:id="@+id/devStatus"
+            style="@style/Text.Caption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/devExtra"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -43,16 +61,9 @@
                 style="@style/Text.Num"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/inter_bold"
-                android:textSize="26sp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/devStatus"
-                style="@style/Text.Caption"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
+                android:layout_marginEnd="12dp"
+                android:fontFamily="@font/inter_semibold"
+                android:textSize="@dimen/text_28"
                 android:visibility="gone" />
 
             <TextView
@@ -60,12 +71,13 @@
                 style="@style/Tagline.Warn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginTop="4dp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/devActions"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
@@ -76,7 +88,7 @@
             style="@style/Widget.Jidan.Button.Outlined.Small"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:text="@string/devices_test_print"
             android:visibility="gone" />
 
