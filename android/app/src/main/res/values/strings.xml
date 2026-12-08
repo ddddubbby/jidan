@@ -97,7 +97,6 @@
     <string name="done_pending">待审核</string>
     <string name="done_pending_price">待定价</string>
     <string name="done_again">再收一单</string>
-    <string name="done_ledger_count">%1$d&#160;箱&#8288;共&#160;%2$s&#160;斤</string>
     <string name="done_avg">均重 %1$s&#160;斤</string>
     <string name="done_price">%1$s&#160;元/&#8288;箱</string>
     <string name="batch_no">批次&#160;^1</string>
