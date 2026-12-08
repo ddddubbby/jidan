@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对照 lab/app-sim.html screenWeigh（.scr-weigh）：顶栏 + 芯片，称重框是主角，下面是统计与最近几箱 -->
+<!-- 对照 lab/app-sim.html screenWeigh（.scr-weigh）：顶栏 + 芯片，称重框是主角（方案 C 分栏仪表，统计在它右栏），下面是最近几箱 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -174,183 +174,172 @@
                     android:gravity="center" />
             </LinearLayout>
 
-            <!-- 秤没连上或断开：称重框位置换成连接卡片，只给当前该做的连接操作和“手工加一箱”（原型 screenWeigh）；断开时整卡变红 -->
-            <LinearLayout
-                android:id="@+id/scaleCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:background="@drawable/bg_step_active"
-                android:orientation="vertical"
-                android:paddingStart="12dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="16dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/scaleCardTitle"
-                    style="@style/Text.Strong"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/weigh_scale_off"
-                    android:textColor="@color/ink" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/scaleCardAction"
-                    style="@style/Widget.Jidan.Button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:minHeight="64dp"
-                    android:textSize="@dimen/text_20" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/scaleCardManual"
-                    style="@style/Widget.Jidan.Button.Text"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/ledger_manual_add" />
-            </LinearLayout>
-
+            <!-- 称重框（方案 C 分栏仪表）：白卡由竖发丝线分成左右。左栏是实时读数，右栏竖排已称、累计、均重；
+                 皮重是整张卡底部一整行。左右两栏一样高，由右栏三项的高度定，六个状态下称重框不变高 -->
             <LinearLayout
                 android:id="@+id/scalePanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_scale"
+                android:background="@drawable/bg_card"
+                android:clipToOutline="true"
                 android:orientation="vertical"
-                android:paddingStart="16dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="16dp">
+                android:padding="@dimen/stroke_hairline">
 
                 <LinearLayout
-                    android:id="@+id/scaleTop"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:baselineAligned="false"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/netLabel"
-                        style="@style/Text.ScaleLabel"
+                    <!-- 左栏：上沿是“净重”与阶段，大数字贴右下；“几箱？”的选箱、秤没连上时的连接与手工加一箱放在最下面。
+                         底色由代码按阶段给（已记录炭黑、待拿下与几箱？暖卡其、负零点红），右栏和皮重行不跟着变。
+                         下沿只留 2dp：数字没有下行笔画，字体下沿的空白就是留白，基线因此落到均重那一行的高度；下面有按钮时按钮自己留 12dp -->
+                    <LinearLayout
+                        android:id="@+id/scaleLive"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/weigh_net" />
+                        android:layout_height="match_parent"
+                        android:layout_weight="66"
+                        android:background="@drawable/bg_scale_live"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="2dp">
 
-                    <TextView
-                        android:id="@+id/phaseText"
-                        style="@style/Text.ScaleLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:gravity="end" />
-                </LinearLayout>
+                        <!-- 标签靠左、阶段词靠右；窄屏大字号放不下时阶段词另起一行 -->
+                        <com.jidan.receiving.ui.widgets.EdgeRow
+                            android:id="@+id/scaleTop"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content">
 
-                <!-- 字号由代码按称重框宽度定（原型 min(96px, 28cqi)），这里先放最大号 -->
-                <TextView
-                    android:id="@+id/weight"
-                    style="@style/Text.Num.Weight"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginBottom="4dp"
-                    android:gravity="end"
-                    android:maxLines="1"
-                    android:text="0.00" />
+                            <TextView
+                                android:id="@+id/netLabel"
+                                style="@style/Text.ScaleLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/weigh_net" />
 
-                <!-- “几箱？”的两个选箱数按钮；下方留 16dp，不贴皮重行上的分隔线 -->
-                <LinearLayout
-                    android:id="@+id/askRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="16dp"
-                    android:visibility="gone" />
+                            <TextView
+                                android:id="@+id/phaseText"
+                                style="@style/Text.ScaleLabel.Phase"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:gravity="end" />
+                        </com.jidan.receiving.ui.widgets.EdgeRow>
 
-                <!-- 皮重行：秤连没连上都在（0.2.2-2.2）；秤没连上时称重框里只剩这一行，上面不画分隔线 -->
-                <LinearLayout
-                    android:id="@+id/tareRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                        <Space
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <!-- 56 号起，放不下往下缩（最小 36），不省略、不换行；字号按“888.88 斤”定，读数变长变短不跳 -->
+                        <com.jidan.receiving.ui.widgets.FitText
+                            android:id="@+id/weight"
+                            style="@style/Text.Num.Weight"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="end"
+                            android:maxLines="1"
+                            android:text="0.00"
+                            app:fitMinTextSize="@dimen/type_weight_min" />
+
+                        <!-- “几箱？”的选箱按钮，宽度均分左栏 -->
+                        <LinearLayout
+                            android:id="@+id/askRow"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="horizontal"
+                            android:visibility="gone" />
+
+                        <!-- 秤没连上或断开：读数的位置换成当前该做的连接操作和“手工加一箱”（原型 screenWeigh） -->
+                        <LinearLayout
+                            android:id="@+id/linkRow"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/scaleCardAction"
+                                style="@style/Widget.Jidan.Button.Small"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/scaleCardManual"
+                                style="@style/Widget.Jidan.Button.Text"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="@string/ledger_manual_add" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <View
-                        android:id="@+id/tareDivider"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/stroke_hairline"
-                        android:background="@color/panel_line" />
+                        android:layout_width="@dimen/stroke_hairline"
+                        android:layout_height="match_parent"
+                        android:background="@color/line" />
 
+                    <!-- 右栏：已称（箱）、累计（斤）、均重（取整值，旁边小字两位小数），被发丝线隔开 -->
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:minHeight="52dp"
-                        android:orientation="horizontal">
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="34"
+                        android:divider="@drawable/bg_hairline"
+                        android:orientation="vertical"
+                        android:showDividers="middle">
 
-                        <TextView
-                            android:id="@+id/tareKey"
-                            style="@style/Text.RowKey"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/weigh_tare" />
-
-                        <!-- 皮重文字独占这一列，按整段均衡换行；下面一行小字写下发到秤了没有 -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="8dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:paddingVertical="4dp">
+                        <LinearLayout style="@style/WeighStat">
 
                             <TextView
-                                android:id="@+id/tareText"
-                                style="@style/Text.RowValue"
-                                android:layout_width="match_parent"
+                                style="@style/Text.CardKey"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:breakStrategy="balanced" />
+                                android:text="@string/weigh_count_key" />
 
-                            <!-- 已下发 / 下发中 / 待下发（次级灰；炭黑卡上白）、下发失败（红）；纯文字，不做胶囊；皮重由 APP 扣时不显示 -->
-                            <TextView
-                                android:id="@+id/tareSync"
-                                style="@style/Text.Caption"
+                            <com.jidan.receiving.ui.widgets.FitText
+                                android:id="@+id/countValue"
+                                style="@style/Text.Num.Stat"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:textSize="@dimen/type_label"
-                                android:visibility="gone" />
+                                android:layout_height="wrap_content" />
                         </LinearLayout>
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/changeTare"
-                            style="@style/Widget.Jidan.Button.Outlined.Compact"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:contentDescription="@string/weigh_change_tare_desc"
-                            android:text="@string/weigh_change_tare" />
+                        <LinearLayout style="@style/WeighStat">
+
+                            <TextView
+                                style="@style/Text.CardKey"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/weigh_total_key" />
+
+                            <com.jidan.receiving.ui.widgets.FitText
+                                android:id="@+id/totalValue"
+                                style="@style/Text.Num.Stat"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/WeighStat">
+
+                            <TextView
+                                style="@style/Text.CardKey"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/weigh_avg_key" />
+
+                            <com.jidan.receiving.ui.widgets.FitText
+                                android:id="@+id/avgValue"
+                                style="@style/Text.Num.Stat"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content" />
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
-
-                <!-- 皮重没能下发到秤：写原因，按钮直达重新设皮重；称重框保持未设皮重 -->
-                <TextView
-                    android:id="@+id/tareErrorText"
-                    style="@style/Note.Err"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/retryTare"
-                    style="@style/Widget.Jidan.Button.Small"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/weigh_retry_tare"
-                    android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/reweighRow"
@@ -362,17 +351,19 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/stroke_hairline"
-                        android:background="@color/panel_line" />
+                        android:background="@color/line" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:minHeight="52dp"
-                        android:orientation="horizontal">
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="12dp">
 
                         <TextView
-                            style="@style/Text.RowKey"
+                            style="@style/Text.CardKey"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/weigh_reweigh_key" />
@@ -400,9 +391,83 @@
                     style="@style/Widget.Jidan.Button"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginBottom="12dp"
                     android:text="@string/weigh_record"
                     android:visibility="gone" />
+
+                <!-- 皮重区：整张卡底部一整行（0.2.2-2.2，秤连没连上都在），上面一条发丝线。
+                     皮重没设到秤上时写原因，按钮直达重新设皮重；这时整块是当前该做的一步，外圈勃艮第红 -->
+                <LinearLayout
+                    android:id="@+id/tareRegion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View
+                        android:id="@+id/tareDivider"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/stroke_hairline"
+                        android:background="@color/line" />
+
+                    <LinearLayout
+                        android:id="@+id/tareRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="56dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:id="@+id/tareKey"
+                            style="@style/Text.CardKey"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/weigh_tare" />
+
+                        <!-- “2号包装箱 2 斤 · 已下发”：皮重 14 号墨色，下发状态（已下发 / 下发中 / 待下发 次级灰，下发失败 红）跟在点后；
+                             放不下时在点处换行。皮重由 APP 扣时只有皮重 -->
+                        <com.jidan.receiving.ui.widgets.DotLine
+                            android:id="@+id/tareText"
+                            style="@style/Text.CardKey"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="8dp"
+                            android:layout_weight="1"
+                            android:breakStrategy="balanced" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/changeTare"
+                            style="@style/Widget.Jidan.Button.Outlined.Compact"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:contentDescription="@string/weigh_change_tare_desc"
+                            android:text="@string/weigh_change_tare" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tareErrorText"
+                        style="@style/Note.Err"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="12dp"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/retryTare"
+                        style="@style/Widget.Jidan.Button.Small"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="12dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="12dp"
+                        android:text="@string/weigh_retry_tare"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
 
             <TextView
@@ -413,67 +478,56 @@
                 android:layout_marginTop="12dp"
                 android:visibility="gone" />
 
-            <!-- 最近几箱：没称之前先留 4 个空位，记一箱填一格，版面从头到尾不跳（原型 recentBoxes） -->
+            <!-- 最近几箱：卡片顶上一行 44 高的头，左“最近几箱”、右“全部 ›”（点按区与头同高）。
+                 没称之前先留 4 个空位，记一箱填一格，版面从头到尾不跳（原型 recentBoxes） -->
             <LinearLayout
                 android:id="@+id/recentSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:orientation="vertical">
+                android:background="@drawable/bg_card"
+                android:clipToOutline="true"
+                android:divider="@drawable/bg_hairline"
+                android:orientation="vertical"
+                android:showDividers="middle">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:minHeight="44dp"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="4dp">
 
-                    <LinearLayout
+                    <TextView
+                        style="@style/Text.Caption"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:paddingTop="4dp">
-
-                        <com.jidan.receiving.ui.widgets.DotLine
-                            android:id="@+id/stats"
-                            style="@style/Text.Num"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textSize="@dimen/text_16" />
-
-                        <TextView
-                            android:id="@+id/avg"
-                            style="@style/Text.Num"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content" />
-                    </LinearLayout>
+                        android:text="@string/weigh_recent" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/openLedger"
                         style="@style/Widget.Jidan.Button.Text.Ink"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:minHeight="@dimen/touch_min"
+                        android:minHeight="44dp"
                         android:paddingRight="8dp"
                         android:text="@string/weigh_open_ledger"
+                        android:textSize="@dimen/type_caption"
                         android:visibility="gone"
                         app:icon="@drawable/ic_chevron_right"
                         app:iconGravity="textEnd"
-                        app:iconPadding="4dp"
-                        app:iconSize="20dp"
+                        app:iconPadding="2dp"
+                        app:iconSize="16dp"
                         app:iconTint="@null" />
                 </LinearLayout>
 
-                <!-- 上边距 10：加上“均重”一行字下的留白，看得见的空隙约 16，与上面读数卡到“已称”的节奏协调 -->
                 <LinearLayout
                     android:id="@+id/recentList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_card"
-                    android:clipToOutline="true"
                     android:divider="@drawable/bg_hairline"
                     android:orientation="vertical"
                     android:showDividers="middle" />

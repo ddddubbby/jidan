@@ -1,16 +1,12 @@
 package com.jidan.receiving.ui.weigh
 
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.TextUtils
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
-import android.util.TypedValue
+import android.text.style.RelativeSizeSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,7 +16,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -140,15 +135,8 @@ class WeighFragment : Fragment() {
         b.scaleCardManual.setOnClickListener {
             BoxSheet.newAdd().show(parentFragmentManager, BoxSheet.TAG)
         }
-        // 称重大数字的字号跟着称重框宽度走（原型 .weight：min(96px, 28cqi)；读数改为两位小数后多一位，比例降到 24%），不会因位数多而顶出框
-        b.scalePanel.addOnLayoutChangeListener { v, left, _, right, _, _, _, _, _ ->
-            val inner = (right - left) - v.paddingLeft - v.paddingRight
-            if (inner <= 0) return@addOnLayoutChangeListener
-            val max = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, WEIGHT_MAX_SP, resources.displayMetrics,
-            )
-            b.weight.setTextSize(TypedValue.COMPLEX_UNIT_PX, minOf(max, inner * WEIGHT_WIDTH_RATIO))
-        }
+        // 读数的字号按常见最宽的“888.88 斤”定：读数变长变短时字号不跳，左栏放不下时一起往下缩
+        b.weight.sample = NumText.weight(requireContext(), WEIGHT_SAMPLE, "斤")
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -238,7 +226,7 @@ class WeighFragment : Fragment() {
         )
         renderChips()
 
-        // 没取到最新设置、或还在取：不显示称重框，不能称重；失败时按钮直达重试
+        // 没取到最新设置、或还在取：不显示称重框，不能称重；失败时按钮直达重试。秤没连上时称重框仍在，左栏是连接操作
         b.startCard.isVisible = !state.ready
         if (!state.ready) {
             val failed = state.error.isNotBlank()
@@ -250,7 +238,7 @@ class WeighFragment : Fragment() {
             b.startMsg.setTextColor(ContextCompat.getColor(ctx, if (failed) R.color.err_ink else R.color.ink_2))
             b.startRetry.isVisible = !state.loading && failed
         }
-        b.scalePanel.isVisible = state.ready
+        b.scalePanel.isVisible = state.ready || state.showScaleCard
 
         renderTareCard(b, state)
 
@@ -274,17 +262,11 @@ class WeighFragment : Fragment() {
                 },
             ),
         )
-        when (state.phase.cardTone()) {
-            CardTone.OK -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale_ok)
-            CardTone.WARN -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale_warn)
-            CardTone.IDLE -> b.scalePanel.setBackgroundResource(R.drawable.bg_scale)
-            CardTone.ERR -> b.scalePanel.background = errScaleBackground()
-        }
-        val onInk = state.phase.cardTone() == CardTone.OK
-        val label = ContextCompat.getColor(ctx, if (onInk) R.color.on_accent else R.color.ink_2)
-        b.netLabel.setTextColor(label)
-        b.tareKey.setTextColor(label)
-        b.tareText.setTextColor(ContextCompat.getColor(ctx, if (onInk) R.color.on_accent else R.color.ink))
+        // 只有左栏随阶段换底色（已记录炭黑白字），右栏和皮重行不变；秤没连上时左栏放连接操作，白底
+        val tone = if (state.showScaleCard) CardTone.IDLE else state.phase.cardTone()
+        b.scaleLive.backgroundTintList = ContextCompat.getColorStateList(ctx, liveBackground(tone))
+        val onInk = tone == CardTone.OK
+        b.netLabel.setTextColor(ContextCompat.getColor(ctx, if (onInk) R.color.on_accent else R.color.ink_2))
         if (alarms(shownPhase, state.phase)) Feedback.warn(ctx)
         shownPhase = state.phase
         vm.takeSpeech(state)?.let { text ->
@@ -312,8 +294,9 @@ class WeighFragment : Fragment() {
                     ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle,
                 )
                 btn.setTextAppearance(R.style.TextAppearance_Jidan_Button)
-                btn.minimumHeight = resources.getDimensionPixelSize(R.dimen.button_height)
-                btn.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_20))
+                btn.insetTop = 0
+                btn.insetBottom = 0
+                btn.minimumHeight = resources.getDimensionPixelSize(R.dimen.touch_min)
                 btn.strokeColor = ContextCompat.getColorStateList(ctx, R.color.warn_ink)
                 btn.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     .also { if (i == 0) it.marginEnd = dp(4) else it.marginStart = dp(4) }
@@ -323,26 +306,19 @@ class WeighFragment : Fragment() {
             }
         }
 
-        b.tareRow.isVisible = state.showTareRow
-        b.tareText.text = tareText(ctx, state)
-        val sync = tareSyncChip(state.tareSync)
-        b.tareSync.isVisible = sync != null
-        if (sync != null) {
-            b.tareSync.text = sync.text
-            b.tareSync.setTextColor(
-                ContextCompat.getColor(
-                    ctx,
-                    when {
-                        sync.tone == StatusTone.ERR -> R.color.err_ink
-                        onInk -> R.color.on_accent
-                        else -> R.color.ink_2
-                    },
-                ),
-            )
-        }
-        bindChangeTare(b.changeTare, onInk)
+        // 皮重行在卡底一直在；还没有皮重（规则没有包装箱）时写“—”，不放按钮：上面的皮重卡片已经摊开
+        b.tareRegion.isVisible = state.ready
+        // 下发状态只跟着皮重写；还没有皮重时清掉秤里旧皮重的结果不在这一行写（失败时下面有说明和重试）
+        b.tareText.setParts(
+            tareText(ctx, state),
+            state.tare?.let { tareSyncChip(state.tareSync) }?.let { syncText(ctx, it) },
+        )
+        b.changeTare.isVisible = state.tare != null
 
         val tareFailed = state.ready && state.tareError.isNotBlank()
+        // 皮重没设到秤上：皮重区是当前该做的一步，外圈勃艮第红（它盖住上面的发丝线）
+        b.tareRegion.background = if (tareFailed) ContextCompat.getDrawable(ctx, R.drawable.bg_tare_ring) else null
+        b.tareDivider.isVisible = !tareFailed
         b.tareErrorText.isVisible = tareFailed
         b.retryTare.isVisible = tareFailed
         if (tareFailed) {
@@ -420,25 +396,7 @@ class WeighFragment : Fragment() {
             .replace(" 斤", "${TextGlue.NBSP}斤")
     }
 
-    /**
-     * 皮重行的“称空箱”：白卡上是标准描边小按钮；称重框变炭黑（已记录）时反白描边（透明底、白边白字），
-     * 卡上不再有第二个白色物件。
-     */
-    private fun bindChangeTare(btn: MaterialButton, onInk: Boolean) {
-        val ctx = btn.context
-        if (onInk) {
-            val white = ContextCompat.getColorStateList(ctx, R.color.on_accent)
-            btn.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
-            btn.strokeColor = white
-            btn.setTextColor(white)
-        } else {
-            btn.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.btn_bg_outlined)
-            btn.strokeColor = ContextCompat.getColorStateList(ctx, R.color.btn_stroke_outlined)
-            btn.setTextColor(ContextCompat.getColorStateList(ctx, R.color.btn_text_ink))
-        }
-    }
-
-    /** 皮重行下面的小字（FB-5）：皮重由 APP 扣、不下发时不显示。 */
+    /** 皮重后面跟着的下发状态（FB-5）：皮重由 APP 扣、不下发时不显示。 */
     private fun tareSyncChip(sync: TareSync): StatusChip? = when (sync) {
         TareSync.ByApp -> null
         TareSync.Pending -> StatusChip(getString(R.string.weigh_tare_pending), StatusTone.BUSY)
@@ -448,38 +406,60 @@ class WeighFragment : Fragment() {
     }
 
     /**
-     * 皮重这一行：“2号包装箱 2 斤”；一次放 k 箱时写“× k = 合计”（原型 live()）。没选时留白（皮重卡片在上面）。
-     * 名称不拆开、名称和重量之间用不断行空格；“×”“=”前面可以换行、后面粘住，所以行尾不会剩一个孤立的运算符。
+     * 皮重这一行：“2号包装箱 2 斤”；一次放 k 箱时写“× k = 合计”（原型 live()）。还没有皮重时是“—”。
+     * 皮重 14 号墨色，单位用这一行的底（12 号次级灰）。名称不拆开、名称和重量之间用不断行空格；
+     * “×”两边都粘住，“=”前面可以换行、后面粘住：窄了在“=”前折，行首、行尾都不会挂着运算符。
      */
     private fun tareText(ctx: android.content.Context, state: WeighUiState): CharSequence {
-        val t = state.tare ?: return NumText.dash(ctx)
-        val unitColor = if (state.phase.cardTone() == CardTone.OK) R.color.on_accent else R.color.ink_2
+        val out = SpannableStringBuilder()
+        val ink = ContextCompat.getColor(ctx, R.color.ink)
+        val size = resources.getDimensionPixelSize(R.dimen.type_caption)
+        fun strong(part: CharSequence) {
+            val start = out.length
+            out.append(part)
+            out.setSpan(AbsoluteSizeSpan(size), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            out.setSpan(ForegroundColorSpan(ink), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        val t = state.tare
+        if (t == null) {
+            strong(NumText.dash(ctx))
+            return out
+        }
         val nb = TextGlue.NBSP
-        val out = SpannableStringBuilder(TextGlue.noBreak(t.name)).append(nb)
-        out.append(NumText.row(ctx, t.unit.format(), "斤", unitColor))
+        strong(TextGlue.noBreak(t.name) + nb + t.unit.format())
+        out.append(nb).append("斤")
         if (state.k > 1) {
-            out.append(" ×$nb${state.k} =$nb")
-            out.append(NumText.row(ctx, Jin(t.unit.cents * state.k).format(), "斤", unitColor))
+            strong("$nb×$nb${state.k} =$nb" + Jin(t.unit.cents * state.k).format())
+            out.append(nb).append("斤")
         }
         return out
     }
 
-    /** 已称统计、均重，与最近几箱（没称之前留 4 个空位，记一箱填一格，版面不跳）。 */
+    /** 下发状态的字：下发失败红，其余用这一行的底色（次级灰）。 */
+    private fun syncText(ctx: android.content.Context, chip: StatusChip): CharSequence {
+        if (chip.tone != StatusTone.ERR) return chip.text
+        return SpannableString(chip.text).apply {
+            setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.err_ink)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
+    /** 称重框右栏的已称、累计、均重（取整值，旁边小字两位小数；没称时“—”），与最近几箱（没称之前留 4 个空位，记一箱填一格，版面不跳）。 */
     private fun renderRecent(b: FragmentWeighBinding, state: WeighUiState) {
         val ctx = requireContext()
-        val count = countText(ctx, state.count)
-        if (state.count == 0) {
-            b.stats.setParts(TextUtils.expandTemplate(getText(R.string.weigh_stats), count))
-            b.stats.setTextColor(ContextCompat.getColor(ctx, R.color.idle))
-            b.avg.text = avgText(ctx, null, null, empty = true)
+        b.countValue.text = NumText.stat(ctx, state.count.toString(), "箱")
+        val avg = state.avg(vm.roundRule)
+        if (avg == null) {
+            b.totalValue.text = NumText.dash(ctx)
+            b.avgValue.text = NumText.dash(ctx)
         } else {
-            b.stats.setParts(
-                TextUtils.expandTemplate(getText(R.string.weigh_stats), count),
-                TextUtils.expandTemplate(getText(R.string.weigh_stats_total), state.totalNet.format()),
-            )
-            b.stats.setTextColor(ContextCompat.getColor(ctx, R.color.ink))
-            val raw = String.format("%.2f", state.totalNet.toDouble() / state.count)
-            b.avg.text = avgText(ctx, state.avg(vm.roundRule)?.format(), raw, empty = false)
+            b.totalValue.text = NumText.stat(ctx, state.totalNet.format(), "斤")
+            val raw = SpannableString(String.format("%.2f", state.totalNet.toDouble() / state.count))
+            raw.setSpan(RelativeSizeSpan(AVG_RAW_SCALE), 0, raw.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            raw.setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.ink_2)), 0, raw.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            ResourcesCompat.getFont(ctx, R.font.inter_medium)?.let {
+                raw.setSpan(NumText.TypefaceSpanCompat(it), 0, raw.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            b.avgValue.text = SpannableStringBuilder(NumText.stat(ctx, avg.format(), "斤")).append(TextGlue.NBSP).append(raw)
         }
 
         b.recentList.removeAllViews()
@@ -517,77 +497,27 @@ class WeighFragment : Fragment() {
         return r.root
     }
 
-    /** 统计行里的箱数（FB-14）：大号、Inter Bold，颜色随整行（0 箱时灰，记了箱是墨色），同行其他字不变。 */
-    private fun countText(ctx: android.content.Context, count: Int): CharSequence {
-        val out = SpannableString(count.toString())
-        out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.type_count)), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        ResourcesCompat.getFont(ctx, R.font.inter_semibold)?.let {
-            out.setSpan(NumText.TypefaceSpanCompat(it), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        return out
-    }
-
-    /** 均重一行：“均重 47 斤 46.50”——名称 14 号灰、取整后的均重 20 号 600、未取整的两位小数 12 号灰（原型 .avg）。 */
-    private fun avgText(ctx: android.content.Context, avg: String?, raw: String?, empty: Boolean): CharSequence {
-        val out = SpannableStringBuilder()
-        out.append(getString(R.string.weigh_avg_key))
-        out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_14)), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        out.setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.ink_2)), 0, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        out.append("  ")
-        val start = out.length
-        if (empty || avg == null) {
-            out.append(NumText.dash(ctx))
-        } else {
-            out.append(NumText.row(ctx, avg, "斤"))
-        }
-        out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_20)), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        if (!empty && avg != null) {
-            ResourcesCompat.getFont(ctx, R.font.inter_semibold)?.let {
-                out.setSpan(NumText.TypefaceSpanCompat(it), start, start + avg.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        }
-        val color = if (empty) R.color.idle else R.color.ink
-        out.setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, color)), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        if (!empty && raw != null) {
-            out.append("  ")
-            val s2 = out.length
-            out.append(raw)
-            out.setSpan(AbsoluteSizeSpan(resources.getDimensionPixelSize(R.dimen.text_12)), s2, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            out.setSpan(ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.ink_2)), s2, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            ResourcesCompat.getFont(ctx, R.font.inter_medium)?.let {
-                out.setSpan(NumText.TypefaceSpanCompat(it), s2, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        }
-        return out
-    }
-
     /**
-     * 秤没连上或断开：称重框位置换成连接卡片，只给当前该做的一个连接操作和“手工加一箱”（原型 screenWeigh）。
-     * 卡片出现时称重框里的读数、按钮都藏起来；皮重行（0.2.2-2.2）和正在重称的提示行留着，后者免得取消不掉。
-     * 断开（连上过又断了）整卡变红，没连过的是平常的步骤卡。
+     * 秤没连上或断开：左栏上沿写秤此刻的连接状态（断开了是红字），读数的位置换成当前该做的一个连接操作和“手工加一箱”（原型 screenWeigh）。
+     * 右栏、皮重行（0.2.2-2.2）和正在重称的提示行都照常在。断开（连上过又断了）时连接按钮红字红边，没连过的是炭黑主按钮。
      */
     private fun renderScaleCard(state: WeighUiState) {
         val b = binding ?: return
         val c = requireContext().appContainer()
         val card = state.showScaleCard
-        b.scaleCard.isVisible = card
-        b.scalePanel.isVisible = !card || state.reweighSeq != null || state.showTareRow
-        b.scaleTop.isVisible = !card
+        b.linkRow.isVisible = card
         b.weight.isVisible = !card
-        b.tareDivider.isVisible = !card
         if (card) b.askRow.isVisible = false
         if (!card) return
-        b.scaleCard.setBackgroundResource(if (state.scaleLost) R.drawable.bg_card_lost else R.drawable.bg_step_active)
-        // 断开时顶栏的胶囊已是红色“秤断开了”，卡里不再写一遍：红卡里只留连接操作和“手工加一箱”
-        b.scaleCardTitle.isVisible = !state.scaleLost
-        b.scaleCardAction.updateLayoutParams<LinearLayout.LayoutParams> {
-            topMargin = if (state.scaleLost) 0 else dp(12)
-        }
+        val ctx = requireContext()
+        b.phaseText.text = scaleChip(c.scale.linkStatus.value, batteryLow = false, lost = state.scaleLost).text
+        b.phaseText.setTextColor(ContextCompat.getColor(ctx, if (state.scaleLost) R.color.err_ink else R.color.ink_2))
         val link = c.linkKeeper.scaleLink
         val action = linkAction(c.bluetoothGate, c.scale.linkStatus.value, c.scale.pairedId.value, stalled = link.stalled.value)
         b.scaleCardAction.isVisible = action != LinkActionKind.NONE
         b.scaleCardAction.isEnabled = action != LinkActionKind.CONNECTING
         b.scaleCardAction.text = action.label(isScale = true)
+        bindLinkAction(b.scaleCardAction, lost = state.scaleLost)
         b.scaleCardAction.setOnClickListener {
             // 连接上次的秤点了就连；打开蓝牙、允许使用蓝牙点了直达系统页；搜索类去设备弹层选秤
             when {
@@ -596,6 +526,15 @@ class WeighFragment : Fragment() {
             }
         }
         b.scaleCardManual.isVisible = state.showManualAdd
+    }
+
+    /** 连接按钮：断开了红字红边白底（方案 C），没连过是炭黑主按钮。 */
+    private fun bindLinkAction(btn: MaterialButton, lost: Boolean) {
+        val ctx = btn.context
+        btn.backgroundTintList = ContextCompat.getColorStateList(ctx, if (lost) R.color.btn_bg_outlined else R.color.btn_bg_primary)
+        btn.strokeColor = if (lost) ContextCompat.getColorStateList(ctx, R.color.btn_stroke_danger) else null
+        btn.strokeWidth = if (lost) resources.getDimensionPixelSize(R.dimen.stroke_control) else 0
+        btn.setTextColor(ContextCompat.getColorStateList(ctx, if (lost) R.color.btn_text_danger else R.color.btn_text_on_accent))
     }
 
     /**
@@ -612,13 +551,12 @@ class WeighFragment : Fragment() {
         WeighPhase.NEGATIVE_ZERO -> getString(R.string.weigh_phase_negative_zero)
     }
 
-    /** 负零点的称重框（原型 `.scale[data-state="off"]`）：称重框的形状，红底红边。 */
-    private fun errScaleBackground(): GradientDrawable {
-        val ctx = requireContext()
-        return (ContextCompat.getDrawable(ctx, R.drawable.bg_scale)!!.mutate() as GradientDrawable).apply {
-            setColor(ContextCompat.getColor(ctx, R.color.err_bg))
-            setStroke(resources.getDimensionPixelSize(R.dimen.stroke_hairline), ContextCompat.getColor(ctx, R.color.err_ink))
-        }
+    /** 左栏底色（原型 `.scale[data-state]`）：白＝平常，炭黑＝刚记完，暖卡其＝待拿下或要选几箱，红＝负零点。 */
+    private fun liveBackground(tone: CardTone): Int = when (tone) {
+        CardTone.IDLE -> R.color.surface
+        CardTone.OK -> R.color.ink
+        CardTone.WARN -> R.color.warn_bg
+        CardTone.ERR -> R.color.err_bg
     }
 
     override fun onDestroyView() {
@@ -629,8 +567,10 @@ class WeighFragment : Fragment() {
     }
 
     private companion object {
-        const val WEIGHT_MAX_SP = 96f
-        const val WEIGHT_WIDTH_RATIO = 0.24f
+        const val WEIGHT_SAMPLE = "888.88"
         const val RECENT_SLOTS = 4
+
+        /** 均重旁边两位小数的字号：约 12 号（右栏数字 20 号的 0.6 倍）。 */
+        const val AVG_RAW_SCALE = 0.6f
     }
 }

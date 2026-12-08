@@ -1,7 +1,7 @@
 package com.jidan.receiving.screens
 
 import android.text.Spanned
-import android.text.style.AbsoluteSizeSpan
+import android.text.style.RelativeSizeSpan
 import android.widget.EditText
 import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
@@ -69,6 +69,10 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             ?: OrphanAllowList.EMPTY
 
     private fun text(id: Int) = controller.get().findViewById<EditText>(id)
+
+    /** 控件上显示的字，只留字、数字和小数点（不计数字与单位之间的各种空格）：右栏统计“10 箱”读作“10箱”。 */
+    private fun shown(id: Int): String =
+        controller.get().findViewById<TextView>(id).text.filter { it.isLetterOrDigit() || it == '.' }.toString()
 
     @Test
     fun renderAllScreens() {
@@ -192,13 +196,13 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
                 scale.placeOneBox(FakeScale.CASE_NETS_C[i])
                 h.advance(1800)
             }
-            h.waitFor("记满 10 箱") { h.hasText("已称 10 箱") }
-            // FB-14：统计行里的箱数比同行其他字大
-            val stats = act().findViewById<TextView>(R.id.stats)
-            val text = stats.text as Spanned
-            val at = text.indexOf("10")
-            val size = text.getSpans(at, at + 2, AbsoluteSizeSpan::class.java).single().size
-            check(size > stats.textSize) { "箱数没有放大：$size ≤ ${stats.textSize}" }
+            h.waitFor("记满 10 箱") { shown(R.id.countValue) == "10箱" }
+            // 右栏的数字比它的单位大（单位小一号，次级色）
+            val count = act().findViewById<TextView>(R.id.countValue)
+            val text = count.text as Spanned
+            val at = text.indexOf("箱")
+            val unit = text.getSpans(at, at + 1, RelativeSizeSpan::class.java).single().sizeChange
+            check(unit < 1f) { "箱数的单位没有缩小：$unit" }
         }
 
         // 弹层
@@ -280,7 +284,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
         h.step("19-weigh-missing-box") {
             scale.placeOneBox(FakeScale.CASE_NETS_C[0])
             h.advance(1800)
-            check(h.hasText("已称 0 箱")) { "缺包装箱时记了箱" }
+            check(shown(R.id.countValue) == "0箱") { "缺包装箱时记了箱" }
         }
         h.step("20-rule-sheet-change") {
             h.clickExact("更换规则")
@@ -293,7 +297,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("换上规则的包装箱") { !h.hasText("这条规则没有包装箱") && h.hasText("已下发") }
             h.dismissDialogs()
         }
-        // FB-14：三位数箱数（28 号）加五位数总重，统计行最长的样子；放不下时“斤”不能单独成行
+        // FB-14：三位数箱数加五位数总重，右栏最长的样子：数字往下缩，不省略、不断行
         h.step("22-weigh-104boxes") {
             val vm = ViewModelProvider(act(), ReceivingViewModel.Factory(act().appContainer()))[ReceivingViewModel::class.java]
             // 大重量放在第 1 箱，最近几箱仍是常见的 46 斤上下
@@ -301,8 +305,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             vm.seedAdaptBoxes(104)
             vm.editManual(1, 5000.0 + 10424.7 - vm.ui.value.totalNet.toDouble())
             h.advance(600)
-            // 窄屏大字号时“已称 104 箱”与“10424.7 斤”分两行（不画点）
-            h.waitFor("104 箱、五位数总重") { h.hasText("已称 104 箱") && h.hasText("10424.7 斤") }
+            h.waitFor("104 箱、五位数总重") { shown(R.id.countValue) == "104箱" && shown(R.id.totalValue) == "10424.7斤" }
         }
 
         h.finish(OUT_ROOT, allowList())

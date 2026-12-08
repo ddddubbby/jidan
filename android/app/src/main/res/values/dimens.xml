@@ -16,9 +16,12 @@
     <dimen name="type_body">@dimen/text_16</dimen>
     <dimen name="type_section">@dimen/text_20</dimen>
     <dimen name="type_page_title">@dimen/text_28</dimen>
-    <dimen name="type_count">@dimen/text_28</dimen>
     <dimen name="type_amount">@dimen/text_64</dimen>
-    <dimen name="type_weight">@dimen/text_96</dimen>
+    <!-- 分栏称重框（方案 C）左栏的读数：设计稿的 56，不在上面的字阶里（字阶的 96 是改版前整宽称重框用的）；放不下时往下缩，最小 36。
+         右栏每项 64 高（随字号缩放），比两行字加上下留白略高：数字缩小时格子不跟着矮，称重框各状态同高 -->
+    <dimen name="type_weight">56sp</dimen>
+    <dimen name="type_weight_min">36sp</dimen>
+    <dimen name="weigh_stat_cell">64sp</dimen>
 
     <!-- 控件尺寸：主按钮 56，次按钮 48，紧凑按钮 40（点击区补到 48），输入框 48 -->
     <dimen name="button_height">56dp</dimen>

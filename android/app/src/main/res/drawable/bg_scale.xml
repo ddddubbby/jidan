@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 称重框（平常：空秤、读数未稳定、未设皮重）：白底、1dp 细线、8 圆角 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/surface" />
-    <stroke android:width="@dimen/stroke_hairline" android:color="@color/line" />
-    <corners android:radius="@dimen/radius_large" />
-</shape>

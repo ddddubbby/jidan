@@ -36,6 +36,7 @@ import kotlin.math.roundToInt
 object NumText {
     const val UNIT_SCALE_BIG = 0.62f
     const val UNIT_SCALE_ROW = 0.85f
+    const val UNIT_SCALE_STAT = 0.7f
 
     /** 单位在 Web 里是系统字体 500 字重（Inter 只管数字），这里同样用系统的 medium。 */
     private val UNIT_TYPEFACE: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -58,14 +59,18 @@ object NumText {
         format(context, number, unit, RelativeSizeSpan(UNIT_SCALE_BIG), HAIR)
 
     /**
-     * 称重框里 96 号的净重：单位不跟着数字走 0.62 倍（那样 斤 会有 60 号），取字阶的特大档 28sp（随系统字号缩放），
+     * 称重框左栏 56 号的读数：单位不跟着数字走 0.62 倍，固定取字阶的中档 16sp（随系统字号缩放；读数放不下往下缩时它不缩），
      * 灰色、500 字重、细缝、不拆行照旧。
      */
     fun weight(context: Context, number: CharSequence, unit: CharSequence, @ColorRes unitColor: Int = R.color.ink_2): CharSequence =
         format(
             context, number, unit,
-            AbsoluteSizeSpan(context.resources.getDimensionPixelSize(R.dimen.text_28)), HAIR, unitColor,
+            AbsoluteSizeSpan(context.resources.getDimensionPixelSize(R.dimen.text_16)), HAIR, unitColor,
         )
+
+    /** 称重框右栏的统计数（20 号）：单位约 14 号（0.7 倍），数缩小时一起缩。 */
+    fun stat(context: Context, number: CharSequence, unit: CharSequence): CharSequence =
+        format(context, number, unit, RelativeSizeSpan(UNIT_SCALE_STAT), THIN)
 
     /** 行内数值，如 `NumText.row(ctx, "46", "斤")`。 */
     fun row(context: Context, number: CharSequence, unit: CharSequence, @ColorRes unitColor: Int = R.color.ink_2): CharSequence =

@@ -2,17 +2,40 @@
 <!-- 称重页与它打开的弹层独有的样式；通用的文字、按钮、面在 styles.xml。 -->
 <resources>
 
-    <!-- 称重框上的小字：“净重”与右上角的状态（16 / 500，次级灰；状态色由代码按阶段给） -->
+    <!-- 称重框左栏上沿的小字：“净重”（14 / 400）与右边的状态（14 / 500）；次级灰，状态色由代码按阶段给。
+         两段放不下一行时状态另起一行（EdgeRow）；一段自己放不下时均衡折行，不留单字一行 -->
     <style name="Text.ScaleLabel">
         <item name="android:textColor">@color/ink_2</item>
-        <item name="android:textSize">@dimen/type_body</item>
+        <item name="android:textSize">@dimen/type_caption</item>
+        <item name="android:breakStrategy">balanced</item>
+    </style>
+    <style name="Text.ScaleLabel.Phase">
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
-    <!-- 称重框里一行的名与值：14 次级灰 / 16、500 -->
-    <style name="Text.RowKey">
+    <!-- 称重框里的小标签：右栏“已称 / 累计 / 均重”、底部“皮重”（12，次级灰） -->
+    <style name="Text.CardKey">
         <item name="android:textColor">@color/ink_2</item>
-        <item name="android:textSize">@dimen/type_caption</item>
+        <item name="android:textSize">@dimen/type_label</item>
     </style>
+    <!-- 右栏的一项：标签在上、数在下，竖直居中；三项平分右栏的高，每项至少 64 -->
+    <style name="WeighStat">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">@dimen/weigh_stat_cell</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">8dp</item>
+    </style>
+    <!-- 右栏的数：20 / 600 等宽数字，单位小一号次级灰（NumText.stat）；放不下时由 FitText 往下缩 -->
+    <style name="Text.Num.Stat">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">@dimen/type_section</item>
+        <item name="android:maxLines">1</item>
+        <item name="fitMinTextSize">@dimen/type_label</item>
+    </style>
+    <!-- 称重框里重称那一行的值：16、500 -->
     <style name="Text.RowValue">
         <item name="android:textColor">@color/ink</item>
         <item name="android:textSize">@dimen/type_body</item>
