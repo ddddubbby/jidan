@@ -158,7 +158,7 @@ function backTo() {
     </div>
   </div>
 
-  <div v-if="loadErr" class="result err narrow">
+  <div v-if="loadErr" class="result err">
     <b>加载失败</b>{{ loadErr }} <button class="btn sm" @click="load">重试</button>
   </div>
   <template v-else-if="!loading">
@@ -170,7 +170,7 @@ function backTo() {
       </div>
     </div>
 
-    <div class="twrap narrow">
+    <div class="twrap">
     <table class="t prices">
       <thead>
         <tr><th>规格</th><th class="r">标准净含量</th><th class="r mhide">前一天</th><th class="pcol">基准价（元/箱）</th><th>状态</th></tr>

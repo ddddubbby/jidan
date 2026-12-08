@@ -261,5 +261,7 @@ async function addBoxes() {
   .t.boxes .mhide { display: none; }
   .t.boxes .seqc { width: auto; }
   .t.boxes .del { padding-inline: var(--sp-2); }
+  /* “手录”记号换到净重下面一行，不再把净重格撑宽到抽屉外 */
+  .t.boxes td .tag { display: block; width: max-content; margin: 2px 0 0; }
 }
 </style>

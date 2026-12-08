@@ -53,7 +53,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .top .acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 .crumb { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--h-btn-sm); margin: 0 0 var(--sp-3) calc(-1 * var(--sp-2)); padding: 0 var(--sp-3) 0 var(--sp-1); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-weight: var(--fw-label); transition: background-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out); }
 @media (hover: hover) { .crumb:hover { background: var(--press); color: var(--ink); } }
-.narrow { max-width: var(--w-narrow); }
 
 /* 悬停样式一律放在 @media (hover: hover) 里：手机上点过的地方浏览器会一直当作“悬停”，不放进去就留着一块底色 */
 

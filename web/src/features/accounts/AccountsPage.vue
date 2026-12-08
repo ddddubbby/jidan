@@ -102,9 +102,9 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
     <div class="acts"><button class="btn dark" @click="drawer = true">新增磅秤员</button></div>
   </div>
 
-  <div v-if="error" class="result err narrow" role="alert">{{ error }}</div>
+  <div v-if="error" class="result err" role="alert">{{ error }}</div>
 
-  <table class="t narrow">
+  <table class="t">
     <thead>
       <tr><th>姓名</th><th>手机号（登录名）</th><th class="narrowhide">最近登录</th><th>状态</th><th class="r"></th></tr>
     </thead>
@@ -113,7 +113,7 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
         <td class="acname"><b>{{ a.name }}</b></td>
         <td class="num nb">{{ fmtPhone(a.phone ?? '') }}</td>
         <td class="num muted nb narrowhide">{{ when(a.lastLoginAt) }}</td>
-        <td><span class="stx">{{ a.enabled ? '启用' : '已停用' }}</span></td>
+        <td><span :class="a.enabled ? 'nb' : 'stx'">{{ a.enabled ? '启用' : '已停用' }}</span></td>
         <td class="r nb">
           <span class="acops">
             <button class="link" @click="askReset(a)">重置密码</button>
