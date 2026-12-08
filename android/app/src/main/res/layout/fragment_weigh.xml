@@ -120,8 +120,8 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- 皮重卡片（0.2.2-2.1，不列热键）：规则没有包装箱时标题写明、按钮“更换规则”，下面“称空箱”；皮重行点了“换”时只有“称空箱”。
-                 “称空箱”按钮只写动作，秤上读数写在按钮下面 -->
+            <!-- 皮重卡片（0.2.2-2.1，不列热键）：规则没有包装箱时标题写明、按钮“更换规则”，下面“记为皮重”；皮重行点了“称空箱”时只有“记为皮重”。
+                 “记为皮重”按钮只写动作，秤上读数写在按钮下面 -->
             <LinearLayout
                 android:id="@+id/tareCard"
                 android:layout_width="match_parent"
@@ -329,6 +329,7 @@
                             style="@style/Widget.Jidan.Button.Outlined.Compact"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:contentDescription="@string/weigh_change_tare_desc"
                             android:text="@string/weigh_change_tare" />
                     </LinearLayout>
                 </LinearLayout>

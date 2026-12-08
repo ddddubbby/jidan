@@ -42,7 +42,7 @@
         <item name="android:paddingVertical">12dp</item>
     </style>
 
-    <!-- 称空箱：能按时是标准次按钮（白底、控件描边、炭黑字），不能按时不可用灰底、无边、灰字 -->
+    <!-- 记为皮重：能按时是标准次按钮（白底、控件描边、炭黑字），不能按时不可用灰底、无边、灰字 -->
     <style name="Widget.Jidan.Button.Outlined.Tare">
         <item name="android:textColor">@color/btn_text_tare</item>
         <item name="backgroundTint">@color/btn_bg_tare</item>
@@ -54,7 +54,7 @@
         <item name="backgroundTint">@color/btn_bg_warn</item>
         <item name="strokeColor">@color/warn_ink</item>
     </style>
-    <!-- 称重框里一行右边的小按钮（“换”“取消”）：看上去 40 高，上下各留 4 的透明边，点按区 48 -->
+    <!-- 称重框里一行右边的小按钮（“称空箱”“取消”）：看上去 40 高，上下各留 4 的透明边，点按区 48 -->
     <style name="Widget.Jidan.Button.Outlined.Compact">
         <item name="android:minHeight">@dimen/touch_min</item>
         <item name="android:minWidth">56dp</item>

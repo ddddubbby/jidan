@@ -402,13 +402,16 @@ class WeighFragment : Fragment() {
         renderScaleCard(state)
     }
 
-    /** 皮重卡片（[TareCard]）：规则没有包装箱时标题加“更换规则”，两种情形下都有“称空箱”和秤上读数；皮重行的“换”展开时写“收起”。 */
+    /** 皮重卡片（[TareCard]）：规则没有包装箱时标题加“更换规则”，两种情形下都有“记为皮重”和秤上读数；皮重行的“称空箱”展开时写“收起”。 */
     private fun renderTareCard(b: FragmentWeighBinding, state: WeighUiState) {
         val card = state.tareCard
         b.tareCard.isVisible = card != TareCard.NONE
         b.noBoxTitle.isVisible = card == TareCard.MISSING_BOX
         b.changeRule.isVisible = card == TareCard.MISSING_BOX
-        b.changeTare.text = getString(if (card == TareCard.EMPTY_BOX) R.string.weigh_change_tare_close else R.string.weigh_change_tare)
+        val open = card == TareCard.EMPTY_BOX
+        b.changeTare.text = getString(if (open) R.string.weigh_change_tare_close else R.string.weigh_change_tare)
+        b.changeTare.contentDescription =
+            getString(if (open) R.string.weigh_change_tare_close_desc else R.string.weigh_change_tare_desc)
         if (card == TareCard.NONE) return
         b.tareWeighBtn.isEnabled = state.emptyBox.available
         // 显示用：负读数写成“−”，数字和“斤”之间不断行
@@ -418,7 +421,7 @@ class WeighFragment : Fragment() {
     }
 
     /**
-     * 皮重行的“换”：白卡上是标准描边小按钮；称重框变炭黑（已记录）时反白描边（透明底、白边白字），
+     * 皮重行的“称空箱”：白卡上是标准描边小按钮；称重框变炭黑（已记录）时反白描边（透明底、白边白字），
      * 卡上不再有第二个白色物件。
      */
     private fun bindChangeTare(btn: MaterialButton, onInk: Boolean) {

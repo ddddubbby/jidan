@@ -170,14 +170,14 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("重连后皮重已下发") { h.hasText("已下发") }
             h.advance(600)
         }
-        // 0.2.2-2.1：不列皮重热键；皮重行的“换”只露出「称空箱」，再点收起
+        // 0.2.2-2.1：不列皮重热键；皮重行的「称空箱」露出“记为皮重”那张卡，按钮改写“收起”，再点收起
         h.step("07b-weigh-empty-box") {
             h.clickId(R.id.changeTare)
-            h.waitFor("露出称空箱") { h.hasText("称空箱") && h.hasText("收起") }
+            h.waitFor("露出记为皮重") { h.hasText("记为皮重") && h.hasText("收起") }
         }
         h.run("收起称空箱") {
             h.clickId(R.id.changeTare)
-            h.waitFor("称空箱收起") { !h.hasText("称空箱") }
+            h.waitFor("称空箱收起") { !h.hasText("记为皮重") && h.hasText("称空箱") }
             h.advance(600)
         }
         h.step("08-weigh-settling") {
