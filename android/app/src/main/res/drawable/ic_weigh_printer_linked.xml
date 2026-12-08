@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 已连上：设备图标，右上角挂蓝牙符号 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="24dp"
+        android:height="24dp"
+        android:drawable="@drawable/ic_weigh_printer"
+        android:end="8dp" />
+    <item
+        android:width="8dp"
+        android:height="24dp"
+        android:drawable="@drawable/ic_weigh_bluetooth"
+        android:start="24dp" />
+</layer-list>

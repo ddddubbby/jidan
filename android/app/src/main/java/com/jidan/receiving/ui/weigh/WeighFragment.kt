@@ -26,6 +26,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
@@ -47,6 +48,7 @@ import com.jidan.receiving.core.WeighPhase
 import com.jidan.receiving.databinding.FragmentWeighBinding
 import com.jidan.receiving.databinding.ViewBoxRowBinding
 import com.jidan.receiving.databinding.ViewBoxSlotBinding
+import com.jidan.receiving.device.LinkStatus
 import com.jidan.receiving.platform.BluetoothPrompts
 import com.jidan.receiving.platform.Feedback
 import com.jidan.receiving.platform.Voice
@@ -242,19 +244,25 @@ class WeighFragment : Fragment() {
         val b = binding ?: return
         val c = requireContext().appContainer()
         val state = vm.ui.value
+        val scaleLink = c.scale.linkStatus.value
         b.chipScale.bindDevice(
-            scaleChip(
-                status = c.scale.linkStatus.value,
-                batteryLow = c.scale.batteryLow.value,
-                lost = state.scaleLost,
-            ),
+            scaleChip(status = scaleLink, batteryLow = c.scale.batteryLow.value, lost = state.scaleLost),
+            if (scaleLink == LinkStatus.CONNECTED && !state.scaleLost) R.drawable.ic_weigh_scale_linked else R.drawable.ic_weigh_scale,
         )
-        b.chipPrinter.bindDevice(printerChip(c.printer.linkStatus.value, c.printer.printerStatus.value))
+        val printerLink = c.printer.linkStatus.value
+        b.chipPrinter.bindDevice(
+            printerChip(printerLink, c.printer.printerStatus.value),
+            if (printerLink == LinkStatus.CONNECTED) R.drawable.ic_weigh_printer_linked else R.drawable.ic_weigh_printer,
+        )
     }
 
-    /** 设备正常：只留一枚图标，状态写进无障碍说明；不正常（连接中、断开、电量低、缺纸……）：图标加文字，字与底随语气。 */
-    private fun TextView.bindDevice(chip: StatusChip) {
+    /**
+     * 设备正常：只留一枚图标，状态写进无障碍说明；不正常（连接中、断开、电量低、缺纸……）：图标加文字，字与底随语气。
+     * [icon] 连上时右上角带蓝牙符号，没连上（连接中、断开）时没有。
+     */
+    private fun TextView.bindDevice(chip: StatusChip, @DrawableRes icon: Int) {
         bindChip(chip)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
         val quiet = chip.tone == StatusTone.OK
         if (quiet) {
             text = null
@@ -573,7 +581,6 @@ class WeighFragment : Fragment() {
         b.scaleCardManual.isVisible = state.showManualAdd
     }
 
-    /** 连接按钮：断开了红字红边白底（方案 C），没连过是炭黑主按钮。 */
     /** 主窗里的连接键：断开（连上过又断了）时浅色键红字，没连过的是深色键。 */
     private fun bindLinkAction(btn: MaterialButton, lost: Boolean) {
         val ctx = btn.context

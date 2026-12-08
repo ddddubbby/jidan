@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 稳定灯灭：9dp 空心圆圈 -->
+<!-- 稳定灯灭：9dp 空心圆圈。透明底色不能省：只有描边的 shape 被着色时会整颗填满，看着和灯亮一样 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@android:color/transparent" />
     <stroke android:width="1.5dp" android:color="#FF000000" />
     <size android:width="9dp" android:height="9dp" />
 </shape>
