@@ -216,6 +216,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
           <dt>收购价</dt>
           <dd class="pd-v">
             <template v-if="dirty && trial === undefined">…</template>
+            <template v-else-if="dirty && trial === null">—</template>
             <template v-else>
               <template v-if="dirty && p?.unitPrice != null && x?.unitPrice != null && x.unitPrice !== p.unitPrice"><s>{{ num(p.unitPrice) }}</s> → </template>
               <Num :value="x?.unitPrice != null ? num(x.unitPrice) : null" unit="元/箱" />
