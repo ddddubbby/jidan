@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 浅色实体键（称空箱 / 收起、取消重称）：白到暖灰的键面，下面一条暗色底座。
+     平时键面比底座高 3dp；按下时键面落到离底 1dp（底座几乎看不见），120ms 交叉淡入，与 weigh_key_press 的 1dp 位移一起像按下一颗实体键 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="120"
+    android:exitFadeDuration="120">
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/disabled_bg" />
+            <corners android:radius="@dimen/weigh_key_round" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <layer-list>
+            <item android:top="2dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/key_base" />
+                    <corners android:radius="@dimen/weigh_key_round" />
+                </shape>
+            </item>
+            <item android:top="2dp" android:bottom="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/key_lo" />
+                    <stroke android:width="1dp" android:color="@color/key_edge" />
+                    <corners android:radius="@dimen/weigh_key_round" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item android:top="2dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/key_base" />
+                    <corners android:radius="@dimen/weigh_key_round" />
+                </shape>
+            </item>
+            <item android:bottom="3dp">
+                <shape android:shape="rectangle">
+                    <gradient android:angle="270" android:startColor="@color/key_hi" android:endColor="@color/key_lo" /> <!-- slop-ok: UI-4 实体键面，附录 E -->
+                    <stroke android:width="1dp" android:color="@color/key_edge" />
+                    <corners android:radius="@dimen/weigh_key_round" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

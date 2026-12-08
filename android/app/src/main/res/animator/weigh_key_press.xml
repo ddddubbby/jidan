@@ -1,6 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 实体键按下：整颗键下沉 1dp，120ms（UI 规范 3.6 点按）。键面的落差在 bg_weigh_key*.xml 里 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true" android:state_enabled="true">
-        <objectAnimator android:propertyName="translationY" android:valueTo="2dp" android:duration="120" android:valueType="floatType" android:interpolator="@interpolator/weigh_decelerate"/>
+    <item android:state_enabled="true" android:state_pressed="true">
+        <objectAnimator
+            android:duration="120"
+            android:interpolator="@interpolator/weigh_out"
+            android:propertyName="translationY"
+            android:valueTo="1dp"
+            android:valueType="floatType" />
     </item>
-    <item><objectAnimator android:propertyName="translationY" android:valueTo="0dp" android:duration="120" android:valueType="floatType" android:interpolator="@interpolator/weigh_decelerate"/></item>
+    <item>
+        <objectAnimator
+            android:duration="120"
+            android:interpolator="@interpolator/weigh_out"
+            android:propertyName="translationY"
+            android:valueTo="0dp"
+            android:valueType="floatType" />
+    </item>
 </selector>

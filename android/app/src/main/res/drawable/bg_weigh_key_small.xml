@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 皮重槽、重称一行里的浅色键：看上去 36dp 高，上下各留 6dp 透明，点按区仍是 48dp -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/bg_weigh_key"
+    android:insetTop="6dp"
+    android:insetBottom="6dp" />

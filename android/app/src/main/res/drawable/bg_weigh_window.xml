@@ -1,5 +1,31 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:angle="270" android:startColor="#e3e0dc" android:endColor="#f7f7f5"/> <!-- slop-ok: UI-4 仪表机身与液晶窗明暗 -->
-    <corners android:radius="8dp"/>
-    <stroke android:width="1dp" android:color="@color/line"/>
-</shape>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 统计小窗：与主窗同一种内凹，背光不随阶段变 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 下沿亮边：整块白，下面露出 1.5dp -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/body_shine" />
+            <corners android:radius="@dimen/weigh_window_round" />
+        </shape>
+    </item>
+    <!-- 上沿暗边：窗框压进机身 -->
+    <item android:bottom="1.5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/well_rim" />
+            <corners android:radius="@dimen/weigh_window_round" />
+        </shape>
+    </item>
+    <item android:id="@+id/well_face" android:left="1dp" android:top="2dp" android:right="1dp" android:bottom="2.5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/lcd" />
+            <corners android:radius="@dimen/weigh_window_round" />
+        </shape>
+    </item>
+    <!-- 内凹的影子：上沿一窄条，往下很快淡掉 -->
+    <item android:left="1dp" android:top="2dp" android:right="1dp" android:bottom="2.5dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#24000000" android:centerColor="#00000000" android:centerY="0.14" android:endColor="#00000000" /> <!-- slop-ok: UI-4 内凹阴影，附录 E -->
+            <corners android:radius="@dimen/weigh_window_round" />
+        </shape>
+    </item>
+</layer-list>

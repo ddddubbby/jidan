@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对照 lab/app-sim.html screenWeigh（.scr-weigh）：顶栏 + 芯片，称重仪表含主窗和三个统计小窗，下面是最近几箱 -->
+<!-- 对照 lab/app-sim.html screenWeigh（.scr-weigh）与 lab/weigh-instrument.html：顶栏，称重仪表是主角，下面是最近几箱 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -8,15 +8,15 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- 返回图标在左，农户名、副标题、状态胶囊在它右边同一左缘，叠成一块 -->
+    <!-- 顶栏：返回键、农户名与商品规格小标签在左；秤和打印机在右上，正常时各是一枚线形图标，不正常时加上文字 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingStart="@dimen/page_padding"
         android:paddingTop="4dp"
-        android:paddingEnd="@dimen/page_padding"
-        android:paddingBottom="4dp">
+        android:paddingEnd="8dp"
+        android:paddingBottom="10dp">
 
         <!-- 只有图标的返回键（原型 .back），与汇总页“返回计量”同一个样式；48 的点按范围，和农户名第一行同高 -->
         <com.google.android.material.button.MaterialButton
@@ -43,35 +43,39 @@
                 android:lineSpacingMultiplier="1.1"
                 android:minHeight="@dimen/touch_min" />
 
-            <!-- 农户名一行占 48 高，比字高出一截：副标题收回 4，离名字看上去约 4。“规格 · 批次”放不下时在点处换行、不画点 -->
-            <com.jidan.receiving.ui.widgets.DotLine
+            <!-- 商品、规格是两枚只读小标签，批次号跟在后面（次级灰）；放不下时整枚标签换行，不从中间断开 -->
+            <TextView
                 android:id="@+id/subtitle"
-                style="@style/Text.Num.Lead"
+                style="@style/Text.Num.Caption"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="-4dp" />
+                android:layout_marginTop="-2dp"
+                android:lineSpacingExtra="6dp" />
+        </LinearLayout>
 
-            <!-- 芯片自带上下各 9dp 的可点外扩，行本身不再加外边距，看上去离副标题约 8dp -->
-            <LinearLayout
-                android:layout_width="match_parent"
+        <!-- 点了都打开设备弹层 -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/touch_min"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/chipScale"
+                style="@style/Chip.Device"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:drawableStart="@drawable/ic_weigh_scale"
+                android:text="@string/weigh_chip_off" />
 
-                <TextView
-                    android:id="@+id/chipScale"
-                    style="@style/Chip.Status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/weigh_chip_off" />
-
-                <TextView
-                    android:id="@+id/chipPrinter"
-                    style="@style/Chip.Status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/devices_printer" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/chipPrinter"
+                style="@style/Chip.Device"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:drawableStart="@drawable/ic_weigh_printer"
+                android:text="@string/devices_printer" />
         </LinearLayout>
     </LinearLayout>
 
@@ -87,9 +91,11 @@
         android:background="@color/bg"
         android:fillViewport="true">
 
+        <!-- 不裁到内边距：仪表的影子要落在页边距里 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipToPadding="false"
             android:orientation="vertical"
             android:padding="@dimen/page_padding">
 
@@ -159,7 +165,6 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/tareWeighBtn"
-                    android:stateListAnimator="@animator/weigh_key_press"
                     style="@style/Widget.Jidan.Button.Outlined.Tare"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -175,37 +180,43 @@
                     android:gravity="center" />
             </LinearLayout>
 
-            <!-- 全宽主液晶窗、统计窗与状态按键、皮重槽共用一块机身。 -->
+            <!-- 称重仪表（UI-4，doc/称重页概念图/背光仪表-主屏.png）：页面上只有它有体积。暖白机身上压进去三样东西——
+                 主液晶窗（读数与阶段，背光随阶段换）、三个统计小窗（字印在机身上、窗在下面）、皮重槽（字、下发状态与“称空箱”键）。
+                 “记录”键、重称一行在小窗与皮重槽之间；“几箱？”的两颗键在主窗里读数下面 -->
             <LinearLayout
                 android:id="@+id/scalePanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
                 android:background="@drawable/bg_weigh_body"
-                android:clipToOutline="true"
-                android:clipToPadding="false"
+                android:elevation="10dp"
+                android:outlineAmbientShadowColor="@color/body_shadow"
+                android:outlineSpotShadowColor="@color/body_shadow"
                 android:orientation="vertical"
-                android:padding="8dp"
-                android:elevation="2dp">
+                android:paddingStart="12dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="14dp">
 
                 <LinearLayout
                     android:id="@+id/scaleSplit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:baselineAligned="false"
                     android:orientation="vertical">
 
-                    <!-- 主窗随阶段切换背光，断线时显示既有连接操作。 -->
+                    <!-- 主液晶窗：上沿“净重”与阶段；下面左“● 稳定”、右大读数（七段，前面没用到的位淡淡留着“8”）。
+                         背光由代码按阶段换（已记录炭黑反显、待拿下与几箱？琥珀、负零点粉红），字色跟着换。
+                         秤没连上或断开时，读数的位置换成连接操作和“手工加一箱” -->
                     <LinearLayout
                         android:id="@+id/scaleLive"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="160dp"
-                        android:background="@drawable/bg_scale_live"
+                        android:background="@drawable/bg_weigh_lcd"
                         android:orientation="vertical"
                         android:paddingStart="16dp"
                         android:paddingTop="12dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="3dp">
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp">
 
                         <!-- 标签靠左、阶段词靠右；窄屏大字号放不下时阶段词另起一行 -->
                         <com.jidan.receiving.ui.widgets.EdgeRow
@@ -215,252 +226,283 @@
 
                             <TextView
                                 android:id="@+id/netLabel"
-                                style="@style/Text.ScaleLabel"
+                                style="@style/Text.Lcd"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/weigh_net" />
 
                             <TextView
                                 android:id="@+id/phaseText"
-                                style="@style/Text.ScaleLabel.Phase"
+                                style="@style/Text.Lcd.Phase"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content" />
                         </com.jidan.receiving.ui.widgets.EdgeRow>
 
-                        <TextView android:id="@+id/stableIndicator" android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/Text.CardKey" />
-                        <Space
+                        <FrameLayout
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
+                            android:layout_height="wrap_content">
 
-                        <!-- 56 号起，放不下往下缩（最小 36），不省略、不换行；字号按“888.88 斤”定，读数变长变短不跳。字贴右下 -->
-                        <com.jidan.receiving.ui.widgets.FitText
-                            android:id="@+id/weight"
-                            style="@style/Text.Num.Weight"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:gravity="end|bottom"
-                            android:maxLines="1"
-                            android:text="0.00"
-                            app:fitMinTextSize="@dimen/type_weight_min" />
-
-                        <!-- 秤没连上或断开：读数的位置换成当前该做的连接操作和“手工加一箱”（原型 screenWeigh） -->
-                        <LinearLayout
-                            android:id="@+id/linkRow"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:layout_marginBottom="10dp"
-                            android:orientation="vertical"
-                            android:visibility="gone">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/scaleCardAction"
-                                android:stateListAnimator="@animator/weigh_key_press"
-                                style="@style/Widget.Jidan.Button.Small"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/scaleCardManual"
-                                android:stateListAnimator="@animator/weigh_key_press"
-                                style="@style/Widget.Jidan.Button.Text"
+                            <LinearLayout
+                                android:id="@+id/readRow"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="@string/ledger_manual_add" />
-                        </LinearLayout>
-                    </LinearLayout>
+                                android:baselineAligned="false"
+                                android:orientation="horizontal">
 
-                    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
-                        <LinearLayout
-                            android:id="@+id/statWindows"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:baselineAligned="false"
-                            android:orientation="horizontal">
-                            <LinearLayout style="@style/WeighStat.Window">
-
+                                <!-- 指示灯只留“稳定”一颗：秤报稳定时实心，没稳定时空心 -->
                                 <TextView
-                                    style="@style/Text.CardKey"
+                                    android:id="@+id/stableLamp"
+                                    style="@style/Text.Lcd.Lamp"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/weigh_count_key" />
+                                    android:layout_marginTop="4dp"
+                                    android:importantForAccessibility="no"
+                                    android:text="@string/weigh_stable_lamp_on" />
+
+                                <!-- 七段读数 56 号起，放不下往下缩（最小 36），不省略、不换行；字号按“8888.88 斤”定，读数变长变短不跳 -->
+                                <com.jidan.receiving.ui.widgets.FitText
+                                    android:id="@+id/weight"
+                                    style="@style/Text.Num.Weight"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:gravity="end|bottom"
+                                    android:maxLines="1"
+                                    android:text="0.00"
+                                    app:fitMinTextSize="@dimen/type_weight_min" />
+                            </LinearLayout>
+
+                            <!-- 秤没连上或断开：读数的位置换成当前该做的连接操作和“手工加一箱”（原型 screenWeigh），并排一行；
+                                 与读数叠在同一格里（WeighFragment.renderScaleCard 换着显示），主窗不变高 -->
+                            <LinearLayout
+                                android:id="@+id/linkRow"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="bottom"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:visibility="invisible">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/scaleCardAction"
+                                    style="@style/Widget.Jidan.Button.Small"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="3" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/scaleCardManual"
+                                    style="@style/Widget.Jidan.Button.Text"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="2"
+                                    android:text="@string/ledger_manual_add" />
+                            </LinearLayout>
+                        </FrameLayout>
+
+                        <!-- “几箱？”的两颗深色键，在读数下面、均分主窗 -->
+                        <LinearLayout
+                            android:id="@+id/askRow"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- 三个统计小窗：字印在机身上、靠左，窗里数靠右。宽 29 : 42 : 29（累计位数最多）。均重整数在上、两位小数在下 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            style="@style/WeighColumn"
+                            android:layout_weight="29">
+
+                            <TextView
+                                style="@style/WeighCaption"
+                                android:text="@string/weigh_count_key" />
+
+                            <LinearLayout style="@style/WeighWindow">
 
                                 <com.jidan.receiving.ui.widgets.FitText
                                     android:id="@+id/countValue"
                                     style="@style/Text.Num.Stat"
                                     android:layout_width="match_parent"
-                                    android:layout_height="wrap_content" />
+                                    android:layout_height="@dimen/weigh_stat_line" />
                             </LinearLayout>
+                        </LinearLayout>
 
-                            <LinearLayout style="@style/WeighStat.Window">
+                        <LinearLayout
+                            style="@style/WeighColumn"
+                            android:layout_marginHorizontal="8dp"
+                            android:layout_weight="42">
 
-                                <TextView
-                                    style="@style/Text.CardKey"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/weigh_total_key" />
+                            <TextView
+                                style="@style/WeighCaption"
+                                android:text="@string/weigh_total_key" />
+
+                            <LinearLayout style="@style/WeighWindow">
 
                                 <com.jidan.receiving.ui.widgets.FitText
                                     android:id="@+id/totalValue"
                                     style="@style/Text.Num.Stat"
                                     android:layout_width="match_parent"
-                                    android:layout_height="wrap_content" />
+                                    android:layout_height="@dimen/weigh_stat_line" />
                             </LinearLayout>
+                        </LinearLayout>
 
-                            <LinearLayout style="@style/WeighStat.Window">
+                        <LinearLayout
+                            style="@style/WeighColumn"
+                            android:layout_weight="29">
 
-                                <TextView
-                                    style="@style/Text.CardKey"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/weigh_avg_key" />
+                            <TextView
+                                style="@style/WeighCaption"
+                                android:text="@string/weigh_avg_key" />
+
+                            <LinearLayout style="@style/WeighWindow">
 
                                 <com.jidan.receiving.ui.widgets.FitText
                                     android:id="@+id/avgValue"
                                     style="@style/Text.Num.Stat"
                                     android:layout_width="match_parent"
-                                    android:layout_height="wrap_content" />
-                            </LinearLayout>
-                        </LinearLayout>
-                        <!-- “几箱？”的选箱按钮，临时占用统计窗位置 -->
-                        <LinearLayout
-                            android:id="@+id/askRow"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:layout_marginBottom="2dp"
-                            android:layout_gravity="center_vertical" android:orientation="horizontal"
-                            android:visibility="gone" />
-
-                        <LinearLayout
-                            android:id="@+id/reweighRow"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:visibility="gone">
-
-                            <View
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/stroke_hairline"
-                                android:background="@color/line" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:minHeight="52dp"
-                                android:orientation="horizontal"
-                                android:paddingStart="16dp"
-                                android:paddingEnd="12dp">
+                                    android:layout_height="@dimen/weigh_stat_line" />
 
                                 <TextView
-                                    style="@style/Text.CardKey"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/weigh_reweigh_key" />
-
-                                <com.jidan.receiving.ui.widgets.DotLine
-                                    android:id="@+id/reweighText"
-                                    style="@style/Text.RowValue"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginHorizontal="8dp"
-                                    android:layout_weight="1"
-                                    android:textColor="@color/warn_ink" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/cancelReweigh"
-                                    android:stateListAnimator="@animator/weigh_key_press"
-                                    style="@style/Widget.Jidan.Button.Outlined.Compact"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/weigh_cancel_reweigh" />
+                                    android:id="@+id/avgRaw"
+                                    style="@style/Text.Num.StatRaw"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="@dimen/weigh_stat_raw_line"
+                                    android:visibility="invisible" />
                             </LinearLayout>
                         </LinearLayout>
-                    </FrameLayout>
+                    </LinearLayout>
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/recordBtn"
-                    android:stateListAnimator="@animator/weigh_key_press"
-                    style="@style/Widget.Jidan.Button"
+                <!-- 重称：小窗下面一行，“重称 第 N 箱 · 原 X 斤”与“取消”键 -->
+                <LinearLayout
+                    android:id="@+id/reweighRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="12dp"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="52dp"
+                    android:orientation="horizontal"
+                    android:paddingStart="6dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/Text.Etched"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weigh_reweigh_key" />
+
+                    <com.jidan.receiving.ui.widgets.DotLine
+                        android:id="@+id/reweighText"
+                        style="@style/Text.RowValue"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="8dp"
+                        android:layout_weight="1"
+                        android:textColor="@color/warn_ink" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cancelReweigh"
+                        style="@style/Widget.Jidan.Key.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weigh_cancel_reweigh" />
+                </LinearLayout>
+
+                <!-- 按键记录（weigh.record-by = button）：小窗下面居中一颗深色实体键 -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/recordBtn"
+                    style="@style/Widget.Jidan.Key.Dark"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="48dp"
+                    android:layout_marginTop="14dp"
+                    android:minHeight="52dp"
                     android:text="@string/weigh_record"
+                    android:textSize="@dimen/type_section"
                     android:visibility="gone" />
 
-                <!-- 皮重区：整张卡底部一整行（0.2.2-2.2，秤连没连上都在），上面一条发丝线。
-                     皮重没设到秤上时写原因，按钮直达重新设皮重；这时整块是当前该做的一步，外圈勃艮第红 -->
+                <!-- 皮重槽（0.2.2-2.2，秤连没连上都在）：“皮重 | 2号包装箱 4 斤 · 已下发”与“称空箱”键。
+                     皮重没设到秤上时槽外圈变红，下面写原因，按钮直达重新设皮重 -->
                 <LinearLayout
                     android:id="@+id/tareRegion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_weigh_groove"
+                    android:orientation="vertical"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2.5dp">
 
-                    <View
-                        android:id="@+id/tareDivider"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/stroke_hairline"
-                        android:background="@color/line" />
-
-                    <!-- “皮重”、皮重说明的第一行、“称空箱”三者按基线对齐：说明折成两行时，标签和按钮跟着第一行 -->
-                    <com.jidan.receiving.ui.widgets.BaselineRow
+                    <!-- 三样竖直居中；合并多箱时皮重说明可能折成两行，槽跟着长高 -->
+                    <LinearLayout
                         android:id="@+id/tareRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="56dp"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:minHeight="46dp"
                         android:orientation="horizontal"
                         android:paddingStart="16dp"
-                        android:paddingTop="4dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="4dp">
+                        android:paddingEnd="5dp">
 
                         <TextView
                             android:id="@+id/tareKey"
-                            style="@style/Text.CardKey"
+                            style="@style/Text.Etched"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/weigh_tare" />
+                            android:text="@string/weigh_tare"
+                            android:textSize="@dimen/type_body" />
 
-                        <!-- 皮重说明保留箱型、单箱皮重和多箱合计。
-                             合并多箱时“× 3 = 6 斤”是一整段。放不下时在“×”前或点处换行。皮重由 APP 扣时只有皮重。
-                             总留两行的高（WeighFragment）：一箱和合并多箱、窄屏折行和不折行时，皮重行一样高 -->
+                        <View
+                            android:id="@+id/tareDivider"
+                            android:layout_width="1dp"
+                            android:layout_height="22dp"
+                            android:layout_marginStart="12dp"
+                            android:background="@color/well_rim" />
+
+                        <!-- “2号包装箱 4 斤 · 已下发”：皮重 14 号墨色，下发状态（已下发 / 下发中 / 待下发 次级灰，下发失败 红）跟在点后；
+                             合并多箱时“× 3 = 12 斤”是一整段。放不下时在“×”前或点处换行。皮重由 APP 扣时只有皮重 -->
                         <com.jidan.receiving.ui.widgets.DotLine
                             android:id="@+id/tareText"
                             style="@style/Text.CardKey"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="8dp"
+                            android:layout_marginHorizontal="12dp"
                             android:layout_weight="1"
-                            android:breakStrategy="balanced" />
+                            android:breakStrategy="balanced"
+                            android:gravity="center_vertical" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/changeTare"
-                            android:stateListAnimator="@animator/weigh_key_press"
-                            style="@style/Widget.Jidan.Button.Outlined.Compact"
+                            style="@style/Widget.Jidan.Key.Small"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginVertical="-1dp"
                             android:contentDescription="@string/weigh_change_tare_desc"
                             android:text="@string/weigh_change_tare" />
-                    </com.jidan.receiving.ui.widgets.BaselineRow>
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tareErrorText"
                         style="@style/Note.Err"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="12dp"
+                        android:layout_marginHorizontal="14dp"
                         android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/retryTare"
-                        android:stateListAnimator="@animator/weigh_key_press"
                         style="@style/Widget.Jidan.Button.Small"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

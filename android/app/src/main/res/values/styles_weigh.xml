@@ -28,15 +28,31 @@
         <item name="android:paddingHorizontal">12dp</item>
         <item name="android:paddingVertical">8dp</item>
     </style>
-    <!-- 右栏的数：20 / 600 等宽数字，单位小一号次级灰（NumText.stat）；放不下时由 FitText 往下缩，三格同一个字号。
-         高按 20 号留足、字贴底，“—”和数字、缩没缩字都同高 -->
+    <!-- 统计小窗里的数：七段（WeighFragment.lcd），26 号起，单位小一号；放不下时由 FitText 往下缩，三窗同一个字号。
+         数贴右、竖直居中，“—”和数字同高 -->
     <style name="Text.Num.Stat">
-        <item name="android:gravity">bottom|start</item>
-        <item name="android:textColor">@color/ink</item>
-        <item name="android:textSize">@dimen/type_section</item>
+        <item name="android:gravity">center_vertical|end</item>
+        <item name="android:textColor">@color/lcd_ink</item>
+        <item name="android:textSize">26sp</item>
         <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
         <item name="fitMinTextSize">@dimen/type_label</item>
         <item name="fitKeepHeight">true</item>
+    </style>
+    <!-- 均重小窗第二行的两位小数（七段，次级灰） -->
+    <style name="Text.Num.StatRaw">
+        <item name="android:gravity">end</item>
+        <item name="android:textColor">@color/ink_2</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <!-- 顶栏的秤、打印机：正常时只有一枚线形图标（无障碍说明写状态），不正常时图标加文字，底色随语气 -->
+    <style name="Chip.Device" parent="Chip.Status">
+        <item name="android:minWidth">@dimen/touch_min</item>
+        <item name="android:gravity">center</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:paddingHorizontal">10dp</item>
     </style>
     <!-- 称重框里重称那一行的值：16、500 -->
     <style name="Text.RowValue">
