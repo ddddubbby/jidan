@@ -181,9 +181,6 @@ class CreateFragment : Fragment() {
         val sheet = BottomSheetDialog(requireContext(), R.style.ThemeOverlay_Jidan_BottomSheetDialog)
         v.head.sheetTitle.text = getString(R.string.logout_title)
         v.head.sheetClose.isVisible = false
-        v.leaveMessage.isVisible = false
-        // 没有说明那一行：按钮离标题 16（标题栏自带 8，再加 8）
-        (v.leaveActions.layoutParams as LinearLayout.LayoutParams).topMargin = dp(8)
         v.abandon.text = getString(R.string.logout)
         v.keepWeighing.text = getString(R.string.logout_cancel)
         v.keepWeighing.setOnClickListener { sheet.dismiss() }

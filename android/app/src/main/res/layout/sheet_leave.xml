@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对照 lab/app-sim.html sheetLeave：放弃这一单？ / 已称的 N 箱记录会全部删除。 / 放弃这一单（红字红边）、继续称（墨底）。
-     确认类弹层只有两个答案，没有“关闭”。建单页的“退出登录？”也用这一张（不写说明那一行） -->
+<!-- 放弃这一单？ / 删除 N 箱并放弃（红字红边）、继续称（墨底）。不写说明，红色按钮自己写明后果。
+     确认类弹层只有两个答案，没有“关闭”。建单页的“退出登录？”也用这一张。按钮离标题 16（标题栏自带 8，再加 8） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -18,17 +18,10 @@
         android:paddingEnd="@dimen/page_padding"
         android:paddingBottom="24dp">
 
-        <TextView
-            android:id="@+id/leaveMessage"
-            style="@style/Text.Row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp" />
-
         <LinearLayout
-            android:id="@+id/leaveActions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
