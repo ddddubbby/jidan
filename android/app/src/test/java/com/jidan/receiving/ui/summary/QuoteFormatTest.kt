@@ -71,10 +71,11 @@ class QuoteFormatTest {
         assertEquals("46", formatNum(q.avgJin))
         val line = formulaLine(q)
         // 显示用的文字里夹着不换行空格和零宽连接符；去掉后是 v7 6.4 的写法（数字与单位之间按 UI-3 加一个空格），
-        // 取整一句与算式之间是有意的换行
+        // 取整一句与算式用原型的“ · ”连成一行
         val plain = line.replace("\u2060", "").replace('\u00A0', ' ')
-        assertEquals("均重 46.05 四舍五入为 46 斤\n基准 180 + 多 1 斤 × 1 元 = 181 元/箱", plain)
+        assertEquals("均重 46.05 四舍五入为 46 斤 · 基准 180 + 多 1 斤 × 1 元 = 181 元/箱", plain)
         assertTrue("181\u00A0元/\u2060箱" in line)   // 单位不拆开
+        assertTrue("斤\u00A0· " in line)   // 折行时“·”留在上一行末尾，不落到行首
         // 运算符后面不断开，换行只会落在运算符前面：行尾不会孤零零留一个“+”“=”
         assertTrue("+\u00A0多" in line && "=\u00A0181" in line && "\u00A0×\u00A0" in line)
     }

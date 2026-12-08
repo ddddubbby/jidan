@@ -53,10 +53,10 @@ fun roundModeLabel(mode: String?): String = when (mode?.uppercase(Locale.ROOT)) 
 }
 
 /**
- * 均重行公式（原型 `formulaLine` + `priceLine`）：取整一句一行，算式一行，中间是有意的换行。
+ * 均重行公式（原型 `formulaLine` + `priceLine`）：取整一句和算式用“ · ”连成一行，窄屏上自然折行。
  * 数字与单位（“1 斤”“181 元/箱”）之间用不换行空格、单位内部加 WORD JOINER，折行时不拆开，
- * 末行不会只剩一个“箱”字（[TextGlue]）。运算符见 [op]。去掉这两种字符、把换行换成“，”就是原型的文字
- * （数字与单位之间按 UI-3 统一加一个空格）。
+ * 末行不会只剩一个“箱”字（[TextGlue]）。“·”前面也是不换行空格，折行时它留在上一行末尾。运算符见 [op]。
+ * 去掉这两种字符就是原型的文字（数字与单位之间按 UI-3 统一加一个空格）。
  */
 fun formulaLine(q: QuoteResult): String {
     if (q.unitPrice == null || q.boxCount <= 0) return ""
@@ -68,7 +68,7 @@ fun formulaLine(q: QuoteResult): String {
         val adjusted = q.rawAvgJin?.let { String.format(Locale.US, "%.2f", it + l) } ?: "—"
         "${op(if (l > 0) "+" else "−")}${TextGlue.noBreak("每箱损耗")}$NB${formatNum(abs(l))}${op("=")}$adjusted"
     }.orEmpty()
-    return "${TextGlue.noBreak("均重")}$NB$raw$loss ${TextGlue.noBreak("${round}为")}$NB${TextGlue.withUnit(avg, "斤")}\n${priceLine(q)}"
+    return "${TextGlue.noBreak("均重")}$NB$raw$loss ${TextGlue.noBreak("${round}为")}$NB${TextGlue.withUnit(avg, "斤")}$NB· ${priceLine(q)}"
 }
 
 private const val NB = TextGlue.NBSP

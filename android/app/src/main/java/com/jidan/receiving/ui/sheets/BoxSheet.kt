@@ -15,7 +15,6 @@ import com.jidan.receiving.core.Box
 import com.jidan.receiving.databinding.SheetBoxBinding
 import com.jidan.receiving.databinding.ViewKChoiceBinding
 import com.jidan.receiving.ui.weigh.ReceivingViewModel
-import com.jidan.receiving.ui.weigh.seqRangeText
 import com.jidan.receiving.ui.widgets.ChoiceGrid
 import com.jidan.receiving.ui.widgets.ChoiceItem
 import com.jidan.receiving.ui.widgets.NumText
@@ -74,18 +73,12 @@ class BoxSheet : JidanSheet() {
         b.editBlock.isVisible = false
         val group = vm.groupOf(s)
 
-        // 大字净重，旁边是“手录”小标；下面小字每条一行：皮重、手录时秤的原读数、同一次称的另几箱
+        // 大字净重，旁边是“手录”小标；下面小字每条一行：皮重、手录时秤的原读数
         b.boxBig.text = NumText.big(ctx, box.net.format(), "斤")
         b.boxManual.isVisible = box.manual
         val facts = buildList {
             add("皮重 ${TextGlue.withUnit(box.tare.format(), "斤")}")
             if (box.manual && box.raw != null) add("秤原始读数 ${TextGlue.withUnit(box.raw!!.format(), "斤")}")
-            if (group.size > 1) {
-                val others = group.filter { it.seq != s }
-                if (others.isNotEmpty()) {
-                    add("和${seqRangeText(others.first().seq..others.last().seq)}是同一次称的")
-                }
-            }
         }
         b.facts.text = facts.joinToString("\n")
 

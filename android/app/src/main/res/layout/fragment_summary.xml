@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 对照 lab/app-sim.html screenSummary（.scr-summary）：顶栏（返回、农户、批次 · 仓库）、金额卡、
-     四行事实（商品 / 定价规则 › / 收购流水 › / 均重，发丝线隔开）、打印进度与补打贴在页脚上方、页脚主按钮。
+     收据式明细四行（商品 / 定价规则 › / 收购流水 › / 均重，发丝线隔开）、打印进度与补打贴在页脚上方、页脚主按钮。
      缺基准价、缺规则时金额卡里写缺什么，页脚主按钮同名直达；不用米黄底，只在文字前放一个琥珀圆点。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -142,8 +142,8 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 事实行（原型 .facts / .fact）：左边小标签 + 值，可点的行右边一个箭头；行与行之间发丝线。
-                 第一行上面不画线：紧挨着金额卡的边，再加一条就是两道分隔 -->
+            <!-- 明细（收据式）：每行左边标签、右边数值，行间发丝线。只有定价规则、收购流水可点，带箭头；
+                 定价规则的算式是这一行下面的 12 号小字。第一行上面不画线：紧挨着金额卡的边，再加一条就是两道分隔 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -153,11 +153,9 @@
                 android:showDividers="middle|end">
 
                 <LinearLayout
+                    style="@style/FactRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="64dp"
-                    android:orientation="vertical"
-                    android:paddingVertical="12dp">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         style="@style/Text.Caption"
@@ -167,26 +165,24 @@
 
                     <TextView
                         android:id="@+id/factProduct"
-                        style="@style/Text.Num.Strong"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        style="@style/Text.FactValue"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/factRule"
+                    style="@style/FactRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:minHeight="64dp"
-                    android:orientation="horizontal"
-                    android:paddingVertical="12dp">
+                    android:orientation="vertical">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:orientation="horizontal">
 
                         <TextView
                             style="@style/Text.Caption"
@@ -196,70 +192,60 @@
 
                         <TextView
                             android:id="@+id/factRuleValue"
-                            style="@style/Text.Strong"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content" />
-
-                        <TextView
-                            android:id="@+id/factFormula"
-                            style="@style/Text.Num.Caption"
-                            android:layout_width="match_parent"
+                            style="@style/Text.FactValue"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:visibility="gone" />
+                            android:layout_weight="1" />
+
+                        <ImageView
+                            style="@style/FactChevron"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right" />
                     </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_marginStart="12dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron_right" />
+                    <TextView
+                        android:id="@+id/factFormula"
+                        style="@style/Text.Num.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/factLedger"
+                    style="@style/FactRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:minHeight="64dp"
-                    android:orientation="horizontal"
-                    android:paddingVertical="12dp">
+                    android:background="?attr/selectableItemBackground">
 
-                    <LinearLayout
+                    <TextView
+                        style="@style/Text.Caption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/summary_ledger" />
+
+                    <TextView
+                        android:id="@+id/factLedgerValue"
+                        style="@style/Text.FactValue"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/Text.Caption"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/summary_ledger" />
-
-                        <TextView
-                            android:id="@+id/factLedgerValue"
-                            style="@style/Text.Num.Strong"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content" />
-                    </LinearLayout>
+                        android:layout_weight="1" />
 
                     <ImageView
+                        style="@style/FactChevron"
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:layout_marginStart="12dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right" />
                 </LinearLayout>
 
                 <LinearLayout
+                    style="@style/FactRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="64dp"
-                    android:orientation="vertical"
-                    android:paddingVertical="12dp">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         style="@style/Text.Caption"
@@ -269,9 +255,10 @@
 
                     <TextView
                         android:id="@+id/factAvg"
-                        style="@style/Text.Num.Strong"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        style="@style/Text.FactValue"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
                 </LinearLayout>
             </LinearLayout>
 

@@ -7,15 +7,19 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.LinearLayout
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -23,12 +27,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.jidan.receiving.R
 import com.jidan.receiving.appContainer
+import com.jidan.receiving.data.RuleViewDto
 import com.jidan.receiving.data.TareBoxDto
 import com.jidan.receiving.databinding.SheetRuleBinding
 import com.jidan.receiving.databinding.ViewListRowBinding
 import com.jidan.receiving.ui.create.PriceInput
 import com.jidan.receiving.ui.create.lossText
-import com.jidan.receiving.ui.create.packText
 import com.jidan.receiving.ui.summary.formatNum
 import com.jidan.receiving.ui.weigh.BoxList
 import com.jidan.receiving.ui.weigh.PricePreview
@@ -67,6 +71,8 @@ class RuleSheet : JidanSheet() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = binding ?: return
+        // 标题是规则名，长了折成两行时均衡折行，末行不会只剩一个字
+        b.head.sheetTitle.breakStrategy = LineBreaker.BREAK_STRATEGY_BALANCED
         b.coefMinus.setOnClickListener { vm.stepCoef(up = false) }
         b.coefPlus.setOnClickListener { vm.stepCoef(up = true) }
         b.lossMinus.setOnClickListener { vm.adjustDraftLoss(-0.5) }
@@ -106,26 +112,22 @@ class RuleSheet : JidanSheet() {
 
     private fun render(state: RuleSheetState) {
         val b = binding ?: return
-        val scope = "${state.productName} ${state.specName}".trim()
-        b.scope.text = scope
-        b.scopeValue.text = scope
         val failed = state.loadError.isNotEmpty()
         b.error.isVisible = failed
         b.error.text = state.loadError
         b.retry.isVisible = failed
         b.loading.isVisible = state.loading
-        b.boundBlock.isVisible = !state.loading && !failed && !state.unbound
+        val bound = !state.loading && !failed && !state.unbound
+        b.boundBlock.isVisible = bound
         val showCandidates = !state.loading && !failed && (state.unbound || state.changing)
         b.candidateBlock.isVisible = showCandidates
-        // 有规则时“适用”是表里的一行；选规则时它是列表上方的一句说明
-        b.scope.isVisible = state.unbound
+        b.scope.isVisible = state.unbound || bound
+        b.scope.text = subtitle(state)
         // 保存中关不掉：没存上时服务器的原话要留在弹层上
         isCancelable = !state.busy
 
         if (!state.unbound) {
-            bindHead(b.head, getString(R.string.rule_sheet_title))
-            b.ruleName.text = state.boundRuleName.orEmpty()
-            b.stdNet.text = state.standardNetJin?.let { TextGlue.withUnit(formatNum(it), "斤/箱") } ?: NumText.dash(requireContext())
+            bindHead(b.head, state.rule?.name ?: getString(R.string.rule_sheet_title))
             b.gone.isVisible = state.ruleGone
             b.editBlock.isVisible = state.rule != null
             if (state.rule != null) renderEdits(b, state)
@@ -157,6 +159,20 @@ class RuleSheet : JidanSheet() {
                 b.candidateList.addView(candidateRow(c, state.busy, b.candidateList))
             }
         }
+    }
+
+    /**
+     * 标题下一行：选规则时只写商品规格；有规则时“粉蛋 360枚/箱 · 标准 90 斤/箱”。
+     * 规则已停用时标题是“定价规则”，规则名写在这一行最前面。
+     */
+    private fun subtitle(state: RuleSheetState): String {
+        val scope = "${state.productName} ${state.specName}".trim()
+        if (state.unbound) return scope
+        return listOfNotNull(
+            state.boundRuleName?.takeIf { state.rule == null },
+            scope,
+            state.standardNetJin?.let { TextGlue.noBreak("标准") + TextGlue.NBSP + TextGlue.withUnit(formatNum(it), "斤/箱") },
+        ).joinToString("${TextGlue.NBSP}· ")
     }
 
     /** 包装箱、每斤尾差、每箱损耗、今日行情：显示草稿（没改的是服务器上的值）。保存中都不能动。 */
@@ -203,9 +219,11 @@ class RuleSheet : JidanSheet() {
         b.lossMinus.isEnabled = idle
         b.lossPlus.isEnabled = idle
 
-        b.priceRow.isVisible = state.pricedToday
-        b.priceNoteRow.isVisible = state.pricedToday
         val text = state.priceText
+        val base = state.rule?.basePrice
+        b.priceBlock.isVisible = state.pricedToday
+        // 跟随基准价时框里的占位就写着基准价，下面不再写一行；改过价或今日没有基准价时才有这一行
+        b.priceNoteRow.isVisible = base == null || text.isNotBlank()
         syncingPrice = true
         if (b.priceInput.text?.toString() != text) {
             b.priceInput.setText(text)
@@ -213,15 +231,30 @@ class RuleSheet : JidanSheet() {
         }
         syncingPrice = false
         b.priceInput.isEnabled = idle
-        val base = state.rule?.basePrice
-        b.priceNote.text = when {
-            base == null -> getString(R.string.rule_sheet_price_no_base)
-            text.isBlank() -> getString(R.string.rule_sheet_price_follows, formatNum(base))
-            else -> getString(R.string.rule_sheet_price_own, formatNum(base))
+        b.priceInput.hint = if (base == null) getString(R.string.rule_sheet_price_hint) else followHint(formatNum(base))
+        b.priceNote.text = if (base == null) {
+            getString(R.string.rule_sheet_price_no_base)
+        } else {
+            getString(R.string.rule_sheet_price_own, formatNum(base))
         }
         b.priceNote.setTextColor(ContextCompat.getColor(requireContext(), if (base == null) R.color.warn_ink else R.color.ink_2))
+        // 有基准价时“基准价 180 · 改回跟随基准价”连成一句；没有基准价时说明占满这一行，按钮靠右
+        b.priceNote.updateLayoutParams<LinearLayout.LayoutParams> {
+            width = if (base == null) 0 else LinearLayout.LayoutParams.WRAP_CONTENT
+            weight = if (base == null) 1f else 0f
+        }
         b.priceFollow.isVisible = text.isNotBlank()
         b.priceFollow.isEnabled = idle
+    }
+
+    /**
+     * 跟随基准价时的占位“180（跟随）”：“（跟随）”缩到行内单位那一档（[NumText.UNIT_SCALE_ROW]）。
+     * 输入框是单行，放不下时会切掉开头的数字；这样 1.3 倍字号下“180.5（跟随）”也放得下。
+     */
+    private fun followHint(price: String): CharSequence {
+        val hint = SpannableStringBuilder(getString(R.string.rule_sheet_price_hint_follow, price))
+        hint.setSpan(RelativeSizeSpan(NumText.UNIT_SCALE_ROW), price.length, hint.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return hint
     }
 
     /**
@@ -294,17 +327,13 @@ class RuleSheet : JidanSheet() {
         return row.root
     }
 
-    /** 候选规则一行（原型 .row-btn）：名称、打包内容与“每斤尾差”；右边是换上后的本单收购价。点了这张单就换成它。 */
+    /** 候选规则一行（原型 .row-btn）：名称，下面一行写它与别的候选不同的几项；右边是换上后的本单收购价。点了这张单就换成它。 */
     private fun candidateRow(c: RuleCandidate, busy: Boolean, parent: ViewGroup): View {
         val row = ViewListRowBinding.inflate(layoutInflater, parent, false)
         // 与弹层正文同一左右缘（不要列表行自带的左右 16）；这里没有选中的浅底，按下的浅灰铺满整行
         row.rowRoot.setPaddingRelative(0, row.rowRoot.paddingTop, 0, row.rowRoot.paddingBottom)
         val name = c.rule.name
-        val sub = buildString {
-            append(packText(c.rule))
-            append("\n")
-            append(getString(R.string.rule_sheet_candidate_coef, formatNum(c.rule.coef)))
-        }
+        val sub = candidateDiff(c.rule)
         row.rowMain.text = SpannableStringBuilder(name).append("\n").append(sub).also {
             val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             val start = name.length + 1
@@ -321,6 +350,17 @@ class RuleSheet : JidanSheet() {
         row.rowRoot.setOnClickListener { vm.chooseRule(c.rule.id) }
         return row.root
     }
+
+    /**
+     * 候选都是同商品规格的，副文字只写会不同的：“2号包装箱 4 斤 · 每斤尾差 0.4 元 · 每箱损耗 −1 斤”，损耗为 0 不写。
+     * 建单页的规则行还用 [com.jidan.receiving.ui.create.packText]，这里单独拼。
+     * 每一项整体不断开，放不下时只在“ · ”后面折行，不会把“每箱损耗”拆到两行。
+     */
+    private fun candidateDiff(r: RuleViewDto): String = listOfNotNull(
+        r.tareName?.let { box -> r.tareJin?.let { "$box ${formatNum(it)} 斤" } ?: box },
+        getString(R.string.rule_sheet_candidate_coef, formatNum(r.coef)),
+        lossText(r.lossJin)?.let { "每箱损耗 $it" },
+    ).joinToString("${TextGlue.NBSP}· ") { TextGlue.noBreak(it.replace(' ', TextGlue.NBSP)) }
 
     private fun showKeyboard(v: View) {
         v.requestFocus()

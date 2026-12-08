@@ -292,6 +292,24 @@
         <item name="iconTint">@color/ink</item>
     </style>
 
+    <!-- 收据式明细的一行（汇总页）：左边标签用 Text.Caption（14 次级灰），右边数值 16 右对齐、等宽数字，
+         放不下时均衡折行，不截断；标签按字宽先量，不被挤。行高至少 56，上下各 16，标签与数值第一行同一基线 -->
+    <style name="FactRow" parent="">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingVertical">16dp</item>
+    </style>
+    <style name="Text.FactValue" parent="Text.Num.Strong">
+        <item name="android:layout_marginStart">16dp</item>
+        <item name="android:gravity">end</item>
+        <item name="android:breakStrategy">balanced</item>
+    </style>
+    <!-- 可点的行在数值右边放一个箭头，与这一行竖直居中 -->
+    <style name="FactChevron" parent="">
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_gravity">center_vertical</item>
+    </style>
+
     <!-- ============ 三、面 ============ -->
     <!-- 无描边的浅灰块（收购价预览、打印进度） -->
     <style name="Surface.Sunken" parent="">

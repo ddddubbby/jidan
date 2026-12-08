@@ -28,18 +28,9 @@
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
-    <!-- 定价规则弹层的表：左边 14 / 次级灰 / 500，右边 16 / 600 右对齐，行间细线，上下各 8 -->
-    <style name="RuleTableRow" parent="">
-        <item name="android:orientation">horizontal</item>
-        <item name="android:paddingVertical">8dp</item>
-    </style>
+    <!-- 定价规则弹层里可改各项的名称（包装箱、每斤尾差、每箱损耗、今日行情价）：14 / 次级灰 / 500 -->
     <style name="Text.RuleKey" parent="Text.Section">
         <item name="android:paddingEnd">8dp</item>
-    </style>
-    <!-- 规则名较长时在窄屏、大字号下折成两行：均衡折行，末行不会只剩一个字 -->
-    <style name="Text.RuleValue" parent="Text.Num.Strong">
-        <item name="android:gravity">end</item>
-        <item name="android:breakStrategy">balanced</item>
     </style>
     <!-- 步进器中间的数字：20 / 600，宽度由布局固定；放不下时缩小，不换行、不截断 -->
     <style name="Text.Num.Stepper">
