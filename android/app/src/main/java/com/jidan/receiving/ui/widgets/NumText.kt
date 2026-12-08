@@ -142,15 +142,23 @@ object NumText {
      */
     fun batch(context: Context, batchNo: String): CharSequence {
         val code = SpannableString(TextGlue.noBreak(batchNo))
-        code.setSpan(ProportionalDigits(), 0, code.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        code.setSpan(DigitWidth(TNUM_OFF), 0, code.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return TextUtils.expandTemplate(context.getText(R.string.batch_no), code)
     }
 
-    private class ProportionalDigits : MetricAffectingSpan() {
-        override fun updateDrawState(paint: TextPaint) { paint.fontFeatureSettings = TNUM_OFF }
-        override fun updateMeasureState(paint: TextPaint) { paint.fontFeatureSettings = TNUM_OFF }
+    /**
+     * 不在 `Text.Num.*` 里的一串数字（建单页的手机号“136 0351 1234”）也用等宽数字：Inter 默认的“1”窄，三段间距看着不匀。
+     */
+    fun tabular(text: CharSequence): CharSequence =
+        SpannableString(text).apply { setSpan(DigitWidth(TNUM_ON), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+
+    /** 只管这一段数字等不等宽（`fontFeatureSettings`），字体、字号不动。 */
+    private class DigitWidth(private val features: String) : MetricAffectingSpan() {
+        override fun updateDrawState(paint: TextPaint) { paint.fontFeatureSettings = features }
+        override fun updateMeasureState(paint: TextPaint) { paint.fontFeatureSettings = features }
     }
 
+    private const val TNUM_ON = "\"tnum\" 1"
     private const val TNUM_OFF = "\"tnum\" 0"
 
     /** 负数开头的 ASCII 减号换成 U+2212“−”：“-4.00” 显示为 “−4.00”；占位的“--.--”不动。 */

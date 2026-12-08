@@ -51,6 +51,7 @@ import com.jidan.receiving.ui.summary.formatNum
 import com.jidan.receiving.ui.update.bindUpdateEntry
 import com.jidan.receiving.ui.widgets.DeviceCardBinder
 import com.jidan.receiving.ui.widgets.NumText
+import com.jidan.receiving.ui.widgets.TextGlue
 import com.jidan.receiving.ui.widgets.dp
 import com.jidan.receiving.ui.widgets.showTodo
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -365,13 +366,8 @@ class CreateFragment : Fragment() {
         if (rule != null && !isActive) {
             b.ruleTitle.text = getString(R.string.create_step_rule)
             b.ruleSummary.text = rule.name
-            b.ruleHints.removeAllViews()
-            b.ruleHints.addView(
-                TextView(requireContext()).apply {
-                    setTextAppearance(R.style.TextAppearance_Jidan_Hint)
-                    text = packText(rule)
-                },
-            )
+            // 每一段整体不断开（“每箱损耗 −1 斤”不拆到两行）
+            b.ruleHints.setParts(*packParts(rule).map { TextGlue.noBreak(it.replace(' ', TextGlue.NBSP)) }.toTypedArray())
             b.stepRule.setOnClickListener { vm.edit(CreateStep.RULE) }
         } else {
             b.ruleTitle.text = getString(if (isActive) R.string.create_ask_rule else R.string.create_step_rule)
@@ -842,9 +838,10 @@ class CreateFragment : Fragment() {
     private fun bold(s: String): CharSequence =
         SpannableString(s).apply { setSpan(NumText.TypefaceSpanCompat(NumText.SEMIBOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
 
-    private fun formatPhone(p: String): String {
+    /** “136 0351 1234”：等宽数字，三段间距一致。 */
+    private fun formatPhone(p: String): CharSequence {
         val d = p.filter(Char::isDigit)
-        return if (d.length == 11) "${d.substring(0, 3)} ${d.substring(3, 7)} ${d.substring(7)}" else p
+        return NumText.tabular(if (d.length == 11) "${d.substring(0, 3)} ${d.substring(3, 7)} ${d.substring(7)}" else p)
     }
 
     override fun onResume() {

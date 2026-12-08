@@ -80,7 +80,6 @@
     <string name="summary_rule">定价规则</string>
     <string name="summary_rule_unbound">未选</string>
     <string name="summary_ledger">收购流水</string>
-    <string name="summary_ledger_count">%1$d&#160;箱</string>
     <string name="summary_avg">均重</string>
     <string name="summary_no_base">无基准价</string>
     <string name="summary_still_no_base">仍无基准价</string>
