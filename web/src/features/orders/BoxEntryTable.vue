@@ -168,9 +168,9 @@ defineExpose({ focus: () => addEl.value?.focus() })
 .t.boxes td { height: var(--h-row); padding: var(--sp-1) var(--sp-3); }
 @media (max-width: 639px) {
   .t.boxes td { padding-inline: var(--sp-2); }
-  /* 手机上“粘贴一列”放在录入框下面，字与录入框的左缘对齐 */
+  /* 手机上“粘贴一列”放在录入框下面，字与录入框的左缘对齐（按钮的透明边 1、内边距 12，录入框探出 8） */
   .boxes .addrow .setrow.tight { flex-direction: column; align-items: flex-start; gap: var(--sp-1); }
-  .boxes .addrow .setrow.tight > .btn.ghost { margin-left: calc(-1 * (var(--sp-3) + var(--sp-2))); }
+  .boxes .addrow .setrow.tight > .btn.ghost { margin-left: calc(-1 * (1px + var(--sp-3) + var(--sp-2))); }
 }
 .boxes .seqc { width: 96px; white-space: nowrap; color: var(--ink-2); }
 /* 可点改的净重：数字加单位一条连续的虚下划线。下划线画在 .nv 的下边框上，不用 text-decoration：
