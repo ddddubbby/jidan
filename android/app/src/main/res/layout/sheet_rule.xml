@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 对照 lab/app-sim.html sheetRule：标题是规则名，下面一行副标题“粉蛋 360枚/箱 · 标准 90 斤/箱”；
-     下面只列可改的：包装箱（点“换”列出启用的包装箱）、每斤尾差 − 1 元 +、每箱损耗 − 0 斤 +、
-     今日行情价（输入框，空着跟随基准价）；凹陷的“本单收购价”一行、更换规则（安静的按钮）。
+     下面只列可改的：包装箱（描边小按钮“换”列出启用的包装箱）、每斤尾差 − 1 元 +、每箱损耗 − 0 斤 +、
+     今日行情价（输入框，“元/箱”在框内，空着跟随基准价）；凹陷的“本单收购价”一行、更换规则（安静的按钮）。
      这张单还没有规则或点了“更换规则”时下面出同商品规格的候选列表。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -14,8 +14,8 @@
         layout="@layout/view_sheet_head" />
 
     <!-- 标题下的副标题，不随内容滚动：商品规格；有规则时再写标准净含量，规则已停用时前面再写规则名。
-         紧贴标题栏（抵掉标题栏底下的 8） -->
-    <TextView
+         紧贴标题栏（抵掉标题栏底下的 8）。放不下时在“ · ”处换行、不画点 -->
+    <com.jidan.receiving.ui.widgets.DotLine
         android:id="@+id/scope"
         style="@style/Text.Num.Caption"
         android:layout_width="match_parent"
@@ -74,16 +74,36 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <!-- 规则已停用或换了规格：不能改，下面直接列出可换的 -->
-                <TextView
-                    android:id="@+id/gone"
-                    style="@style/Note.Warn"
+                <!-- 规则已停用或换了规格：不能改，下面直接列出可换的；右边“更换规则”与称重页皮重行的“换”同一种描边小按钮，
+                     收起、再列出候选（下面那个安静的“更换规则”这时不出现） -->
+                <LinearLayout
+                    android:id="@+id/goneRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="8dp"
-                    android:text="@string/rule_sheet_gone"
-                    android:visibility="gone" />
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/gone"
+                        style="@style/Note.Warn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:minHeight="40dp"
+                        android:text="@string/rule_sheet_gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/changeGone"
+                        style="@style/Widget.Jidan.Button.Outlined.Compact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/rule_sheet_change" />
+                </LinearLayout>
 
                 <!-- 可改的四项：包装箱、每斤尾差、每箱损耗、今日行情。改了先预览，“保存到规则”才落库（FB-4） -->
                 <LinearLayout
@@ -92,7 +112,8 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- 包装箱：名称与皮重，右边“换”；点了在下面列出启用的包装箱，这条规则现在用的那个是选中态 -->
+                    <!-- 包装箱：名称与皮重，右边描边小按钮“换”（与称重页皮重行的“换”同一种，看上去 40 高、点按区 48）；
+                         点了在下面列出启用的包装箱，这条规则现在用的那个是选中态 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -117,17 +138,13 @@
                             android:breakStrategy="balanced"
                             android:gravity="end" />
 
-                        <!-- 字的右缘对齐上面各行的值：右内边距为 0、字靠右；点按区仍至少 48 见方 -->
+                        <!-- 右缘对齐下面加号按钮的右缘 -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/boxChange"
-                            style="@style/Widget.Jidan.Button.Text"
+                            style="@style/Widget.Jidan.Button.Outlined.Compact"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:gravity="end|center_vertical"
-                            android:minWidth="@dimen/touch_min"
-                            android:paddingRight="0dp" />
+                            android:layout_marginStart="12dp" />
                     </LinearLayout>
 
                     <TextView
@@ -254,19 +271,17 @@
                                 android:labelFor="@id/priceInput"
                                 android:text="@string/rule_sheet_price" />
 
-                            <!-- 输入框和单位占步进器那一列的宽（48 + 8 + 96 + 8 + 48）：输入框左缘对齐上面减号按钮的左缘 -->
-                            <LinearLayout
+                            <!-- 输入框占步进器那一列的宽（48 + 8 + 96 + 8 + 48）：左缘对齐上面减号按钮的左缘，右缘对齐加号按钮的右缘。
+                                 “元/箱”是框内的后缀（不可点，点它就是点输入框）；输入的字右对齐，停在后缀前面（右内边距由代码按后缀宽留出） -->
+                            <FrameLayout
                                 android:layout_width="208dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
+                                android:layout_height="wrap_content">
 
                                 <EditText
                                     android:id="@+id/priceInput"
                                     style="@style/Input"
-                                    android:layout_width="0dp"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
                                     android:fontFamily="@font/inter_medium"
                                     android:fontFeatureSettings="tnum"
                                     android:gravity="end|center_vertical"
@@ -276,12 +291,16 @@
                                     android:selectAllOnFocus="true" />
 
                                 <TextView
+                                    android:id="@+id/priceUnit"
                                     style="@style/Text.Num.Sub"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_gravity="end|center_vertical"
+                                    android:layout_marginEnd="12dp"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:importantForAccessibility="no"
                                     android:text="@string/rule_sheet_price_unit" />
-                            </LinearLayout>
+                            </FrameLayout>
                         </LinearLayout>
 
                         <LinearLayout

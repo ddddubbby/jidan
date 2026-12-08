@@ -118,7 +118,6 @@
     <string name="rule_sheet_change">更换规则</string>
     <string name="rule_sheet_no_rules">没有可用规则</string>
     <string name="rule_sheet_candidate_coef">每斤尾差 %1$s&#160;元</string>
-    <string name="rule_sheet_candidate_price">%1$s&#160;元/&#8288;箱</string>
     <string name="rule_sheet_retry">重试</string>
     <string name="rule_sheet_gone">这条规则已停用或换了规格，改不了</string>
     <string name="rule_sheet_box">包装箱</string>
