@@ -329,8 +329,16 @@ class WeighFragment : Fragment() {
         b.changeTare.isInvisible = state.tare == null
 
         val tareFailed = state.ready && state.tareError.isNotBlank()
-        // 皮重没设到秤上：皮重区是当前该做的一步，外圈勃艮第红（它盖住上面的发丝线）
+        // 皮重没设到秤上：皮重区是当前该做的一步，外圈勃艮第红。红圈往外扩到卡片描边上，替掉这一段的灰边和上面的发丝线，
+        // 底边圆角与卡片的圆角重合，转角不露白
         b.tareRegion.background = if (tareFailed) ContextCompat.getDrawable(ctx, R.drawable.bg_tare_ring) else null
+        val edge = if (tareFailed) -resources.getDimensionPixelSize(R.dimen.stroke_hairline) else 0
+        (b.tareRegion.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            if (leftMargin != edge) {
+                setMargins(edge, 0, edge, edge)
+                b.tareRegion.requestLayout()
+            }
+        }
         b.tareDivider.isVisible = !tareFailed
         b.tareErrorText.isVisible = tareFailed
         b.retryTare.isVisible = tareFailed

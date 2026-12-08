@@ -182,6 +182,7 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"
                 android:clipToOutline="true"
+                android:clipToPadding="false"
                 android:orientation="vertical"
                 android:padding="@dimen/stroke_hairline">
 
