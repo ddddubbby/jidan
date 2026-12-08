@@ -138,7 +138,7 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; background:
 /* ---------- 还能滚动的提示（功能性遮罩，准则 V4）：没露全的那一边渐隐 16px，切口看得出“还能往这边滑”；
    在最左只有右边渐隐，滚到中间两边都渐隐，滚到最右只剩左边（遮罩见 tokens.css 的 --fade-*）。
    用元素自身的滚动进度驱动：放得下、不能滚时没有进度，也就没有遮罩；不支持的浏览器就是不渐隐。
-   顶部横向导航、规则页的筛选行、还要横向滚动的表格（.twrap）都用它 ---------- */
+   顶部横向导航、还要横向滚动的表格（.twrap）都用它 ---------- */
 @keyframes fade-x {
   from { -webkit-mask-image: var(--fade-end); mask-image: var(--fade-end); }
   1%, 99% { -webkit-mask-image: var(--fade-both); mask-image: var(--fade-both); }

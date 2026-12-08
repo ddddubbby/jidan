@@ -61,10 +61,13 @@ export const fmtPhone = (p: string) => (/^\d{11}$/.test(p) ? `${p.slice(0, 3)} $
 export const lossNum = (v: number | null | undefined) => (!v ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}`)
 /** 每箱损耗调整的写法：+0.5 斤、−1 斤、0 写 0 斤 */
 export const lossText = (v: number | null | undefined) => `${lossNum(v)} 斤`
-/** 规则打包了什么，逐项列出（只用于显示，各处用 ui/DotJoin.vue 以“ · ”连起来）：粉蛋 360枚/箱 · 2号包装箱 4 斤 · 每箱损耗 −1 斤 · 每斤尾差 0.5 元 */
+/**
+ * 规则打包了什么，逐项列出（只用于显示，各处用 ui/DotJoin.vue 以“ · ”连起来），顺序与 APP 换规则的候选行一致，损耗为 0 不写：
+ * 粉蛋 360枚/箱 · 2号包装箱 4 斤 · 每斤尾差 0.4 元 · 每箱损耗 −1 斤
+ */
 export const packItems = (r: RuleView) => [
   `${r.productName} ${r.specName}`,
   ...(r.tareName ? [`${r.tareName} ${r.tareJin} 斤`] : []),
-  ...(r.lossJin ? [`每箱损耗 ${lossText(r.lossJin)}`] : []),
   `每斤尾差 ${r.coef} 元`,
+  ...(r.lossJin ? [`每箱损耗 ${lossText(r.lossJin)}`] : []),
 ]
