@@ -13,34 +13,28 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         android:paddingStart="@dimen/page_padding"
+        android:paddingTop="8dp"
         android:paddingEnd="@dimen/page_padding"
         android:paddingBottom="24dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/abandon"
+            style="@style/Widget.Jidan.Button.Outlined.Danger"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:text="@string/weigh_abandon" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/abandon"
-                style="@style/Widget.Jidan.Button.Outlined.Danger"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:text="@string/weigh_abandon" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/keepWeighing"
-                style="@style/Widget.Jidan.Button"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:text="@string/weigh_leave_continue" />
-        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keepWeighing"
+            style="@style/Widget.Jidan.Button"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="@string/weigh_leave_continue" />
     </LinearLayout>
 </LinearLayout>

@@ -71,6 +71,8 @@ class RuleSheet : JidanSheet() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = binding ?: return
+        // 标题是规则名，长了折成两行时均衡折行，末行不会只剩一个字
+        b.head.sheetTitle.breakStrategy = LineBreaker.BREAK_STRATEGY_BALANCED
         b.coefMinus.setOnClickListener { vm.stepCoef(up = false) }
         b.coefPlus.setOnClickListener { vm.stepCoef(up = true) }
         b.lossMinus.setOnClickListener { vm.adjustDraftLoss(-0.5) }
@@ -126,7 +128,6 @@ class RuleSheet : JidanSheet() {
 
         if (!state.unbound) {
             bindHead(b.head, state.rule?.name ?: getString(R.string.rule_sheet_title))
-            b.head.sheetTitle.breakStrategy = LineBreaker.BREAK_STRATEGY_BALANCED
             b.gone.isVisible = state.ruleGone
             b.editBlock.isVisible = state.rule != null
             if (state.rule != null) renderEdits(b, state)
