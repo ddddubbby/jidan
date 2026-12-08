@@ -258,7 +258,8 @@ const goNext = () => router.push('/orders/' + next.value!.id)
 .side-panel { position: sticky; top: var(--sp-5); padding: var(--sp-5); }
 .side-panel .k { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
 .amt { margin: var(--sp-1) 0; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-title); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.amt.none { color: var(--disabled-ink); }
+/* 算不出金额：同样 28 号的“—”，正文字重、次级字，与新建单的金额卡一样 */
+.amt.none { color: var(--ink-2); font-weight: var(--fw-body); }
 /* 作废单的金额不再算数：次级字加删除线，不用强调色 */
 .side-panel.void .amt { color: var(--ink-2); text-decoration: line-through; text-decoration-thickness: 1px; }
 /* 单位不划线：行内块不接父级的删除线；行内块也不吃 text-autospace，间距手补成与正常金额一致 */

@@ -420,7 +420,8 @@ onBeforeUnmount(() => {
 .nw-side { position: sticky; top: var(--sp-5); padding: var(--sp-5); }
 .nw-side .k { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-label); color: var(--ink-2); }
 .nw-amt { margin: var(--sp-1) 0; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-title); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.nw-amt.none { color: var(--disabled-ink); }
+/* 还没有金额：同样 28 号的“—”，正文字重、次级字，不画成一道灰条 */
+.nw-amt.none { color: var(--ink-2); font-weight: var(--fw-body); }
 .nw-calc { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .nw-fixline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
 .nw-side > .inline-err { margin-top: var(--sp-2); }
@@ -431,11 +432,6 @@ onBeforeUnmount(() => {
 @media (max-width: 1099px) {
   .nw-grid { grid-template-columns: minmax(0, 1fr); }
   .nw-side { position: static; order: -1; }
-  /* 还没有金额时金额卡收成一行：金额 — 无某日基准价 录入 */
-  .nw-side:has(> .nw-amt.none) { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-3); }
-  .nw-side:has(> .nw-amt.none) > .nw-amt { margin: 0; }
-  .nw-side:has(> .nw-amt.none) > .nw-fixline { margin: 0; }
-  .nw-side:has(> .nw-amt.none) > .inline-err { flex-basis: 100%; }
   /* 单列时金额卡在最上面，逐箱录入在下面：保存按钮固定在窗口底边，录上百箱也够得着 */
   .nw-side .act { position: fixed; left: var(--side); right: 0; bottom: 0; z-index: var(--z-sticky); margin: 0; padding: var(--sp-3) var(--sp-5); justify-items: end; background: var(--surface); border-top: var(--hair); }
   .nw-side .act .btn { width: min(100%, 420px); }
