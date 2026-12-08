@@ -90,4 +90,6 @@ function next() {
 .login .brand { padding: 0 0 var(--sp-6); }
 .login .inline-err { min-height: var(--lh-sm); margin-top: calc(-1 * var(--sp-2)); }
 .formgrid .btn.lg { width: 100%; }
+/* 浏览器自动填好的账号密码在用户碰页面前读不到值，按“都填了”显示 */
+.login .card:has(input:autofill) .btn.todo { background: var(--ink); border-color: var(--ink); color: var(--on-accent); font-weight: var(--fw-label); }
 </style>
