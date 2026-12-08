@@ -174,7 +174,6 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; background:
 .in.numin { text-align: right; font-variant-numeric: tabular-nums; }
 .in.w-sm { width: 72px; }
 .in.w-md { width: 160px; }
-.in.w-lg { width: 200px; }
 /* 并列的选项（筛选、仓库、日期、抽屉里的选项、开关类按钮）：未选白底细描边，选中炭黑底白字。
    强调色只给“你在哪”（导航、页签），不给“选了什么” */
 .seg { display: inline-flex; flex-wrap: wrap; gap: var(--sp-2); }
