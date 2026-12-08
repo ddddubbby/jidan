@@ -162,7 +162,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
     <div class="top">
       <div>
         <div class="titleline"><h1 class="num">{{ d.code }}</h1><span class="pill stat" :class="pill[1]">{{ pill[0] }}</span></div>
-        <p>批次 {{ d.batchNo }} · {{ dot(d.bizDate ?? '') }} {{ (d.createdAt ?? '').slice(11, 16) }} {{ d.source === 'WEB' ? '管理端自建' : `${d.operator?.name ?? ''}用 APP 提交` }}</p>
+        <p>批次 {{ d.batchNo }} · {{ dot(d.bizDate ?? '') }} {{ (d.createdAt ?? '').slice(11, 16) }} <span class="nb">{{ d.source === 'WEB' ? '管理端自建' : `${d.operator?.name ?? ''}用 APP 提交` }}</span></p>
       </div>
     </div>
 
