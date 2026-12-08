@@ -68,9 +68,15 @@ object NumText {
             AbsoluteSizeSpan(context.resources.getDimensionPixelSize(R.dimen.text_16)), HAIR, unitColor,
         )
 
-    /** 称重框右栏的统计数（20 号）：单位约 14 号（0.7 倍），数缩小时一起缩。 */
+    /** 称重框右栏的统计数（20 号）：单位约 14 号（0.7 倍），数缩小时一起缩，但不小于 12 号。 */
     fun stat(context: Context, number: CharSequence, unit: CharSequence): CharSequence =
-        format(context, number, unit, RelativeSizeSpan(UNIT_SCALE_STAT), THIN)
+        format(context, number, unit, AtLeastSizeSpan(UNIT_SCALE_STAT, context.resources.getDimension(R.dimen.type_label)), THIN)
+
+    /** 相对字号，但不小于 [minPx]：随数字一起缩的单位、小字缩到 12 号就停。 */
+    class AtLeastSizeSpan(proportion: Float, private val minPx: Float) : RelativeSizeSpan(proportion) {
+        override fun updateDrawState(ds: TextPaint) { ds.textSize = maxOf(ds.textSize * sizeChange, minPx) }
+        override fun updateMeasureState(ds: TextPaint) { ds.textSize = maxOf(ds.textSize * sizeChange, minPx) }
+    }
 
     /** 行内数值，如 `NumText.row(ctx, "46", "斤")`。 */
     fun row(context: Context, number: CharSequence, unit: CharSequence, @ColorRes unitColor: Int = R.color.ink_2): CharSequence =

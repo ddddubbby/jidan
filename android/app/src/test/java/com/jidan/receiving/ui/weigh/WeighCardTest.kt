@@ -38,8 +38,8 @@ class WeighCardTest {
     }
 
     @Test
-    fun numberToneFadesWhenNoTareAndPalesWhenIdle() {
-        assertEquals(NumberTone.FADED, WeighPhase.LOCKED.numberTone())
+    fun numberTonePalesWhenNoTareOrIdle() {
+        assertEquals(NumberTone.PALE, WeighPhase.LOCKED.numberTone())
         assertEquals(NumberTone.PALE, WeighPhase.UNSTABLE.numberTone())
         assertEquals(NumberTone.PALE, WeighPhase.EMPTY.numberTone())
         assertEquals(NumberTone.INK, WeighPhase.RECORDED.numberTone())

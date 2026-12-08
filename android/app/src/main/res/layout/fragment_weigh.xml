@@ -121,7 +121,7 @@
             </LinearLayout>
 
             <!-- 皮重卡片（0.2.2-2.1，不列热键）：规则没有包装箱时标题写明、按钮“更换规则”，下面“记为皮重”；皮重行点了“称空箱”时只有“记为皮重”。
-                 “记为皮重”按钮只写动作，秤上读数写在按钮下面 -->
+                 “记为皮重”按钮只写动作，秤上读数写在按钮下面。称空箱展开时它挪到称重框正下方（WeighFragment.placeTareCard） -->
             <LinearLayout
                 android:id="@+id/tareCard"
                 android:layout_width="match_parent"
@@ -182,10 +182,12 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"
                 android:clipToOutline="true"
+                android:clipToPadding="false"
                 android:orientation="vertical"
                 android:padding="@dimen/stroke_hairline">
 
                 <LinearLayout
+                    android:id="@+id/scaleSplit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
@@ -193,7 +195,7 @@
 
                     <!-- 左栏：上沿是“净重”与阶段，大数字贴右下；“几箱？”的选箱、秤没连上时的连接与手工加一箱放在最下面。
                          底色由代码按阶段给（已记录炭黑、待拿下与几箱？暖卡其、负零点红），右栏和皮重行不跟着变。
-                         下沿只留 2dp：数字没有下行笔画，字体下沿的空白就是留白，基线因此落到均重那一行的高度；下面有按钮时按钮自己留 12dp -->
+                         下沿只留 3dp：数字没有下行笔画，字体下沿的空白就是留白，基线因此与均重那一行对齐；下面有按钮时按钮自己留 12dp -->
                     <LinearLayout
                         android:id="@+id/scaleLive"
                         android:layout_width="0dp"
@@ -204,7 +206,7 @@
                         android:paddingStart="16dp"
                         android:paddingTop="12dp"
                         android:paddingEnd="12dp"
-                        android:paddingBottom="2dp">
+                        android:paddingBottom="3dp">
 
                         <!-- 标签靠左、阶段词靠右；窄屏大字号放不下时阶段词另起一行 -->
                         <com.jidan.receiving.ui.widgets.EdgeRow
@@ -223,8 +225,7 @@
                                 android:id="@+id/phaseText"
                                 style="@style/Text.ScaleLabel.Phase"
                                 android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:gravity="end" />
+                                android:layout_height="wrap_content" />
                         </com.jidan.receiving.ui.widgets.EdgeRow>
 
                         <Space
@@ -232,14 +233,14 @@
                             android:layout_height="0dp"
                             android:layout_weight="1" />
 
-                        <!-- 56 号起，放不下往下缩（最小 36），不省略、不换行；字号按“888.88 斤”定，读数变长变短不跳 -->
+                        <!-- 56 号起，放不下往下缩（最小 36），不省略、不换行；字号按“888.88 斤”定，读数变长变短不跳。字贴右下 -->
                         <com.jidan.receiving.ui.widgets.FitText
                             android:id="@+id/weight"
                             style="@style/Text.Num.Weight"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:gravity="end"
+                            android:gravity="end|bottom"
                             android:maxLines="1"
                             android:text="0.00"
                             app:fitMinTextSize="@dimen/type_weight_min" />
@@ -410,11 +411,11 @@
                         android:layout_height="@dimen/stroke_hairline"
                         android:background="@color/line" />
 
-                    <LinearLayout
+                    <!-- “皮重”、皮重说明的第一行、“称空箱”三者按基线对齐：说明折成两行时，标签和按钮跟着第一行 -->
+                    <com.jidan.receiving.ui.widgets.BaselineRow
                         android:id="@+id/tareRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
                         android:minHeight="56dp"
                         android:orientation="horizontal"
                         android:paddingStart="16dp"
@@ -430,7 +431,8 @@
                             android:text="@string/weigh_tare" />
 
                         <!-- “2号包装箱 2 斤 · 已下发”：皮重 14 号墨色，下发状态（已下发 / 下发中 / 待下发 次级灰，下发失败 红）跟在点后；
-                             放不下时在点处换行。皮重由 APP 扣时只有皮重 -->
+                             合并多箱时“× 3 = 6 斤”是一整段。放不下时在“×”前或点处换行。皮重由 APP 扣时只有皮重。
+                             总留两行的高（WeighFragment）：一箱和合并多箱、窄屏折行和不折行时，皮重行一样高 -->
                         <com.jidan.receiving.ui.widgets.DotLine
                             android:id="@+id/tareText"
                             style="@style/Text.CardKey"
@@ -447,7 +449,7 @@
                             android:layout_height="wrap_content"
                             android:contentDescription="@string/weigh_change_tare_desc"
                             android:text="@string/weigh_change_tare" />
-                    </LinearLayout>
+                    </com.jidan.receiving.ui.widgets.BaselineRow>
 
                     <TextView
                         android:id="@+id/tareErrorText"
@@ -507,20 +509,21 @@
                         android:layout_weight="1"
                         android:text="@string/weigh_recent" />
 
+                    <!-- “›”与行里的箭头同大、右缘对齐：图标 20、框右缘离卡片右缘 8 -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/openLedger"
                         style="@style/Widget.Jidan.Button.Text.Ink"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:minHeight="44dp"
-                        android:paddingRight="8dp"
+                        android:paddingRight="4dp"
                         android:text="@string/weigh_open_ledger"
                         android:textSize="@dimen/type_caption"
                         android:visibility="gone"
                         app:icon="@drawable/ic_chevron_right"
                         app:iconGravity="textEnd"
                         app:iconPadding="2dp"
-                        app:iconSize="16dp"
+                        app:iconSize="20dp"
                         app:iconTint="@null" />
                 </LinearLayout>
 
@@ -573,6 +576,12 @@
                 android:layout_marginTop="16dp" />
         </LinearLayout>
     </ScrollView>
+
+    <!-- 吸底栏上沿一条发丝线：滚到底下被切掉一半的字不直接贴着按钮露出来 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/stroke_hairline"
+        android:background="@color/line" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/finish"

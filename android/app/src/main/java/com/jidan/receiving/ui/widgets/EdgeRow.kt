@@ -6,7 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 
 /**
- * 两个子控件的一行：放得下时第一个靠左、第二个靠右，中间至少隔 [gap]；放不下时第二个另起一行、仍靠右。
+ * 两个子控件的一行：放得下时第一个靠左、第二个靠右，中间至少隔 [gap]；放不下时第二个另起一行，两行都靠左。
  * 称重框左栏上沿的“净重（3 箱）”和阶段词用它：窄屏大字号时阶段词落到第二行，标签不会被挤成好几行。
  */
 class EdgeRow @JvmOverloads constructor(
@@ -41,7 +41,7 @@ class EdgeRow @JvmOverloads constructor(
         val right = r - l - paddingRight
         var top = paddingTop
         kids.forEachIndexed { i, v ->
-            val left = if (i == 0) paddingLeft else right - v.measuredWidth
+            val left = if (i == 0 || stacked) paddingLeft else right - v.measuredWidth
             v.layout(left, top, left + v.measuredWidth, top + v.measuredHeight)
             if (stacked) top += v.measuredHeight
         }

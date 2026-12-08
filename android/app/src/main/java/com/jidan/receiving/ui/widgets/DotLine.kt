@@ -22,12 +22,23 @@ class DotLine @JvmOverloads constructor(
 ) : MaterialTextView(context, attrs, defStyleAttr) {
     private var parts: List<CharSequence> = emptyList()
 
+    /** `joins[i]` 接在 `parts[i]` 前面（`joins[0]` 不用）：默认是“ · ”，[setJoined] 可以换成别的，比如不画点的空格。 */
+    private var joins: List<CharSequence> = emptyList()
+
     /** 上一次量出来能放文字的宽；还没量过是 [UNMEASURED]，先连成一行。 */
     private var avail = UNMEASURED
 
     /** 空的段不算；只有一段时就是那一段。 */
-    fun setParts(vararg parts: CharSequence?) {
-        this.parts = parts.filterNotNull().filter { it.isNotEmpty() }
+    fun setParts(vararg parts: CharSequence?) = setJoined(parts.map { SEP to it })
+
+    /**
+     * 每段自己给接在它前面的那一截（`join to part`）：一行里照写，换行落在这里时同样不写。
+     * 皮重行“2号包装箱 2 斤”与“× 3 = 6 斤”之间是 [SPACE]，与“已下发”之间是 [SEP]。
+     */
+    fun setJoined(parts: List<Pair<CharSequence, CharSequence?>>) {
+        val kept = parts.filter { !it.second.isNullOrEmpty() }
+        this.parts = kept.map { it.second!! }
+        joins = kept.map { it.first }
         text = shown()
     }
 
@@ -54,19 +65,22 @@ class DotLine @JvmOverloads constructor(
         rows.forEachIndexed { r, row ->
             if (r > 0) append('\n')
             for (i in row) {
-                if (i > row.first) append(SEP)
+                if (i > row.first) append(joins[i])
                 append(parts[i])
             }
         }
     }
 
-    private companion object {
-        const val UNMEASURED = -1
+    companion object {
+        private const val UNMEASURED = -1
+
+        /** 同一行里两段之间：“·”前是不换行空格，它跟着前一段。 */
+        const val SEP = "${TextGlue.NBSP}· "
+
+        /** 不画点、只隔一个空格（不换行空格：换不换行由分段定）。 */
+        const val SPACE = "${TextGlue.NBSP}"
     }
 }
-
-/** 同一行里两段之间：“·”前是不换行空格，它跟着前一段。 */
-private const val SEP = "${TextGlue.NBSP}· "
 
 /**
  * 把 [count] 段分成若干行（纯函数）：从头往后放，下一段连上去超出 [avail] 就从它另起一行。
