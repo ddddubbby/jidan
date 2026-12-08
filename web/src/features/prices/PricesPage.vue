@@ -149,7 +149,7 @@ function backTo() {
 
 <template>
   <button v-if="back" class="crumb" @click="backTo"><i class="ic ic-back" aria-hidden="true"></i>回到{{ back.label }}</button>
-  <div class="top narrow">
+  <div class="top">
     <div><h1>每日基准价</h1></div>
     <div class="acts">
       <button class="btn ghost" @click="go(-1)"><i class="ic ic-back" aria-hidden="true"></i>前一天</button>
@@ -229,7 +229,7 @@ function backTo() {
 .t.prices tbody tr:has(+ .noterow:last-child) td:first-child { border-bottom-left-radius: calc(var(--r-lg) - 1px); }
 .t.prices tbody tr:has(+ .noterow:last-child) td:last-child { border-bottom-right-radius: calc(var(--r-lg) - 1px); }
 .top .btn.ghost:disabled { background: none; border-color: transparent; }
-/* “后一天”的箭头对齐下面表格的右缘：按钮右侧留白伸到页边外 */
+/* “后一天”的箭头对齐页面内容的右缘（与别的页右上角主按钮的右缘同一条线）：按钮右侧留白伸到页边外 */
 .top .acts > .btn.ghost:last-child { margin-right: calc(-1 * var(--sp-4)); }
 @media (max-width: 639px) {
   /* 手机上前一天列让位，输入框收窄，输入框和状态都留在屏内 */

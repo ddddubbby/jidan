@@ -62,7 +62,7 @@ async function flip(run: () => Promise<void>) {
 </script>
 
 <template>
-  <div class="top narrow"><div><h1>规格与皮重</h1></div></div>
+  <div class="top"><div><h1>规格与皮重</h1></div></div>
   <div v-if="loadErr" class="result err narrow">
     <b>加载失败</b>{{ loadErr }} <button class="btn sm" @click="load">重试</button>
   </div>

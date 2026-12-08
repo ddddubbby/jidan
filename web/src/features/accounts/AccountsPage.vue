@@ -97,7 +97,7 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
 </script>
 
 <template>
-  <div class="top narrow">
+  <div class="top">
     <div><h1>磅秤员账号</h1></div>
     <div class="acts"><button class="btn dark" @click="drawer = true">新增磅秤员</button></div>
   </div>
