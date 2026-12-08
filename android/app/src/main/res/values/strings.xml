@@ -34,8 +34,7 @@
     <string name="create_market_edit">改价</string>
     <string name="create_market_enter">录入</string>
     <string name="price_sheet_title">今日基准价</string>
-    <string name="price_sheet_label">%1$s · %2$s 基准价（元/箱）</string>
-    <string name="price_sheet_label_spec">%1$s 基准价（元/箱）</string>
+    <string name="price_sheet_label">%1$s 基准价（元/箱）</string>
     <string name="price_sheet_save">保存</string>
     <string name="price_sheet_saving">保存中</string>
     <string name="price_sheet_loading">正在获取基准价…</string>
@@ -74,7 +73,6 @@
     <string name="weigh_record">记录</string>
     <string name="weigh_finish">确认计量完毕</string>
     <string name="summary_back">返回计量</string>
-    <string name="summary_subtitle">批次 %1$s · %2$s</string>
     <string name="summary_amount">金额</string>
     <string name="summary_yuan">元</string>
     <string name="summary_calc">%1$s&#160;元/&#8288;箱&#160;×&#160;%2$d&#160;箱</string>
@@ -100,10 +98,10 @@
     <string name="done_pending">待审核</string>
     <string name="done_pending_price">待定价</string>
     <string name="done_again">再收一单</string>
-    <string name="done_ledger_line">%1$s · %2$d&#160;箱&#8288;共&#160;%3$s&#160;斤</string>
-    <string name="done_sub">均重 %1$s&#160;斤 · %2$s&#160;元/&#8288;箱</string>
-    <string name="done_sub_avg_only">均重 %1$s&#160;斤</string>
-    <string name="done_batch">批次 %1$s</string>
+    <string name="done_ledger_count">%1$d&#160;箱&#8288;共&#160;%2$s&#160;斤</string>
+    <string name="done_avg">均重 %1$s&#160;斤</string>
+    <string name="done_price">%1$s&#160;元/&#8288;箱</string>
+    <string name="batch_no">批次&#160;^1</string>
     <string name="rule_sheet_title">定价规则</string>
     <string name="rule_sheet_pick">选择定价规则</string>
     <string name="rule_sheet_loading">正在获取规则…</string>
@@ -150,8 +148,8 @@
     <string name="weigh_phase_ask">几箱？</string>
     <string name="weigh_phase_ready">已稳定</string>
     <string name="weigh_phase_negative_zero">请消除负零点</string> <!-- slop-ok: 业务方原文报警语 -->
-    <string name="weigh_stats">已称 ^1&#160;箱 · ^2&#160;斤</string>
-    <string name="weigh_stats_zero">已称 ^1 箱</string>
+    <string name="weigh_stats">已称 ^1&#160;箱</string>
+    <string name="weigh_stats_total">^1&#160;斤</string>
     <string name="weigh_avg">均重 %1$s&#160;斤</string>
     <string name="weigh_avg_raw">（%1$s）</string>
     <string name="weigh_box">第 %1$d&#160;箱</string>

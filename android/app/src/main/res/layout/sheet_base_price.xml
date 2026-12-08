@@ -17,7 +17,8 @@
         android:paddingEnd="@dimen/page_padding"
         android:paddingBottom="24dp">
 
-        <TextView
+        <!-- “规格 · 日期 基准价（元/箱）”：放不下时在点处换行、不画点 -->
+        <com.jidan.receiving.ui.widgets.DotLine
             android:id="@+id/priceLabel"
             style="@style/Text.Num.Label"
             android:layout_width="match_parent"

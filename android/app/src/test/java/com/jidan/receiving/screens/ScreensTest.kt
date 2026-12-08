@@ -301,7 +301,8 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             vm.seedAdaptBoxes(104)
             vm.editManual(1, 5000.0 + 10424.7 - vm.ui.value.totalNet.toDouble())
             h.advance(600)
-            h.waitFor("104 箱、五位数总重") { h.hasText("已称 104 箱 · 10424.7 斤") }
+            // 窄屏大字号时“已称 104 箱”与“10424.7 斤”分两行（不画点）
+            h.waitFor("104 箱、五位数总重") { h.hasText("已称 104 箱") && h.hasText("10424.7 斤") }
         }
 
         h.finish(OUT_ROOT, allowList())
