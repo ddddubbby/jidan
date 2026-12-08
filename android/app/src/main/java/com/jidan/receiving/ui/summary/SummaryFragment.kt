@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -27,6 +28,7 @@ import com.jidan.receiving.ui.weigh.ReceivingNav
 import com.jidan.receiving.ui.weigh.ReceivingViewModel
 import com.jidan.receiving.ui.weigh.SummaryUiState
 import com.jidan.receiving.ui.widgets.NumText
+import com.jidan.receiving.ui.widgets.WarnMark
 import com.jidan.receiving.ui.widgets.bindReprint
 import com.jidan.receiving.ui.widgets.fitAmount
 import com.jidan.receiving.ui.widgets.showTodo
@@ -103,6 +105,11 @@ class SummaryFragment : Fragment() {
         b.factRuleValue.setTextColor(ContextCompat.getColor(requireContext(), if (unbound) R.color.warn_ink else R.color.ink))
     }
 
+    /** 金额算不出来的原因（无基准价、无收购规则）：琥珀字前一个琥珀点，与 Web 订单页的 .warnmark 一致。 */
+    private fun setWarn(b: FragmentSummaryBinding, @StringRes text: Int) {
+        b.warnTag.text = WarnMark.of(requireContext(), getString(text))
+    }
+
     /** “10 箱 · 460.5 斤”：箱、斤 都缩小变灰，与均重、称重页同一套（NumText）。 */
     private fun showLedger(b: FragmentSummaryBinding, boxCount: Int, totalJin: Double?) {
         val ctx = requireContext()
@@ -154,11 +161,14 @@ class SummaryFragment : Fragment() {
                     b.amountValue.setTextColor(ContextCompat.getColor(requireContext(), R.color.warn_ink))
                     b.amountUnit.isVisible = false
                     b.warnRow.isVisible = true
-                    b.warnTag.text = when {
-                        q.noBasePrice && state.m0Retried -> getString(R.string.summary_still_no_base)
-                        q.noBasePrice -> getString(R.string.summary_no_base)
-                        else -> getString(R.string.summary_no_rule)
-                    }
+                    setWarn(
+                        b,
+                        when {
+                            q.noBasePrice && state.m0Retried -> R.string.summary_still_no_base
+                            q.noBasePrice -> R.string.summary_no_base
+                            else -> R.string.summary_no_rule
+                        },
+                    )
                     b.warnBind.isVisible = q.noRule
                 }
                 q.noBasePrice -> {
@@ -166,9 +176,7 @@ class SummaryFragment : Fragment() {
                     b.amountCalc.isVisible = false
                     b.amountUnit.isVisible = true
                     b.warnRow.isVisible = true
-                    b.warnTag.text = getString(
-                        if (state.m0Retried) R.string.summary_still_no_base else R.string.summary_no_base,
-                    )
+                    setWarn(b, if (state.m0Retried) R.string.summary_still_no_base else R.string.summary_no_base)
                     b.warnBind.isVisible = false
                 }
                 q.noRule -> {
@@ -176,7 +184,7 @@ class SummaryFragment : Fragment() {
                     b.amountCalc.isVisible = false
                     b.amountUnit.isVisible = true
                     b.warnRow.isVisible = true
-                    b.warnTag.text = getString(R.string.summary_no_rule)
+                    setWarn(b, R.string.summary_no_rule)
                     b.warnBind.isVisible = true
                 }
                 else -> {
