@@ -3,7 +3,7 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, 
 
 // 右侧抽屉（原型 drawer）。焦点、Esc、点遮罩关闭取自 ui-sdk 的 Dialog，外观是原型的。
 // 用法：<Drawer v-model:open="x" title="…" sub="…">正文<template #foot>按钮</template></Drawer>
-defineProps<{ title: string; sub?: string; footClass?: string }>()
+defineProps<{ title: string; sub?: string }>()
 const open = defineModel<boolean>('open', { default: false })
 </script>
 
@@ -19,7 +19,7 @@ const open = defineModel<boolean>('open', { default: false })
         <DialogClose class="btn ghost">关闭</DialogClose>
       </div>
       <div class="bd"><slot /></div>
-      <div v-if="$slots.foot" class="ft" :class="footClass"><slot name="foot" /></div>
+      <div v-if="$slots.foot" class="ft"><slot name="foot" /></div>
     </DialogContent>
   </Dialog>
 </template>
@@ -41,14 +41,9 @@ const open = defineModel<boolean>('open', { default: false })
 .drawer .bd { flex: 1; overflow-y: auto; padding: var(--sp-5); overscroll-behavior: contain; }
 .drawer .bd .t th { top: calc(-1 * var(--sp-5)); }
 .drawer .ft { flex: none; display: flex; gap: var(--sp-2); justify-content: flex-end; align-items: center; padding: var(--sp-3) var(--sp-5); border-top: var(--hair); background: var(--surface); }
-.drawer .ft.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); padding-block: var(--sp-4); background: var(--sunken); }
-.ft.stats .k { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink-2); }
-.ft.stats .v { font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-title); font-variant-numeric: tabular-nums; }
-.ft.stats .v s { margin-right: var(--sp-1); color: var(--ink-2); font-weight: var(--fw-body); }
 @media (max-width: 639px) {
   .drawer .hd, .drawer .bd { padding-inline: var(--sp-4); }
   .drawer .ft { padding-inline: var(--sp-4); }
-  .drawer .ft.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .scrim, .drawer { transition: none !important; } }
 </style>

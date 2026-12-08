@@ -21,8 +21,9 @@ const rec = ref<OrderRecords>()
 const loadErr = ref('')
 const busy = ref(false)
 const onlyManual = ref(false)
-// 打开抽屉那一刻的箱数、均重、单价、金额：改动后与现值并排，旧值划掉
+// 打开抽屉那一刻的箱数、均重、单价、金额：这次打开后改过流水，页脚才出现，变了的项前面带划掉的旧值
 const base = ref<{ n?: number; avg?: number; price?: number; amount?: number }>({})
+const touched = ref(false)
 
 const editing = ref(-1) // 正在改的箱序号
 const editVal = ref('')
@@ -69,6 +70,7 @@ watch(open, (o) => {
   if (!o) return
   const pr = props.order.pricing
   base.value = { n: pr?.boxCount, avg: pr?.avgJin, price: pr?.unitPrice, amount: pr?.amount }
+  touched.value = false
   onlyManual.value = false
   editing.value = -1
   add.value = ''
@@ -82,6 +84,7 @@ async function save(next: BoxRec[]) {
   busy.value = true
   try {
     await saveBoxes(props.order, next)
+    touched.value = true
     await loadRec()
     emit('changed')
     return true
@@ -147,7 +150,7 @@ async function addBoxes() {
 </script>
 
 <template>
-  <Drawer v-model:open="open" title="逐箱流水" :sub="`${order.batchNo} · ${order.pricing?.boxCount ?? 0} 箱`" :foot-class="editable ? 'stats' : undefined">
+  <Drawer v-model:open="open" title="逐箱流水" :sub="`${order.batchNo} · ${order.pricing?.boxCount ?? 0} 箱`">
     <p v-if="loadErr" class="inline-err" role="alert">加载失败：{{ loadErr }} <button class="btn sm" @click="loadRec">重试</button></p>
     <template v-else-if="rec">
       <!-- 只看手录放在表格上方：表头要留给称重时间、包装箱、皮重 -->
@@ -228,17 +231,13 @@ async function addBoxes() {
     </template>
     <p v-else class="muted">加载中…</p>
 
-    <template v-if="editable" #foot>
-      <div><span class="k">箱数</span><span class="v"><s v-if="base.n !== p?.boxCount">{{ base.n }}</s>{{ p?.boxCount }}</span></div>
-      <div><span class="k">均重</span><span class="v"><s v-if="base.avg !== p?.avgJin">{{ base.avg }}</s><Num :value="p?.avgJin" unit="斤" /></span></div>
-      <div>
-        <span class="k">单价</span>
-        <span class="v"><s v-if="base.price != null && p?.unitPrice != null && base.price !== p.unitPrice">{{ base.price }}</s>{{ p?.unitPrice ?? '—' }}</span>
-      </div>
-      <div>
-        <span class="k">金额</span>
-        <span class="v"><s v-if="base.amount != null && p?.amount != null && base.amount !== p.amount">{{ money(base.amount) }}</s>{{ money(p?.amount) }}</span>
-      </div>
+    <template v-if="editable && touched" #foot>
+      <p class="bxsum">
+        <span class="nb"><s v-if="base.n !== p?.boxCount">{{ base.n }}</s> {{ p?.boxCount }} 箱</span> ·
+        <span class="nb">均重 <s v-if="base.avg !== p?.avgJin">{{ base.avg }}</s> {{ p?.avgJin ?? '—' }} 斤</span> ·
+        <span class="nb"><s v-if="base.price != null && p?.unitPrice != null && base.price !== p.unitPrice">{{ base.price }}</s> {{ p?.unitPrice ?? '—' }} 元/箱</span> ·
+        <span class="nb"><s v-if="base.amount != null && p?.amount != null && base.amount !== p.amount">{{ money(base.amount) }}</s> {{ money(p?.amount) }} 元</span>
+      </p>
     </template>
   </Drawer>
 </template>
@@ -252,6 +251,9 @@ async function addBoxes() {
 @media (hover: hover) { .mfilter:hover { border-color: var(--ink); } }
 .mfilter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-accent); }
 .boxes td .tag { margin-left: var(--sp-2); }
+/* 改过流水后的页脚：一行写完箱数、均重、单价、金额，放不下只在“·”处折行；旧值划掉、用次级字 */
+.bxsum { margin: 0; text-align: right; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.bxsum s { color: var(--ink-2); font-weight: var(--fw-body); }
 /* 手机上抽屉只有一屏宽：称重时间让位，格子收紧，表格留在页边距以内 */
 @media (max-width: 639px) {
   .t.boxes .mhide { display: none; }
