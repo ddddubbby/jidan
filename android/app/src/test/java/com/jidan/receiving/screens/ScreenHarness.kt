@@ -217,7 +217,10 @@ class ScreenHarness(
         }
     }
 
-    /** 扫页面与全部弹层里可见的 TextView：多行、最后一行只剩一个字（或一个字加标点）的记下来。 */
+    /**
+     * 扫页面与全部弹层里可见的 TextView：多行、最后一行只剩一个字（或一个字加标点）的记下来；
+     * 任何一行折坏了（行尾挂着“·”、运算符甩到行首等，[OrphanLine.isBadBreak]）也记下来。
+     */
     private fun scanOrphans(screen: String) {
         val roots = listOf(activity().window.decorView) + dialogs().mapNotNull { it.window?.decorView }
         for (root in roots) {
@@ -227,12 +230,13 @@ class ScreenHarness(
                 val lines = layout.lineCount
                 if (lines < 2) continue
                 val text = layout.text
-                val last = text.subSequence(layout.getLineStart(lines - 1), layout.getLineEnd(lines - 1)).toString()
-                if (!OrphanLine.isOrphan(last)) continue
+                val all = (0 until lines).map { text.subSequence(layout.getLineStart(it), layout.getLineEnd(it)).toString() }
+                val bad = all.filter(OrphanLine::isBadBreak) + listOfNotNull(all.last().takeIf(OrphanLine::isOrphan))
+                if (bad.isEmpty()) continue
                 val id = tv.id
                 val viewName = if (id == View.NO_ID) tv.javaClass.simpleName else
                     runCatching { tv.resources.getResourceEntryName(id) }.getOrDefault(tv.javaClass.simpleName)
-                orphans += OrphanHit(config, screen, viewName, text.toString(), OrphanLine.trimmed(last), lines)
+                bad.distinct().forEach { orphans += OrphanHit(config, screen, viewName, text.toString(), OrphanLine.trimmed(it), lines) }
             }
         }
     }

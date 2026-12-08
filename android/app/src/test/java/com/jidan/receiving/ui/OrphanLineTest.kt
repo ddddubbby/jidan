@@ -50,6 +50,27 @@ class OrphanLineTest {
     }
 
     @Test
+    fun danglingDotOrOperatorIsBadBreak() {
+        // “ · ”连起来的行：点挂在行尾或落到行首
+        assertTrue(OrphanLine.isBadBreak("粉蛋 360枚/箱 ·\n"))
+        assertTrue(OrphanLine.isBadBreak("· 批次 SG20261208-8"))
+        // 算式：运算符甩到行首、留在行尾，只剩一个运算符或一个数
+        assertTrue(OrphanLine.isBadBreak("+ 多 2 斤 × 0.5 元"))
+        assertTrue(OrphanLine.isBadBreak("基准 180 +"))
+        assertTrue(OrphanLine.isBadBreak("="))
+        assertTrue(OrphanLine.isBadBreak("= 181"))
+        assertTrue(OrphanLine.isBadBreak("92.12 "))
+    }
+
+    @Test
+    fun wholeResultOnItsOwnLineIsFine() {
+        assertFalse(OrphanLine.isBadBreak("= 181 元/⁠箱"))
+        assertFalse(OrphanLine.isBadBreak("基准 180 + 多 2 斤 × 0.5 元"))
+        assertFalse(OrphanLine.isBadBreak("批次 SG20261208-8"))
+        assertFalse(OrphanLine.isBadBreak(""))
+    }
+
+    @Test
     fun allowListMatchesByConfigScreenAndLastLine() {
         val hit = OrphanHit("393-1.3", "11-ledger-sheet", "groups", "…", "箱", 2)
         val list = OrphanAllowList.parse("# 注释\n\n393-1.3\t11-ledger-sheet\t箱\t字号放大后这一行是有意留的\n")
