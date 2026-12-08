@@ -56,8 +56,6 @@ type M0Source = S['Result']['basePriceSource'] | null
  * 审核后的单只冻结了数、没记来源，写“行情”
  */
 export const m0Name = (source?: M0Source) => (source === 'RULE' ? '规则行情' : source === 'BASE' ? '基准' : '行情')
-/** 算式里的 M0 一项：基准 180、规则行情 190；unit 写在数后 */
-export const m0Text = (price: string, source?: M0Source, unit = '') => `${m0Name(source)} ${price}${unit}`
 export const fmtPhone = (p: string) => (/^\d{11}$/.test(p) ? `${p.slice(0, 3)} ${p.slice(3, 7)} ${p.slice(7)}` : p)
 /** 每箱损耗调整的数（只用于显示）：+0.5、−1、0 */
 export const lossNum = (v: number | null | undefined) => (!v ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}`)
