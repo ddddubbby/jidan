@@ -203,7 +203,7 @@ const saveRule = () => run(() => updateRule(current.value!.id, { coef: newCoef.v
           <div><dt>标准净含量</dt><dd class="pd-v"><Num :value="num(x?.standardNetJin)" unit="斤" /></dd></div>
           <div>
             <dt>均重</dt>
-            <dd class="pd-n"><DotJoin :items="avgNote" /></dd>
+            <dd class="pd-n"><DotJoin :items="avgNote" end /></dd>
             <dd class="pd-v"><Num :value="x?.avgJin" unit="斤" /></dd>
           </div>
           <div>
