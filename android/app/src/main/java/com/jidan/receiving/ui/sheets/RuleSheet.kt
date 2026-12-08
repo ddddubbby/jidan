@@ -148,6 +148,8 @@ class RuleSheet : JidanSheet() {
             b.boundActions.isVisible = !state.dirty && !state.ruleGone
             b.revert.isEnabled = !state.busy
             val blocked = state.blocked
+            // 今日行情格式不对（空着是跟随基准价，不算）：输入框描边换报错红，与 Web 的 .bad 一致
+            b.priceInput.isActivated = blocked != null
             // 还缺什么：弱化样式写明，点了回到输入框；能存：炭黑底“保存到规则”
             b.save.showTodo(blocked != null)
             b.save.isEnabled = !state.busy
