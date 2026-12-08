@@ -113,7 +113,7 @@ defineExpose({ focus: () => addEl.value?.focus() })
             v-if="editing === i"
             :ref="setEdit"
             v-model="editVal"
-            class="in numin edin"
+            class="in edin"
             :class="{ bad: editBad }"
             inputmode="decimal"
             :aria-label="`第 ${i + 1} 箱净重`"
@@ -134,7 +134,7 @@ defineExpose({ focus: () => addEl.value?.focus() })
             <input
               ref="addEl"
               v-model="add"
-              class="in numin"
+              class="in"
               :class="{ bad: !!addErr }"
               inputmode="decimal"
               placeholder="净重，回车添加"
@@ -166,10 +166,23 @@ defineExpose({ focus: () => addEl.value?.focus() })
 
 <style>
 .t.boxes td { height: var(--h-row); padding: var(--sp-1) var(--sp-3); }
-@media (max-width: 639px) { .t.boxes td { padding-inline: var(--sp-2); } }
+@media (max-width: 639px) {
+  .t.boxes td { padding-inline: var(--sp-2); }
+  /* 手机上“粘贴一列”放在录入框下面，字与录入框的左缘对齐 */
+  .boxes .addrow .setrow.tight { flex-direction: column; align-items: flex-start; gap: var(--sp-1); }
+  .boxes .addrow .setrow.tight > .btn.ghost { margin-left: calc(-1 * (var(--sp-3) + var(--sp-2))); }
+}
 .boxes .seqc { width: 96px; white-space: nowrap; color: var(--ink-2); }
-.netbtn { padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); border: 0; border-radius: var(--r-sm); background: none; font-weight: var(--fw-title); font-variant-numeric: tabular-nums; text-decoration: underline dashed var(--edge); text-decoration-thickness: 1px; text-underline-offset: 5px; transition: background-color var(--t-hover) var(--ease-out); }
-@media (hover: hover) { .netbtn:hover { background: var(--sunken); text-decoration-color: var(--ink); } }
+/* 可点改的净重：数字加单位一条连续的虚下划线。下划线画在 .nv 的下边框上，不用 text-decoration：
+   数字（Inter）和单位（中文字体）是两段字，text-decoration 各画各的，虚线在交界处断开 */
+.netbtn { padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); border: 0; border-radius: var(--r-sm); background: none; font-weight: var(--fw-title); font-variant-numeric: tabular-nums; transition: background-color var(--t-hover) var(--ease-out); }
+.netbtn > .nv { padding-bottom: 2px; border-bottom: 1px dashed var(--edge); transition: border-color var(--t-hover) var(--ease-out); }
+@media (hover: hover) { .netbtn:hover { background: var(--sunken); } .netbtn:hover > .nv { border-bottom-color: var(--ink); } }
+/* 净重一列文字对齐：表头、各箱净重、正在改的数、录入框的占位与输入，都从同一条竖线起；
+   输入框、粘贴框、“加入这些箱”的边框往左探出 8，框里的字正好落在这条线上（净重按钮悬停时的底色也是这样探出去的） */
+.boxes .edin, .boxes .addrow input.in, .boxes .pastebox, .boxes .pastego { margin-left: calc(-1 * var(--sp-2)); }
+.boxes .edin, .boxes .addrow input.in, .boxes .pastebox { padding-left: calc(var(--sp-2) - 1px); }
+.boxes .pastebox { width: calc(100% + var(--sp-2)); }
 .boxes .edin { height: var(--h-btn-sm); width: 110px; }
 .boxes .del { opacity: 0; color: var(--ink-2); transition: opacity var(--t-hover) var(--ease-out); }
 .boxes tr:focus-within .del { opacity: 1; }
@@ -187,5 +200,5 @@ defineExpose({ focus: () => addEl.value?.focus() })
 .pastebox:focus-visible { border-color: var(--ink); }
 .pastebox::placeholder { color: var(--disabled-ink); }
 .pastego { margin-top: var(--sp-2); }
-@media (prefers-reduced-motion: reduce) { .netbtn, .boxes .del, .pastebox { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .netbtn, .netbtn > .nv, .boxes .del, .pastebox { transition: none !important; } }
 </style>
