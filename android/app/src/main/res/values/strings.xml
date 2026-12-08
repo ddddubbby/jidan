@@ -107,11 +107,8 @@
     <string name="rule_sheet_title">定价规则</string>
     <string name="rule_sheet_pick">选择定价规则</string>
     <string name="rule_sheet_loading">正在获取规则…</string>
-    <string name="rule_sheet_name">规则名称</string>
-    <string name="rule_sheet_scope">适用</string>
     <string name="rule_sheet_coef_down">调低</string>
     <string name="rule_sheet_coef_up">调高</string>
-    <string name="rule_sheet_std">标准净含量</string>
     <string name="rule_sheet_coef">每斤尾差</string>
     <string name="rule_sheet_loss">每箱损耗</string>
     <string name="rule_sheet_loss_down">减少损耗</string>

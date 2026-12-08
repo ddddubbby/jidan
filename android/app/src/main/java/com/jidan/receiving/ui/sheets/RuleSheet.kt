@@ -8,6 +8,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
@@ -106,26 +107,23 @@ class RuleSheet : JidanSheet() {
 
     private fun render(state: RuleSheetState) {
         val b = binding ?: return
-        val scope = "${state.productName} ${state.specName}".trim()
-        b.scope.text = scope
-        b.scopeValue.text = scope
         val failed = state.loadError.isNotEmpty()
         b.error.isVisible = failed
         b.error.text = state.loadError
         b.retry.isVisible = failed
         b.loading.isVisible = state.loading
-        b.boundBlock.isVisible = !state.loading && !failed && !state.unbound
+        val bound = !state.loading && !failed && !state.unbound
+        b.boundBlock.isVisible = bound
         val showCandidates = !state.loading && !failed && (state.unbound || state.changing)
         b.candidateBlock.isVisible = showCandidates
-        // 有规则时“适用”是表里的一行；选规则时它是列表上方的一句说明
-        b.scope.isVisible = state.unbound
+        b.scope.isVisible = state.unbound || bound
+        b.scope.text = subtitle(state)
         // 保存中关不掉：没存上时服务器的原话要留在弹层上
         isCancelable = !state.busy
 
         if (!state.unbound) {
-            bindHead(b.head, getString(R.string.rule_sheet_title))
-            b.ruleName.text = state.boundRuleName.orEmpty()
-            b.stdNet.text = state.standardNetJin?.let { TextGlue.withUnit(formatNum(it), "斤/箱") } ?: NumText.dash(requireContext())
+            bindHead(b.head, state.rule?.name ?: getString(R.string.rule_sheet_title))
+            b.head.sheetTitle.breakStrategy = LineBreaker.BREAK_STRATEGY_BALANCED
             b.gone.isVisible = state.ruleGone
             b.editBlock.isVisible = state.rule != null
             if (state.rule != null) renderEdits(b, state)
@@ -157,6 +155,20 @@ class RuleSheet : JidanSheet() {
                 b.candidateList.addView(candidateRow(c, state.busy, b.candidateList))
             }
         }
+    }
+
+    /**
+     * 标题下一行：选规则时只写商品规格；有规则时“粉蛋 360枚/箱 · 标准 90 斤/箱”。
+     * 规则已停用时标题是“定价规则”，规则名写在这一行最前面。
+     */
+    private fun subtitle(state: RuleSheetState): String {
+        val scope = "${state.productName} ${state.specName}".trim()
+        if (state.unbound) return scope
+        return listOfNotNull(
+            state.boundRuleName?.takeIf { state.rule == null },
+            scope,
+            state.standardNetJin?.let { TextGlue.noBreak("标准") + TextGlue.NBSP + TextGlue.withUnit(formatNum(it), "斤/箱") },
+        ).joinToString("${TextGlue.NBSP}· ")
     }
 
     /** 包装箱、每斤尾差、每箱损耗、今日行情：显示草稿（没改的是服务器上的值）。保存中都不能动。 */
