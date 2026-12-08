@@ -8,9 +8,10 @@ import {
   getBatch, listWarehouses, quote, searchVendors, submitOrder,
   type NamedRow, type QuoteResult, type VendorRow,
 } from '../../api/orderCreate'
-import { listRules, packText, type RuleView } from '../../api/rules'
+import { listRules, packItems, type RuleView } from '../../api/rules'
 import { useMeta } from '../../stores/meta'
 import DateField from '../../ui/DateField.vue'
+import DotJoin from '../../ui/DotJoin.vue'
 import { dot, today } from '../../ui/date'
 import Num from '../../ui/Num.vue'
 import { fmtPhone } from '../../ui/phone'
@@ -315,14 +316,12 @@ onBeforeUnmount(() => {
             <b class="nw-big">{{ rule.name }}</b>
             <button class="btn sm ghost" @click="ruleId = null">换一条</button>
           </div>
-          <div v-if="rule" class="muted nw-pack">
-            {{ packText(rule) }}，每斤尾差 {{ rule.coef }} 元
-          </div>
+          <DotJoin v-if="rule" class="muted nw-pack" :items="packItems(rule)" />
           <template v-else-if="vendor">
             <input v-if="rules.length > 6" v-model="ruleQ" class="in" placeholder="规则名称、商品或规格" autocomplete="off" aria-label="筛选定价规则" />
             <div v-if="shownRules.length" class="pick rulepick fade-y">
               <button v-for="r in shownRules" :key="r.id" @click="pickRule(r.id)">
-                <span><b>{{ r.name }}</b><span class="muted nw-pack">{{ packText(r) }}</span></span>
+                <span><b>{{ r.name }}</b><DotJoin class="muted nw-pack" :items="packItems(r)" /></span>
                 <small v-if="priceOf(r.specId) == null" class="muted nobase">无基准价</small>
               </button>
             </div>
