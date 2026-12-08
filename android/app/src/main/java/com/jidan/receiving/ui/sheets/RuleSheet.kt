@@ -27,12 +27,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.jidan.receiving.R
 import com.jidan.receiving.appContainer
+import com.jidan.receiving.data.RuleViewDto
 import com.jidan.receiving.data.TareBoxDto
 import com.jidan.receiving.databinding.SheetRuleBinding
 import com.jidan.receiving.databinding.ViewListRowBinding
 import com.jidan.receiving.ui.create.PriceInput
 import com.jidan.receiving.ui.create.lossText
-import com.jidan.receiving.ui.create.packText
 import com.jidan.receiving.ui.summary.formatNum
 import com.jidan.receiving.ui.weigh.BoxList
 import com.jidan.receiving.ui.weigh.PricePreview
@@ -326,17 +326,13 @@ class RuleSheet : JidanSheet() {
         return row.root
     }
 
-    /** 候选规则一行（原型 .row-btn）：名称、打包内容与“每斤尾差”；右边是换上后的本单收购价。点了这张单就换成它。 */
+    /** 候选规则一行（原型 .row-btn）：名称，下面一行写它与别的候选不同的几项；右边是换上后的本单收购价。点了这张单就换成它。 */
     private fun candidateRow(c: RuleCandidate, busy: Boolean, parent: ViewGroup): View {
         val row = ViewListRowBinding.inflate(layoutInflater, parent, false)
         // 与弹层正文同一左右缘（不要列表行自带的左右 16）；这里没有选中的浅底，按下的浅灰铺满整行
         row.rowRoot.setPaddingRelative(0, row.rowRoot.paddingTop, 0, row.rowRoot.paddingBottom)
         val name = c.rule.name
-        val sub = buildString {
-            append(packText(c.rule))
-            append("\n")
-            append(getString(R.string.rule_sheet_candidate_coef, formatNum(c.rule.coef)))
-        }
+        val sub = candidateDiff(c.rule)
         row.rowMain.text = SpannableStringBuilder(name).append("\n").append(sub).also {
             val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             val start = name.length + 1
@@ -353,6 +349,16 @@ class RuleSheet : JidanSheet() {
         row.rowRoot.setOnClickListener { vm.chooseRule(c.rule.id) }
         return row.root
     }
+
+    /**
+     * 候选都是同商品规格的，副文字只写会不同的：“2号包装箱 4 斤 · 每斤尾差 0.4 元 · 每箱损耗 −1 斤”，损耗为 0 不写。
+     * 建单页的规则行还用 [com.jidan.receiving.ui.create.packText]，这里单独拼。
+     */
+    private fun candidateDiff(r: RuleViewDto): String = listOfNotNull(
+        r.tareName?.let { box -> r.tareJin?.let { "$box ${TextGlue.withUnit(formatNum(it), "斤")}" } ?: box },
+        getString(R.string.rule_sheet_candidate_coef, formatNum(r.coef)),
+        lossText(r.lossJin)?.let { "每箱损耗 ${TextGlue.withUnit(it.removeSuffix(" 斤"), "斤")}" },
+    ).joinToString("${TextGlue.NBSP}· ")
 
     private fun showKeyboard(v: View) {
         v.requestFocus()
