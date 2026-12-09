@@ -14,6 +14,10 @@
 --    改主键前只留最近更新的一行（同一秒的按 app_key 取大的），删多余行用自连接的 DELETE，
 --    不用子查询引用被删的表（5.5 报 "You can't specify target table"）。删掉的只是旧 appKey 的换票状态，
 --    当前 appKey 的 appTicket 开放平台会定时重推。
+-- 5. 脚本里有中文（“默认公司”、表与列的注释）。手工执行时 mysql 客户端的默认字符集可能是 latin1，
+--    会把中文存成双重编码，所以开头先 SET NAMES utf8mb4（5.5.3 起支持）。Flyway 的连接本来就是 utf8mb4，不受影响。
+
+SET NAMES utf8mb4;
 
 CREATE TABLE tenant (
                         id         BIGINT      NOT NULL AUTO_INCREMENT,
