@@ -54,46 +54,51 @@ public class OrderEditService {
      * 来源为 WEB 的单与提交时一样不采用毛重、手录标记、原始读数与已打印。
      */
     public OrderDetail replace(long id, Replacement r, CurrentUser me) {
-        tx.executeWithoutResult(status -> {
-            PurchaseOrder o = orders.selectOne(new QueryWrapper<PurchaseOrder>().eq("id", id).last("FOR UPDATE"));
-            if (o == null) {
-                throw new ApiException(ErrorCode.NOT_FOUND, "单据不存在");
-            }
-            if (o.status != OrderStatus.PENDING) {
-                throw new ApiException(ErrorCode.ORDER_LOCKED, lockedMessage(o.status));
-            }
-            PricingRule rule = rules.requireBuyRule(r.ruleId());
-            if (!rule.enabled && !rule.id.equals(o.ruleId)) {
-                throw ApiException.invalid("规则「" + rule.name + "」已停用，请换一条规则");
-            }
-            archive.requireExist(r.vendorId(), rule.productId, r.warehouseId());
-            Set<Integer> seqs = new HashSet<>();
-            for (BoxInput b : r.boxes()) {
-                if (!seqs.add(b.seq())) {
-                    throw ApiException.invalid("批次序号 " + b.seq() + " 重复了");
+        // 逐箱流水各家共用：先删本单的逐箱留下的间隙锁盖到下一张单（可能是别家的）的第一箱前面，
+        // 两张相邻的单同时改、后一张插回比现有箱号小的箱时两家互锁，InnoDB 判死锁回 500。
+        // 与档案同步一样，整个事务在本进程里排队（单实例部署，多租户方案 5.6）
+        synchronized (this) {
+            tx.executeWithoutResult(status -> {
+                PurchaseOrder o = orders.selectOne(new QueryWrapper<PurchaseOrder>().eq("id", id).last("FOR UPDATE"));
+                if (o == null) {
+                    throw new ApiException(ErrorCode.NOT_FOUND, "单据不存在");
                 }
-            }
+                if (o.status != OrderStatus.PENDING) {
+                    throw new ApiException(ErrorCode.ORDER_LOCKED, lockedMessage(o.status));
+                }
+                PricingRule rule = rules.requireBuyRule(r.ruleId());
+                if (!rule.enabled && !rule.id.equals(o.ruleId)) {
+                    throw ApiException.invalid("规则「" + rule.name + "」已停用，请换一条规则");
+                }
+                archive.requireExist(r.vendorId(), rule.productId, r.warehouseId());
+                Set<Integer> seqs = new HashSet<>();
+                for (BoxInput b : r.boxes()) {
+                    if (!seqs.add(b.seq())) {
+                        throw ApiException.invalid("批次序号 " + b.seq() + " 重复了");
+                    }
+                }
 
-            o.bizDate = r.bizDate();
-            o.vendorId = r.vendorId();
-            o.ruleId = rule.id;
-            o.productId = rule.productId;
-            o.specId = rule.specId;
-            o.warehouseId = r.warehouseId();
-            LocalDateTime now = LocalDateTime.now();
-            o.updatedBy = me.id();
-            o.updatedAt = now;
-            orders.updateById(o);
+                o.bizDate = r.bizDate();
+                o.vendorId = r.vendorId();
+                o.ruleId = rule.id;
+                o.productId = rule.productId;
+                o.specId = rule.specId;
+                o.warehouseId = r.warehouseId();
+                LocalDateTime now = LocalDateTime.now();
+                o.updatedBy = me.id();
+                o.updatedAt = now;
+                orders.updateById(o);
 
-            // 称重时间跟着箱序号走：原有的箱沿用原来的时间（旧单为空就仍为空），新加的箱记保存这一刻
-            Map<Integer, WeighRecord> before = records.selectList(new QueryWrapper<WeighRecord>().eq("order_id", id))
-                    .stream().collect(Collectors.toMap(w -> w.seq, w -> w));
-            records.delete(new QueryWrapper<WeighRecord>().eq("order_id", id));
-            for (BoxInput b : r.boxes()) {
-                WeighRecord prev = before.get(b.seq());
-                records.insert(OrderService.record(id, b, o.source, prev == null ? now : prev.weighedAt));
-            }
-        });
+                // 称重时间跟着箱序号走：原有的箱沿用原来的时间（旧单为空就仍为空），新加的箱记保存这一刻
+                Map<Integer, WeighRecord> before = records.selectList(new QueryWrapper<WeighRecord>().eq("order_id", id))
+                        .stream().collect(Collectors.toMap(w -> w.seq, w -> w));
+                records.delete(new QueryWrapper<WeighRecord>().eq("order_id", id));
+                for (BoxInput b : r.boxes()) {
+                    WeighRecord prev = before.get(b.seq());
+                    records.insert(OrderService.record(id, b, o.source, prev == null ? now : prev.weighedAt));
+                }
+            });
+        }
         return query.detail(id);
     }
 
