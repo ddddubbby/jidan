@@ -21,6 +21,7 @@ watch(open, (o) => {
   if (o) {
     password.value = newPassword()
     error.value = ''
+    pwField.value?.selectOnNextFocus()
   }
 })
 
@@ -48,7 +49,7 @@ async function save() {
 </script>
 
 <template>
-  <Dialog v-model:open="open" @open-change-complete="(o: boolean) => o && pwField?.focusAll()">
+  <Dialog v-model:open="open">
     <DialogBackdrop class="scrim dscrim" />
     <DialogContent class="dialog">
       <DialogTitle>重置{{ account?.name }}的密码</DialogTitle>
@@ -56,7 +57,7 @@ async function save() {
         <p>{{ account?.name }}正在用的 APP 会退出登录，旧密码不能再用</p>
       </DialogDescription>
       <form class="rpform" @submit.prevent="save">
-        <PasswordField ref="pwField" v-model="password" label="新密码" />
+        <PasswordField ref="pwField" v-model="password" label="新密码" select-first-focus />
         <p v-if="error" class="inline-err" role="alert">{{ error }}</p>
       </form>
       <div class="acts">

@@ -150,5 +150,5 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
   .acops { flex-direction: column; align-items: flex-end; gap: var(--sp-1); }
 }
 .pwshow { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-4) 0 0; flex-wrap: wrap; }
-.pwshow b { white-space: pre; font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.pwshow b { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 </style>
