@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/vue/dialog'
-import { resetPassword, type Account, type WithPassword } from '../../api/accounts'
-import { errorText } from '../../api/http'
-import PasswordField from '../../ui/PasswordField.vue'
-import { newPassword, passwordProblem } from '../../ui/password'
+import type { Account, WithPassword } from '../api/accounts'
+import { errorText } from '../api/http'
+import PasswordField from './PasswordField.vue'
+import { newPassword, passwordProblem } from './password'
 
-// 重置磅秤员密码（多租户方案 9.3）：和新增同一个密码框，预填生成的 6 位数字，可以改。
+// 重置一个账号的密码（多租户方案 9.2、9.3）：租户 Web 重置磅秤员、平台重置租户管理员共用。
+// 和新增同一个密码框，预填生成的 6 位数字，可以改。
 // 打开时全选预填值：回车就用它，直接输入就换成自己定的。外观沿用确认框（.dialog）。
-const props = defineProps<{ account?: Account }>()
+// signedIn 是这个人在哪里登录着（APP、管理端），重置后那里退出登录
+const props = defineProps<{ account?: Account; signedIn: string; save: (id: number, password: string) => Promise<WithPassword> }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ done: [r: WithPassword] }>()
 
@@ -37,7 +39,7 @@ async function save() {
   busy.value = true
   error.value = ''
   try {
-    const r = await resetPassword(id, password.value)
+    const r = await props.save(id, password.value)
     open.value = false
     emit('done', r)
   } catch (e) {
@@ -54,7 +56,7 @@ async function save() {
     <DialogContent class="dialog">
       <DialogTitle>重置{{ account?.name }}的密码</DialogTitle>
       <DialogDescription as="div" class="dbody">
-        <p>{{ account?.name }}正在用的 APP 会退出登录，旧密码不能再用</p>
+        <p>{{ account?.name }}正在用的{{ signedIn }}会退出登录，旧密码不能再用</p>
       </DialogDescription>
       <form class="rpform" @submit.prevent="save">
         <PasswordField ref="pwField" v-model="password" label="新密码" select-first-focus />
