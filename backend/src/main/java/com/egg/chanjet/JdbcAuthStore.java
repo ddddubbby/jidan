@@ -7,6 +7,7 @@ import java.util.List;
 import com.egg.tenant.TenantContext;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
 
 /**
  * {@link AuthStore} 存在表 {@code chanjet_auth} 里，每家公司一行（V8 起主键是 tenant_id），只覆盖。
@@ -14,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * 一行只装一个应用的状态，app_key 记是哪个：读、清只认当前 appKey 的行；换了 appKey 后写入 appTicket 或 token 时，
  * 旧应用留下的另一半一起清掉，新应用不会拿旧应用的 token 去调接口。
  */
+@Component
 public class JdbcAuthStore implements AuthStore {
 
     private final JdbcTemplate jdbc;

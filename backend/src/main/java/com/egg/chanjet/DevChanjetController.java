@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 仅模拟模式的两个失败开关（开发规格 5.2、11.4）。真实模式下调用直接报错。 */
+/** 仅模拟模式的两个失败开关（开发规格 5.2、11.4），只对当前公司的模拟好生意生效。真实模式下调用直接报错。 */
 @RestController
 public class DevChanjetController {
 
@@ -21,16 +21,16 @@ public class DevChanjetController {
     public record FailState(String pending) {
     }
 
-    private final ChanjetClient chanjet;
+    private final ChanjetClients chanjet;
 
-    public DevChanjetController(ChanjetClient chanjet) {
+    public DevChanjetController(ChanjetClients chanjet) {
         this.chanjet = chanjet;
     }
 
     @Access(Who.ADMIN)
     @PostMapping("/api/dev/chanjet/fail-next")
     public FailState failNext(@RequestBody FailForm form) {
-        if (!(chanjet instanceof FakeChanjetClient fake)) {
+        if (!(chanjet.current() instanceof FakeChanjetClient fake)) {
             throw ApiException.invalid("只有演示模式（模拟好生意）才有失败开关");
         }
         String mode = form.mode() == null ? "none" : form.mode();
