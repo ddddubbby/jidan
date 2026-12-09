@@ -75,9 +75,16 @@ public record ChanjetSettings(Mode mode, String appKey, String appSecret, String
         encryptKey = trimmed(encryptKey);
     }
 
-    /** 空当没设，其余照 {@link TokenMode#parse}。 */
+    /** 空当没设，其余照 {@link TokenMode#parse}；不认识时用平台表单上的叫法报错，不提环境变量名。 */
     static TokenMode parseTokenMode(String s) {
-        return s == null || s.isBlank() ? null : TokenMode.parse(s);
+        if (s == null || s.isBlank()) {
+            return null;
+        }
+        try {
+            return TokenMode.parse(s);
+        } catch (IllegalStateException e) {
+            throw new IllegalArgumentException("openToken 取法 " + s.strip() + " 不认识，只能是 auto、ticket、certificate 或 static");
+        }
     }
 
     /** 这一条没填的项取 fallback 的。 */
