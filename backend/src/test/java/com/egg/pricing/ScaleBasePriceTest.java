@@ -3,7 +3,6 @@ package com.egg.pricing;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -17,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import com.egg.archive.Product;
+import com.egg.archive.ProductMapper;
 import com.egg.auth.AuthConfig;
 import com.egg.auth.AuthService;
 import com.egg.basics.BasePrice;
@@ -41,9 +42,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.ResultSetExtractor;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -98,11 +96,13 @@ class ScaleBasePriceTest {
         BasePriceMapper basePrices = basePriceTable();
         OptionService options = mock(OptionService.class);
         when(options.get("round.mode")).thenReturn("half");
-        NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-        when(jdbc.query(anyString(), any(MapSqlParameterSource.class), any(ResultSetExtractor.class)))
-                .thenReturn(Map.of(7L, "粉蛋"));
+        ProductMapper products = mock(ProductMapper.class);
+        Product egg = new Product();
+        egg.id = 7L;
+        egg.name = "粉蛋";
+        when(products.selectList(any())).thenReturn(List.of(egg));
 
-        rules = new RuleService(ruleMapper, specs, mock(TareBoxMapper.class), basePrices, rulePrices, jdbc);
+        rules = new RuleService(ruleMapper, specs, mock(TareBoxMapper.class), basePrices, rulePrices, products);
         pricing = new PricingService(specs, basePrices, options, ruleMapper, rulePrices);
 
         AuthService auth = mock(AuthService.class);

@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.egg.tenant.TenantContext;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -37,6 +38,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>
  * 已审核、已回传的单里冻结的均重、单价、金额与备注是照 v7 第 2、5.3 节算好的字面值，不在这里调用计价：
  * 计价只有 PricingService 一处（开发规格 2.3）。{@code DemoDataTest} 会按规则重算一遍核对这些字面值。
+ * <p>
+ * 全部写在 1 号公司名下。这里直接用 JdbcTemplate，多租户插件管不到，每条 INSERT 都写明 tenant_id（多租户方案 5.2）。
  */
 @Component
 // 先于 InitialAdmin：演示数据带了管理员时，初始管理员那一步就不会误报“没有管理员”
@@ -49,6 +52,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     static final String DEMO_ADMIN_PASSWORD = "admin-demo-1234";
 
     private static final DateTimeFormatter COMPACT = DateTimeFormatter.BASIC_ISO_DATE;
+    private static final long TENANT = TenantContext.DEFAULT_TENANT;
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
@@ -82,7 +86,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private boolean businessTablesEmpty() {
         for (String t : List.of("product", "vendor", "customer", "warehouse", "spec", "tare_box",
                 "pricing_rule", "purchase_order")) {
-            if (jdbc.queryForObject("SELECT COUNT(*) FROM " + t, Integer.class) > 0) {
+            if (jdbc.queryForObject("SELECT COUNT(*) FROM " + t + " WHERE tenant_id = ?", Integer.class, TENANT) > 0) {
                 return false;
             }
         }
@@ -112,8 +116,8 @@ public class DemoDataSeeder implements ApplicationRunner {
                          LocalDateTime lastLogin, BCryptPasswordEncoder enc) {
         List<Long> existing = jdbc.queryForList("SELECT id FROM account WHERE phone = ?", Long.class, phone);
         long id = existing.isEmpty()
-                ? insert("INSERT INTO account (name, phone, password_hash, role, enabled, last_login_at) VALUES (?,?,?,?,?,?)",
-                        name, phone, enc.encode(password), role, enabled, lastLogin)
+                ? insert("INSERT INTO account (tenant_id, name, phone, password_hash, role, enabled, last_login_at) VALUES (?,?,?,?,?,?,?)",
+                        TENANT, name, phone, enc.encode(password), role, enabled, lastLogin)
                 : existing.get(0);
         ids.put("a:" + name, id);
     }
@@ -122,7 +126,7 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private void seedArchive(LocalDateTime syncedAt) {
         for (String[] p : new String[][] {{"粉蛋", "SP0001"}, {"红蛋", "SP0002"}}) {
-            ids.put("p:" + p[0], insert("INSERT INTO product (hs_code, name, unit_name, synced_at) VALUES (?,?,'箱',?)", p[1], p[0], syncedAt));
+            ids.put("p:" + p[0], insert("INSERT INTO product (tenant_id, hs_code, name, unit_name, synced_at) VALUES (?,?,?,'箱',?)", TENANT, p[1], p[0], syncedAt));
         }
         // 尾号 1234 对应李四与王秀英，尾号 5678 对应张三与另一位李四，用来走多人匹配（APP-02）
         vendor("f1", "李四", "GYS0001", syncedAt, "13603511234");
@@ -130,18 +134,18 @@ public class DemoDataSeeder implements ApplicationRunner {
         vendor("f3", "张三", "GYS0003", syncedAt, "13800005678");
         vendor("f4", "李四", "GYS0004", syncedAt, "13099995678");
         for (String[] c : new String[][] {{"c1", "郑州永丰农产品批发市场", "KH0001"}, {"c2", "北京新发地蛋品行", "KH0002"}}) {
-            ids.put(c[0], insert("INSERT INTO customer (hs_code, name, synced_at) VALUES (?,?,?)", c[2], c[1], syncedAt));
+            ids.put(c[0], insert("INSERT INTO customer (tenant_id, hs_code, name, synced_at) VALUES (?,?,?,?)", TENANT, c[2], c[1], syncedAt));
         }
         for (String[] w : new String[][] {{"w1", "1号仓库", "CK01"}, {"w2", "2号仓库", "CK02"}}) {
-            ids.put(w[0], insert("INSERT INTO warehouse (hs_code, name, synced_at) VALUES (?,?,?)", w[2], w[1], syncedAt));
+            ids.put(w[0], insert("INSERT INTO warehouse (tenant_id, hs_code, name, synced_at) VALUES (?,?,?,?)", TENANT, w[2], w[1], syncedAt));
         }
     }
 
     private void vendor(String key, String name, String code, LocalDateTime syncedAt, String... phones) {
-        long id = insert("INSERT INTO vendor (hs_code, name, synced_at) VALUES (?,?,?)", code, name, syncedAt);
+        long id = insert("INSERT INTO vendor (tenant_id, hs_code, name, synced_at) VALUES (?,?,?,?)", TENANT, code, name, syncedAt);
         ids.put(key, id);
         for (String phone : phones) {
-            insert("INSERT INTO vendor_phone (vendor_id, phone, tail4) VALUES (?,?,?)", id, phone, phone.substring(phone.length() - 4));
+            insert("INSERT INTO vendor_phone (tenant_id, vendor_id, phone, tail4) VALUES (?,?,?,?)", TENANT, id, phone, phone.substring(phone.length() - 4));
         }
     }
 
@@ -149,8 +153,8 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private void seedBasics(LocalDate today, long admin) {
         for (int[] s : new int[][] {{240, 60}, {360, 90}, {480, 120}}) {
-            ids.put("s" + s[0], insert("INSERT INTO spec (name, egg_count, std_net_jin, enabled, updated_by) VALUES (?,?,?,1,?)",
-                    s[0] + "枚/箱", s[0], s[1], admin));
+            ids.put("s" + s[0], insert("INSERT INTO spec (tenant_id, name, egg_count, std_net_jin, enabled, updated_by) VALUES (?,?,?,?,1,?)",
+                    TENANT, s[0] + "枚/箱", s[0], s[1], admin));
         }
         tare("1号包装箱", "3", true, true, admin);
         tare("2号包装箱", "4", true, true, admin);
@@ -166,13 +170,13 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     private void tare(String name, String jin, boolean hotkey, boolean enabled, long admin) {
-        ids.put("t:" + name, insert("INSERT INTO tare_box (name, tare_jin, hotkey, enabled, updated_by) VALUES (?,?,?,?,?)",
-                name, new BigDecimal(jin), hotkey, enabled, admin));
+        ids.put("t:" + name, insert("INSERT INTO tare_box (tenant_id, name, tare_jin, hotkey, enabled, updated_by) VALUES (?,?,?,?,?,?)",
+                TENANT, name, new BigDecimal(jin), hotkey, enabled, admin));
     }
 
     private void price(LocalDate date, String spec, String price, long admin) {
-        insert("INSERT INTO base_price (price_date, spec_id, base_price, updated_by) VALUES (?,?,?,?)",
-                date, ids.get(spec), new BigDecimal(price), admin);
+        insert("INSERT INTO base_price (tenant_id, price_date, spec_id, base_price, updated_by) VALUES (?,?,?,?,?)",
+                TENANT, date, ids.get(spec), new BigDecimal(price), admin);
     }
 
     // ---------------------------------------------------------------- 规则
@@ -191,9 +195,9 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private void rule(String key, String name, String kind, String product, String spec, String tare, String loss,
             String coef, long admin) {
-        long id = insert("INSERT INTO pricing_rule (name, kind, product_id, spec_id, tare_box_id, loss_jin, coef, enabled, updated_by)"
-                        + " VALUES (?,?,?,?,?,?,?,1,?)",
-                name, kind, ids.get("p:" + product), ids.get(spec), ids.get("t:" + tare), new BigDecimal(loss),
+        long id = insert("INSERT INTO pricing_rule (tenant_id, name, kind, product_id, spec_id, tare_box_id, loss_jin, coef, enabled, updated_by)"
+                        + " VALUES (?,?,?,?,?,?,?,?,1,?)",
+                TENANT, name, kind, ids.get("p:" + product), ids.get(spec), ids.get("t:" + tare), new BigDecimal(loss),
                 new BigDecimal(coef), admin);
         ids.put("r:" + key, id);
         ruleNames.put(key, name);
@@ -270,7 +274,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             insertOrder(d, date, admin);
             lastSeq.merge(date, d.seq(), Math::max);
         }
-        lastSeq.forEach((date, seq) -> jdbc.update("INSERT INTO batch_seq (biz_date, last_seq) VALUES (?,?)", date, seq));
+        lastSeq.forEach((date, seq) -> jdbc.update("INSERT INTO batch_seq (tenant_id, biz_date, last_seq) VALUES (?,?,?)", TENANT, date, seq));
     }
 
     private void insertOrder(Demo d, LocalDate date, long admin) {
@@ -284,9 +288,9 @@ public class DemoDataSeeder implements ApplicationRunner {
         for (BigDecimal n : nets) {
             total = total.add(n);
         }
-        long orderId = insert("INSERT INTO purchase_order (code, batch_no, biz_date, vendor_id, warehouse_id, product_id, spec_id, rule_id,"
-                        + " source, operator_id, created_at, status, submitted_price, submitted_amount, updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                code, batchNo, date, ids.get(d.vendor()), ids.get("w1"), ids.get("p:" + d.product()), ids.get(d.spec()),
+        long orderId = insert("INSERT INTO purchase_order (tenant_id, code, batch_no, biz_date, vendor_id, warehouse_id, product_id, spec_id, rule_id,"
+                        + " source, operator_id, created_at, status, submitted_price, submitted_amount, updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                TENANT, code, batchNo, date, ids.get(d.vendor()), ids.get("w1"), ids.get("p:" + d.product()), ids.get(d.spec()),
                 ids.get("r:" + d.rule()),
                 d.source(), operator, createdAt, d.status(), dec(d.submittedPrice()), dec(d.submittedAmount()), operator);
 
@@ -306,14 +310,15 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
 
         String tareName = d.tare();
-        BigDecimal tareJin = jdbc.queryForObject("SELECT tare_jin FROM tare_box WHERE name = ?", BigDecimal.class, tareName);
+        BigDecimal tareJin = jdbc.queryForObject("SELECT tare_jin FROM tare_box WHERE tenant_id = ? AND name = ?", BigDecimal.class,
+                TENANT, tareName);
         for (int i = 0; i < nets.length; i++) {
             int seq = i + 1;
             boolean manual = seq == d.manualSeq();
             // 手录的箱净重是人输入的，没有毛重；秤给的原始读数留在 raw_jin
-            insert("INSERT INTO weigh_record (order_id, seq, net_jin, gross_jin, tare_jin, tare_name, group_no, group_k, manual, raw_jin, printed)"
-                            + " VALUES (?,?,?,?,?,?,?,1,?,?,?)",
-                    orderId, seq, nets[i], manual ? null : nets[i].add(tareJin), tareJin, tareName, seq,
+            insert("INSERT INTO weigh_record (tenant_id, order_id, seq, net_jin, gross_jin, tare_jin, tare_name, group_no, group_k, manual, raw_jin, printed)"
+                            + " VALUES (?,?,?,?,?,?,?,?,1,?,?,?)",
+                    TENANT, orderId, seq, nets[i], manual ? null : nets[i].add(tareJin), tareJin, tareName, seq,
                     manual, manual ? new BigDecimal(d.rawJin()) : null, d.source().equals("APP"));
         }
     }
