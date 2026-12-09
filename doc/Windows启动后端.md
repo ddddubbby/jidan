@@ -23,11 +23,11 @@ $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.x.x-hotspot'   # 换�
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 ```
 
-## 2 装 MySQL 8.4 并建库
+## 2 装 MySQL 8.0 并建库
 
-1. dev.mysql.com 下载 **MySQL Community Server 8.4（LTS）** 的 Windows MSI 安装包（不是 8.0，也不是 9.x）。
-2. 安装后会打开 MySQL Configurator：端口 **3306**，设好 root 密码，勾 “Configure MySQL Server as a Windows Service”（服务名默认 `MySQL84`）。
-3. 编辑 `C:\ProgramData\MySQL\MySQL Server 8.4\my.ini`（`ProgramData` 是隐藏目录，地址栏直接输入），在 `[mysqld]` 段加：
+1. dev.mysql.com 下载 **MySQL Community Server 8.0** 的 Windows 安装包，版本选 8.0.x。不要 8.4，也不要 9.x：8.4 上后端第一次启动建表就报错（原因见原指南第 1 节）。
+2. 安装时端口 **3306**，设好 root 密码，装成 Windows 服务（服务名默认 `MySQL80`）。
+3. 编辑 `C:\ProgramData\MySQL\MySQL Server 8.0\my.ini`（`ProgramData` 是隐藏目录，地址栏直接输入），在 `[mysqld]` 段加：
 
    ```
    character-set-server=utf8mb4
@@ -35,11 +35,11 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
    bind-address=127.0.0.1
    ```
 
-   然后用**管理员** PowerShell 重启服务：`Restart-Service MySQL84`。
+   然后用**管理员** PowerShell 重启服务：`Restart-Service MySQL80`。
 4. 把 MySQL 命令行加进当前窗口的 PATH，用 root 登录：
 
    ```powershell
-   $env:Path = "C:\Program Files\MySQL\MySQL Server 8.4\bin;$env:Path"
+   $env:Path = "C:\Program Files\MySQL\MySQL Server 8.0\bin;$env:Path"
    mysql -uroot -p
    ```
 
@@ -126,7 +126,7 @@ mvnw.cmd spring-boot:run
 |---|---|
 | `无法加载文件 ...run-backend.ps1，因为在此系统上禁止运行脚本` | 用上面带 `-ExecutionPolicy Bypass` 的写法，或双击 `run-backend.cmd` |
 | `'java' 不是内部或外部命令` / `release version 17 not supported` | JDK 17 没进 PATH，按第 1 步设 `JAVA_HOME` 和 `Path` 后新开窗口 |
-| `Communications link failure` | MySQL 服务没起：`Get-Service MySQL84`，没在运行就 `Start-Service MySQL84`（管理员窗口） |
+| `Communications link failure` | MySQL 服务没起：`Get-Service MySQL80`，没在运行就 `Start-Service MySQL80`（管理员窗口） |
 | `Access denied for user 'egg'` | `.env` 的账号密码与第 2 步建的不一致，或缺 `'egg'@'127.0.0.1'` |
 | `Port 8080 was already in use` | `netstat -ano \| findstr :8080` 找到占用的进程；或在 `.env` 里改 `EGG_PORT` |
 | 管理员中文姓名乱码 | `.env` 不是 UTF-8 保存的，用记事本另存为 UTF-8 |

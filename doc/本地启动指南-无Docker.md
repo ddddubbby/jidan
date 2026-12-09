@@ -3,7 +3,7 @@
 本分支（`feat-no-docker`）去掉了 Docker：MySQL、后端、Web 都直接装在本机（宿主机）上运行，原来指向 Docker 内部网络的地址全部改为本机地址。
 **带 Docker 的版本原样保留在 `main` 分支**，要回去见第 9 节。
 
-验证级别：本文命令在 Linux 沙箱里逐条跑过（JDK 17.0.21、MySQL 8.4、Node 22、nginx 1.24、模拟好生意、演示数据）：后端 195 个测试全过，后端、Web、nginx 转发、APK 版本接口、备份都能用。多租户改造后（看板 MT-7），第 2 节的测试账号与第 4 节的连库测试在 macOS 上的 MySQL 8.0 重跑过：后端测试 143 个全过。沙箱里没有现成的 MySQL 8.4 安装包，验证时的 MySQL 8.4 是用官方 `mysql:8.4` 镜像映射到本机 3306 代替的，后端、测试、备份脚本都只当它是“本机 3306 上的 MySQL”来连。Windows、macOS 上的安装步骤未在实机走过；真秤、真打印机、真实好生意账套未经实物验证。
+验证级别：多租户改造后（看板 MT-7），第 2 节的建库、建账号与第 4 节的连库测试在 macOS 上的 MySQL 8.0 跑过，后端测试 143 个全过。更早一轮在 Linux 沙箱里跑过本文其余命令（JDK 17.0.21、Node 22、nginx 1.24、模拟好生意、演示数据），后端、Web、nginx 转发、APK 版本接口、备份都能用。那一轮用的是 `mysql:8.4` 镜像，记下的“195 个测试全过”已过时，现在不能用 8.4（第 1 节）。Windows、macOS 上的安装步骤未在实机走过；真秤、真打印机、真实好生意账套未经实物验证。
 
 ---
 
@@ -11,7 +11,7 @@
 
 | 软件 | 版本 | 用途 |
 |---|---|---|
-| MySQL | **8.4**（LTS） | 数据库 |
+| MySQL | **8.0** | 数据库。不能用 8.4：建表脚本 `V1__init.sql` 的 `weigh_record` 表有一列叫 `manual`，MySQL 8.4 把它当保留字，后端第一次启动建表就报 `ERROR 1064`（8.4.10 实测；8.0.46 上 V1 至 V8 都能执行） |
 | JDK | **17** | 编译与运行后端（`backend/pom.xml` 里 `java.version` 已改为 17） |
 | Node.js | 22 | 构建 Web 管理端、开发时跑 Vite |
 | nginx | 任意近期版本 | 只在“部署模式”需要：提供 Web 静态文件、把 `/api` 转给后端、托管 APK。开发模式不需要 |
@@ -19,15 +19,15 @@
 
 参考装法（按自己的系统选一种）：
 
-- **Ubuntu / Debian**：MySQL 8.4 用 MySQL 官方 APT 源（发行版自带的 `mysql-server` 多半是 8.0，不要用），装时选 “mysql-8.4-lts”；`sudo apt install openjdk-17-jdk nginx`；Node 22 用 NodeSource 或 nvm。
-- **macOS**：`brew install mysql@8.4 openjdk@17 node@22 nginx`，按 brew 的提示把 `openjdk@17`、`mysql@8.4` 加进 PATH；`brew services start mysql@8.4`。
-- **Windows**：MySQL 官网的 8.4 MSI 安装包（装成服务、端口 3306）；JDK 17 用 Eclipse Temurin 17 安装包；Node 22 安装包。命令在 Git Bash 里执行（`deploy/*.sh` 是 bash 脚本）。部署模式下的 nginx 可用 Windows 版 nginx。
+- **Ubuntu / Debian**：先 `apt-cache policy mysql-server` 看版本。是 8.0（Ubuntu 22.04、24.04 自带的就是）时 `sudo apt install mysql-server`；不是 8.0 时改用 MySQL 官方 APT 源，装时选 “mysql-8.0”。`sudo apt install openjdk-17-jdk nginx`；Node 22 用 NodeSource 或 nvm。
+- **macOS**：`brew install mysql@8.0 openjdk@17 node@22 nginx`，按 brew 的提示把 `openjdk@17`、`mysql@8.0` 加进 PATH；`brew services start mysql@8.0`。brew 装不了 `mysql@8.0` 时，用 MySQL 官网 8.0 的 macOS 安装包。
+- **Windows**：MySQL 官网 8.0 的 Windows 安装包（装成服务、端口 3306，步骤见 `doc/Windows启动后端.md` 第 2 节）；JDK 17 用 Eclipse Temurin 17 安装包；Node 22 安装包。命令在 Git Bash 里执行（`deploy/*.sh` 是 bash 脚本）。部署模式下的 nginx 可用 Windows 版 nginx。
 
 装好后确认：
 
 ```
 java -version        # 要显示 17
-mysql --version      # 要显示 8.4.x
+mysql --version      # 要显示 8.0.x
 node -v              # v22.x
 ```
 
@@ -190,7 +190,7 @@ journalctl -u egg-backend -n 50 --no-pager     # 看日志
 
 | 原来 | 现在 |
 |---|---|
-| `docker compose -f deploy/compose.dev.yml up -d`（起开发库） | 本机 MySQL 8.4 服务启动着即可（`sudo systemctl start mysql` / `brew services start mysql@8.4` / Windows 服务） |
+| `docker compose -f deploy/compose.dev.yml up -d`（起开发库） | 本机 MySQL 8.0 服务启动着即可（`sudo systemctl start mysql` / `brew services start mysql@8.0` / Windows 服务） |
 | `docker compose -f deploy/compose.yml up -d --build` | `deploy/run-backend.sh`（或 `systemctl restart egg-backend`）＋ `cd web && npm run build`，nginx 已配好时无需重启 |
 | `docker compose -f deploy/compose.yml ps` | `curl http://localhost/api/health`；`systemctl status egg-backend mysql nginx` |
 | `docker compose -f deploy/compose.yml logs backend` | 前台运行的终端；或 `journalctl -u egg-backend` |

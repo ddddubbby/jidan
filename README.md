@@ -12,7 +12,7 @@
 |---|---|
 | `doc/产品需求/鸡蛋采购入库解决方案-需求规格说明书 v7.md` | 需求（以它为准） |
 | `doc/开发规格/鸡蛋采购入库解决方案-开发规格说明书 v2.md` | 开发规格、任务看板（第 13 章）、偏离与变更记录（附录 E） |
-| `doc/本地启动指南-无Docker.md` | **本分支不用 Docker**：本机装 MySQL 8.4、JDK 17、Node 22、nginx 直接运行的完整步骤；指南里的 `docker compose` 命令在这里有对照 |
+| `doc/本地启动指南-无Docker.md` | **本分支不用 Docker**：本机装 MySQL 8.0、JDK 17、Node 22、nginx 直接运行的完整步骤（MySQL 8.4 建不了表，原因见这份文档的第 1 节）；指南里的 `docker compose` 命令在这里有对照 |
 | `doc/开发规格/移交与适配指南.md` | 部署、打包、联调、上线、维护的完整手册：交接清单（1.1）、验证状态表（第 4 章）、适配与排查（第 5 章） |
 | `lab/app-sim.html`、`lab/web-sim.html` | 界面原型（浏览器直接打开） |
 
@@ -22,7 +22,7 @@
 
 ### 1.1 部署后端与 Web（无 Docker，详见 `doc/本地启动指南-无Docker.md`）
 
-本机装好 MySQL 8.4、JDK 17、Node 22、nginx，按启动指南第 2 节建好 `egg` 库与账号，然后：
+本机装好 MySQL 8.0（不能用 8.4，原因见启动指南第 1 节）、JDK 17、Node 22、nginx，按启动指南第 2 节建好 `egg` 库与账号，然后：
 
 ```
 cp deploy/.env.example deploy/.env      # 至少改 EGG_DB_PASSWORD、EGG_DB_ROOT_PASSWORD，与建库时一致
