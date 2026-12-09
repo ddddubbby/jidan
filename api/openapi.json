@@ -2337,7 +2337,8 @@
           "password" : {
             "type" : "string",
             "maxLength" : 20,
-            "minLength" : 6
+            "minLength" : 6,
+            "pattern" : "(?s)(?![\\x00-\\x20]+\\z).*"
           }
         },
         "required" : [ "name", "phone" ]
@@ -2359,7 +2360,8 @@
           "password" : {
             "type" : "string",
             "maxLength" : 20,
-            "minLength" : 6
+            "minLength" : 6,
+            "pattern" : "(?s)(?![\\x00-\\x20]+\\z).*"
           }
         }
       },

@@ -26,16 +26,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class AccountController {
 
     private static final String PASSWORD_RULE = "密码要 6 至 20 位";
+    /** 至少一个字符大于 U+0020：登录的 @NotBlank 按 String.trim() 判空，全是这类字符的密码登不上。空串留给 @Size 报。 */
+    private static final String NOT_ALL_BLANK = "(?s)(?![\\x00-\\x20]+\\z).*";
+    private static final String NOT_ALL_BLANK_RULE = "密码不能全是空格";
 
     /** password 不带时由后端生成 6 位数字（多租户方案 9.3：租户管理员可以自己定，旧客户端不带）。 */
     public record NewAccount(
             @NotBlank(message = "填写姓名") String name,
             @NotBlank(message = "填写 11 位手机号") @Pattern(regexp = "1\\d{10}", message = "手机号要 11 位数字") String phone,
-            @Size(min = 6, max = 20, message = PASSWORD_RULE) String password) {
+            @Size(min = 6, max = 20, message = PASSWORD_RULE)
+            @Pattern(regexp = NOT_ALL_BLANK, message = NOT_ALL_BLANK_RULE) String password) {
     }
 
     /** 重置密码的请求体可以整个不带；不带请求体或不带 password 时由后端生成。 */
-    public record NewPassword(@Size(min = 6, max = 20, message = PASSWORD_RULE) String password) {
+    public record NewPassword(
+            @Size(min = 6, max = 20, message = PASSWORD_RULE)
+            @Pattern(regexp = NOT_ALL_BLANK, message = NOT_ALL_BLANK_RULE) String password) {
     }
 
     public record EnabledChange(@NotNull(message = "缺少启用状态") Boolean enabled) {

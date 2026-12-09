@@ -13,5 +13,7 @@ export function newPassword(): string {
 export function passwordProblem(password: string): string {
   if (password.length < 6) return '密码至少 6 位'
   if (password.length > 20) return '密码最多 20 位'
+  // 与后端一致：登录按 Java 的 trim() 判空，去掉的是 U+0020 及以下的字符
+  if (/^[\x00-\x20]*$/.test(password)) return '密码不能全是空格'
   return ''
 }
