@@ -67,8 +67,8 @@ class LoginLostOnConfirmTest {
 
     @Before
     fun setUp() {
-        // 实机版的设备是真蓝牙，Robolectric 里连不上
-        Assume.assumeTrue(DeviceFactory.isSim)
+        // 实机版的设备是真蓝牙，Robolectric 里连不上；演示版没有登录页，失效后立刻以演示账号重登
+        Assume.assumeTrue(DeviceFactory.isSim && !DemoMode.enabled)
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crashes += e }
         server = MockWebServer().apply { dispatcher = backend; start() }
     }

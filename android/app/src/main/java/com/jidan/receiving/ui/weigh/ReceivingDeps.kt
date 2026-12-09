@@ -19,6 +19,8 @@ interface ReceivingDeps {
     val catalog: CatalogRepository
     val orders: OrderRepository
     val orderDraft: OrderDraftStore
+
+    /** 此刻登录的账号的草稿：账号不同，拿到的就是另一份。 */
     val sessionStore: SessionStore
     val options: StateFlow<AppOptions>
     val scale: Scale
@@ -26,9 +28,6 @@ interface ReceivingDeps {
 
     /** 上一单用的热键皮重 id（Prefs 里的 `lastTareId`）。 */
     var lastTareId: Long?
-
-    /** 提交时登录失效：先登录，登录后回到汇总页。 */
-    var resumeSummaryAfterLogin: Boolean
 
     /** 取 `GET /app/bootstrap` 并让新选项生效；失败抛出。 */
     suspend fun fetchBootstrap(): BootstrapResponse

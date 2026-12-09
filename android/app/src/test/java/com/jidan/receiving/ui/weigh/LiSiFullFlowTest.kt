@@ -172,7 +172,6 @@ class LiSiFullFlowTest {
         val fakePrinter = FakePrinter(scope, FakePrinter.MINE_ID)
         override val printer = RecordingPrinter(fakePrinter)
         override var lastTareId: Long? = null
-        override var resumeSummaryAfterLogin = false
 
         override suspend fun fetchBootstrap(): BootstrapResponse {
             val b = AuthRepository(client).bootstrap()
@@ -182,7 +181,7 @@ class LiSiFullFlowTest {
     }
 
     /** [account] 在本机的称重草稿。 */
-    private fun drafts(account: String) = SessionStore(File(draftDir, "receiving_draft_$account.json"))
+    private fun drafts(account: String) = SessionStore.of(draftDir, account)
 
     /** 连上秤和打印机（模拟台里 LinkKeeper 做的事）。 */
     private suspend fun TestScope.connectDevices(deps: Deps) {
