@@ -274,6 +274,68 @@
         }
       }
     },
+    "/api/platform/tenants/{id}/chanjet" : {
+      "get" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "tenantChanjet",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChanjetView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "saveTenantChanjet",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChanjetForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChanjetView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/tenants/{id}/admins/{adminId}/enabled" : {
       "put" : {
         "tags" : [ "platform-tenant-controller" ],
@@ -2018,8 +2080,9 @@
             "type" : "string",
             "format" : "date-time"
           },
-          "chanjetFilled" : {
-            "type" : "boolean"
+          "chanjet" : {
+            "type" : "string",
+            "enum" : [ "FAKE", "FILLED", "MISSING" ]
           }
         }
       },
@@ -2031,6 +2094,91 @@
           }
         },
         "required" : [ "enabled" ]
+      },
+      "ChanjetForm" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string"
+          },
+          "tokenMode" : {
+            "type" : "string"
+          },
+          "appKey" : {
+            "type" : "string"
+          },
+          "bookId" : {
+            "type" : "string"
+          },
+          "appSecret" : {
+            "type" : "string"
+          },
+          "openToken" : {
+            "type" : "string"
+          },
+          "certificate" : {
+            "type" : "string"
+          },
+          "encryptKey" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ChanjetMissing" : {
+        "type" : "object",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ChanjetView" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string"
+          },
+          "tokenMode" : {
+            "type" : "string"
+          },
+          "appKey" : {
+            "type" : "string"
+          },
+          "bookId" : {
+            "type" : "string"
+          },
+          "appSecretFilled" : {
+            "type" : "boolean"
+          },
+          "openTokenFilled" : {
+            "type" : "boolean"
+          },
+          "certificateFilled" : {
+            "type" : "boolean"
+          },
+          "encryptKeyFilled" : {
+            "type" : "boolean"
+          },
+          "defaultMode" : {
+            "type" : "string"
+          },
+          "defaultTokenMode" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "FAKE", "FILLED", "MISSING" ]
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChanjetMissing"
+            }
+          }
+        }
       },
       "AccountView" : {
         "type" : "object",

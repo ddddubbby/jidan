@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { errorText } from '../../api/http'
-import { createTenant, listTenants, setTenantEnabled, type CreatedTenant, type Tenant } from '../../api/platform'
+import { chanjetText, createTenant, listTenants, setTenantEnabled, type CreatedTenant, type Tenant } from '../../api/platform'
 import AccountDrawer, { type NewAccountForm } from '../../ui/AccountDrawer.vue'
 import ConfirmDialog from '../../ui/ConfirmDialog.vue'
 import { dotTime } from '../../ui/date'
@@ -79,8 +79,8 @@ async function setEnabled(t: Tenant, enabled: boolean) {
         <td class="r wide">{{ t.scaleCount }}</td>
         <td class="num nb wide">{{ dotTime(t.lastLoginAt) }}</td>
         <td class="nb wide">
-          <span v-if="t.chanjetFilled">已填</span>
-          <RouterLink v-else class="link warn" :to="`/platform/tenants/${t.id}#chanjet`" @click.stop @keydown.enter.stop>未填</RouterLink>
+          <RouterLink v-if="t.chanjet === 'MISSING'" class="link warn" :to="`/platform/tenants/${t.id}#chanjet`" @click.stop @keydown.enter.stop>未填</RouterLink>
+          <span v-else-if="t.chanjet">{{ chanjetText[t.chanjet] }}</span>
         </td>
         <!-- 手机上的第二行：人数、最近登录、好生意 -->
         <td class="tmeta">
@@ -88,8 +88,8 @@ async function setEnabled(t: Tenant, enabled: boolean) {
             <span>管理员 {{ t.adminCount }}</span>
             <span>磅秤员 {{ t.scaleCount }}</span>
             <span>最近登录 {{ dotTime(t.lastLoginAt) }}</span>
-            <span v-if="t.chanjetFilled">好生意已填</span>
-            <RouterLink v-else class="link warn" :to="`/platform/tenants/${t.id}#chanjet`" @click.stop @keydown.enter.stop>好生意未填</RouterLink>
+            <RouterLink v-if="t.chanjet === 'MISSING'" class="link warn" :to="`/platform/tenants/${t.id}#chanjet`" @click.stop @keydown.enter.stop>好生意 未填</RouterLink>
+            <span v-else-if="t.chanjet">好生意 {{ chanjetText[t.chanjet] }}</span>
           </DotJoin>
         </td>
         <td class="r nb tops">
@@ -121,7 +121,6 @@ async function setEnabled(t: Tenant, enabled: boolean) {
 /* 停用的整行变灰：浅底、次级字色（准则 V1：整行浅底，不用一侧色条） */
 .t.tnt tr.off td { background: var(--sunken); color: var(--ink-2); }
 .t.tnt tr.off .tname b { color: var(--ink-2); }
-.link.warn { color: var(--warn); text-decoration-color: var(--warn); }
 .t.tnt .tmeta { display: none; }
 @media (max-width: 639px) {
   /* 手机上每家排成两行（与定价规则同一种排法）：上行公司名、停用或恢复；下行人数、最近登录、好生意 */

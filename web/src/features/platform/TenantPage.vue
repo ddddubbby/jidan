@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { errorText } from '../../api/http'
 import { adminsOf, listTenants, renameTenant, type Tenant } from '../../api/platform'
 import AccountsPanel from '../../ui/AccountsPanel.vue'
 import CellEdit from '../basics/CellEdit.vue'
+import ChanjetPanel from './ChanjetPanel.vue'
 
 // 平台后台的公司详情（多租户方案 9.2）：名称就地改；这家的管理员（新增、重置密码、停用与启用，与租户 Web 管磅秤员同一套）；
-// 好生意连接。连接表单等按公司分开的好生意合进来后再做，这里先只显示列表给的已填、未填
+// 这家的好生意连接（ChanjetPanel）
 const route = useRoute()
 const router = useRouter()
 const id = Number(route.params.id)
@@ -29,11 +30,7 @@ async function load() {
   }
 }
 
-onMounted(async () => {
-  await load()
-  // 从列表上的“好生意未填”点进来时，直接看到那一块
-  if (route.hash === '#chanjet') nextTick(() => document.getElementById('chanjet')?.scrollIntoView())
-})
+onMounted(load)
 
 async function rename(name: string) {
   tenant.value = await renameTenant(id, name)
@@ -60,10 +57,8 @@ async function rename(name: string) {
       </AccountsPanel>
     </section>
 
-    <section id="chanjet" class="tnsec">
-      <div class="tnsechd"><h2>好生意连接</h2></div>
-      <p :class="{ warnmark: !tenant.chanjetFilled }">{{ tenant.chanjetFilled ? '已填' : '未填' }}</p>
-    </section>
+    <!-- 从列表上的“好生意未填”点进来时直达第一个缺的格子 -->
+    <ChanjetPanel :tenant-id="id" :jump="route.hash === '#chanjet'" @state="(s) => tenant && (tenant.chanjet = s)" />
   </template>
 </template>
 

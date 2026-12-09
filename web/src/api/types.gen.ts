@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/tenants/{id}/chanjet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenantChanjet"];
+        put: operations["saveTenantChanjet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/tenants/{id}/admins/{adminId}/enabled": {
         parameters: {
             query?: never;
@@ -888,10 +904,40 @@ export interface components {
             scaleCount?: number;
             /** Format: date-time */
             lastLoginAt?: string;
-            chanjetFilled?: boolean;
+            /** @enum {string} */
+            chanjet?: "FAKE" | "FILLED" | "MISSING";
         };
         EnabledChange: {
             enabled: boolean;
+        };
+        ChanjetForm: {
+            mode?: string;
+            tokenMode?: string;
+            appKey?: string;
+            bookId?: string;
+            appSecret?: string;
+            openToken?: string;
+            certificate?: string;
+            encryptKey?: string;
+        };
+        ChanjetMissing: {
+            field?: string;
+            label?: string;
+        };
+        ChanjetView: {
+            mode?: string;
+            tokenMode?: string;
+            appKey?: string;
+            bookId?: string;
+            appSecretFilled?: boolean;
+            openTokenFilled?: boolean;
+            certificateFilled?: boolean;
+            encryptKeyFilled?: boolean;
+            defaultMode?: string;
+            defaultTokenMode?: string;
+            /** @enum {string} */
+            state?: "FAKE" | "FILLED" | "MISSING";
+            missing?: components["schemas"]["ChanjetMissing"][];
         };
         AccountView: {
             /** Format: int64 */
@@ -1591,6 +1637,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TenantSummary"];
+                };
+            };
+        };
+    };
+    tenantChanjet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChanjetView"];
+                };
+            };
+        };
+    };
+    saveTenantChanjet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChanjetForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChanjetView"];
                 };
             };
         };
