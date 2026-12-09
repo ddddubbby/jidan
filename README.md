@@ -121,10 +121,10 @@ APP 登录页的“服务器”填 `http://<服务器地址>:<端口>`，用磅�
 | `api/openapi.json` | 接口快照 |
 | `tools/ui-compare/` | APP 与原型的截图对照、孤字检查 |
 
-本机开发（无 Docker，详见 `doc/本地启动指南-无Docker.md` 第 4 节；本机 MySQL 8.4 里先建好 `egg` 库、账号 egg/egg）。后端默认监听 8001、连真实好生意、不写演示数据，开发时用模拟好生意与演示数据：
+本机开发（无 Docker，详见 `doc/本地启动指南-无Docker.md` 第 4 节；本机 MySQL 8.0 里先按启动指南第 2 节建好 `egg` 库与账号 egg/egg）。后端默认监听 8001、连真实好生意、不写演示数据，默认的库账号也不是 egg/egg。开发时在命令里写明库账号，并用模拟好生意与演示数据：
 
 ```
-cd backend && EGG_SEED_DEMO=true CHANJET_MODE=fake ./mvnw spring-boot:run
+cd backend && EGG_DB_USER=egg EGG_DB_PASSWORD=egg EGG_SEED_DEMO=true CHANJET_MODE=fake ./mvnw spring-boot:run
 cd web && npm run dev
 ```
 

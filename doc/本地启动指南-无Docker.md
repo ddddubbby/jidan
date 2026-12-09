@@ -66,7 +66,7 @@ GRANT ALL ON `eggtest\_%`.* TO 'egg_test'@'127.0.0.1';
 CREATE DATABASE IF NOT EXISTS eggtest_base CHARACTER SET utf8mb4;
 ```
 
-上面的 `egg`/`egg` 是开发用的默认值（与 `backend/src/main/resources/application.yml` 的默认值一致）。正式部署把密码换掉，并同步写进 `deploy/.env`。
+上面的 `egg`/`egg` 是开发用的账号密码。`backend/src/main/resources/application.yml` 里的默认账号不是它，开发模式要在命令里写明（第 4 节）。正式部署把密码换掉，并同步写进 `deploy/.env`。
 表不用手建：后端第一次启动时由 Flyway 自动建好 19 张表（另有 Flyway 自己的 `flyway_schema_history`）。
 
 ---
@@ -98,9 +98,9 @@ cp deploy/.env.example deploy/.env
 三个终端，分别：
 
 ```
-# 1) 后端：连本机 3306 的 egg 库（application.yml 默认值，账号 egg/egg），监听 8001。
+# 1) 后端：连本机 3306 的 egg 库，监听 8001。库账号写明第 2 节建的 egg/egg（application.yml 的默认账号不是它）。
 #    application.yml 默认连真实好生意、不写演示数据；开发时用模拟好生意与演示数据
-cd backend && EGG_SEED_DEMO=true CHANJET_MODE=fake ./mvnw spring-boot:run
+cd backend && EGG_DB_USER=egg EGG_DB_PASSWORD=egg EGG_SEED_DEMO=true CHANJET_MODE=fake ./mvnw spring-boot:run
 
 # 2) Web：Vite 开发服务器，/api 自动转到 http://localhost:8001
 cd web && npm ci && npm run dev
@@ -108,7 +108,7 @@ cd web && npm ci && npm run dev
 
 浏览器打开 `http://localhost:5173`，用演示账号登录（管理员 王会计 `13900002222` / `admin-demo-1234`；第二家公司的管理员 赵会计 `13900004444`，密码相同）。平台后台在 `http://localhost:5173/platform/login`（演示平台管理员 `13900009999` / `platform-demo-1234`）。各演示账号见 `deploy/.env.example`。
 
-- 开发模式不读 `deploy/.env`；要改库地址或账号，用环境变量覆盖，例如 `EGG_DB_URL='jdbc:mysql://127.0.0.1:3307/egg?characterEncoding=utf8&connectionTimeZone=Asia/Shanghai' EGG_DB_PASSWORD=xxx ./mvnw spring-boot:run`。
+- 开发模式不读 `deploy/.env`；要改库地址或账号，用环境变量覆盖，例如 `EGG_DB_URL='jdbc:mysql://127.0.0.1:3307/egg?characterEncoding=utf8&connectionTimeZone=Asia/Shanghai' EGG_DB_USER=egg EGG_DB_PASSWORD=xxx ./mvnw spring-boot:run`。
 - 后端不在本机 8001 时，Web 用 `API_TARGET=http://<地址>:<端口> npm run dev`。
 - 真手机连开发机：APP 登录页“服务器”填 `http://<开发机局域网 IP>:8001`（直连后端）；安卓模拟器填 `http://10.0.2.2:8001`。
 
@@ -209,6 +209,7 @@ journalctl -u egg-backend -n 50 --no-pager     # 看日志
 |---|---|
 | 后端启动报 `Communications link failure` | MySQL 没启动，或 `.env` 里的主机、端口不对 |
 | 报 `Access denied for user 'egg'` | `.env` 的 `EGG_DB_USER/PASSWORD` 与第 2 节建的不一致；或只建了 `'egg'@'localhost'`、没建 `'egg'@'127.0.0.1'` |
+| 开发模式报 `Access denied for user`，引号里的用户名不是 `egg` | 命令里没写 `EGG_DB_USER=egg EGG_DB_PASSWORD=egg`，后端用了 `application.yml` 的默认账号（第 4 节） |
 | 报 `Unsupported class file major version` 或 `release version 17 not supported` | 用的不是 JDK 17：`java -version`，按第 1 节设 `JAVA_HOME` |
 | 连库测试报“这个账号做不了”（建库、删库） | 没按第 2 节给 `egg_test` 授 `eggtest\_%` 的权限，或 `EGG_TEST_DB_URL` 里的账号不对 |
 | 连库测试全部跳过 | 没设 `EGG_TEST_DB_URL`（第 4 节） |

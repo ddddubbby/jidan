@@ -53,7 +53,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
    GRANT ALL ON egg.* TO 'egg'@'127.0.0.1';
    ```
 
-   `egg`/`egg` 是开发默认值；要换密码，同时写进第 3 步的 `deploy\.env`。要跑后端的连库测试，再执行原指南第 2 节里建 `egg_test` 账号与 `eggtest_base` 库的几行（这个账号要能建库、删库）。
+   `egg`/`egg` 是开发用的账号密码。`application.yml` 的默认账号不是它，开发方式要先在窗口里设（第 4 步 B）。要换密码，同时写进第 3 步的 `deploy\.env`。要跑后端的连库测试，再执行原指南第 2 节里建 `egg_test` 账号与 `eggtest_base` 库的几行（这个账号要能建库、删库）。
    表不用手建，后端第一次启动时 Flyway 自动建好。
 
 ## 3 配置 `deploy\.env`
@@ -83,28 +83,29 @@ powershell -ExecutionPolicy Bypass -File deploy\run-backend.ps1
 
 **B. 开发方式（改代码时用，不读 `.env`）**
 
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
-```
-
-用的是 `application.yml` 的默认值：本机 3306 的 `egg` 库，账号 `egg`/`egg`，监听 8001，连真实好生意，不写演示数据。要改哪项就在**同一个窗口**先设环境变量，例如开发时用模拟好生意与演示数据是 `$env:CHANJET_MODE = 'fake'`、`$env:EGG_SEED_DEMO = 'true'`：
+不设环境变量时用 `application.yml` 的默认值：本机 3306 的 `egg` 库，监听 8001，连真实好生意，不写演示数据。默认的库账号不是第 2 步建的 `egg`/`egg`，直接启动会报 `Access denied`。在**同一个窗口**先设库账号，开发时再设模拟好生意与演示数据：
 
 ```powershell
 # PowerShell
-$env:EGG_DB_PASSWORD = '你的库密码'
-$env:CHANJET_MODE = 'real'
+cd backend
+$env:EGG_DB_USER = 'egg'
+$env:EGG_DB_PASSWORD = 'egg'
+$env:EGG_SEED_DEMO = 'true'
+$env:CHANJET_MODE = 'fake'
 .\mvnw.cmd spring-boot:run
 ```
 
 ```bat
 :: cmd
-set EGG_DB_PASSWORD=你的库密码
-set CHANJET_MODE=real
+cd backend
+set EGG_DB_USER=egg
+set EGG_DB_PASSWORD=egg
+set EGG_SEED_DEMO=true
+set CHANJET_MODE=fake
 mvnw.cmd spring-boot:run
 ```
 
-这样设的变量只在当前窗口有效，关掉就没了，也不会落到任何文件里。可设的变量名见 `deploy\.env.example`。
+库密码换过的，把 `EGG_DB_PASSWORD` 换成你的密码；要连真实好生意，`CHANJET_MODE` 设成 `real`。这样设的变量只在当前窗口有效，关掉就没了，也不会落到任何文件里。可设的变量名见 `deploy\.env.example`。
 
 第一次运行 `mvnw.cmd` 会下载 Maven 和依赖，要几分钟，需要能上网。
 
@@ -128,6 +129,7 @@ mvnw.cmd spring-boot:run
 | `'java' 不是内部或外部命令` / `release version 17 not supported` | JDK 17 没进 PATH，按第 1 步设 `JAVA_HOME` 和 `Path` 后新开窗口 |
 | `Communications link failure` | MySQL 服务没起：`Get-Service MySQL80`，没在运行就 `Start-Service MySQL80`（管理员窗口） |
 | `Access denied for user 'egg'` | `.env` 的账号密码与第 2 步建的不一致，或缺 `'egg'@'127.0.0.1'` |
+| 开发方式报 `Access denied for user`，引号里的用户名不是 `egg` | 窗口里没先设 `EGG_DB_USER`、`EGG_DB_PASSWORD`（第 4 步 B） |
 | `Port 8080 was already in use` | `netstat -ano \| findstr :8080` 找到占用的进程；或在 `.env` 里改 `EGG_PORT` |
 | 管理员中文姓名乱码 | `.env` 不是 UTF-8 保存的，用记事本另存为 UTF-8 |
 | `mvnw.cmd` 下载失败 | 网络或代理问题：在 `%USERPROFILE%\.m2\settings.xml` 配代理，或换能上网的网络 |
