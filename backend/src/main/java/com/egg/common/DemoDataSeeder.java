@@ -86,7 +86,8 @@ public class DemoDataSeeder implements ApplicationRunner {
                 seed(LocalDate.now());
                 seeded = true;
             }
-            // 与 1 号公司分开判断：已有演示数据的库升级后也补上第二家
+            // 与 1 号公司分开判断：多租户以前写入的演示库升级后也补上平台管理员与第二家
+            seeded |= seedPlatformAdmin();
             if (!secondTenantTaken()) {
                 seedSecondTenant(LocalDate.now());
                 seeded = true;
@@ -122,11 +123,16 @@ public class DemoDataSeeder implements ApplicationRunner {
         account("张师傅", "13900001111", DEMO_SCALE_PASSWORD, "SCALE", true, today.atTime(7, 42), enc);
         account("刘师傅", "13900003333", DEMO_SCALE_PASSWORD, "SCALE", false, today.minusDays(30).atTime(16, 10), enc);
         account("王会计", "13900002222", DEMO_ADMIN_PASSWORD, "ADMIN", true, null, enc);
-        // 演示用的平台管理员（多租户方案第 10 节）。平台管理员不分公司，表里没有 tenant_id
-        if (jdbc.queryForObject("SELECT COUNT(*) FROM platform_admin WHERE phone = ?", Integer.class, "13900009999") == 0) {
-            jdbc.update("INSERT INTO platform_admin (name, phone, password_hash) VALUES (?,?,?)",
-                    "平台管理员", "13900009999", enc.encode(DEMO_PLATFORM_PASSWORD));
+    }
+
+    /** 演示用的平台管理员（多租户方案第 10 节）。平台管理员不分公司，表里没有 tenant_id。 */
+    private boolean seedPlatformAdmin() {
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM platform_admin WHERE phone = ?", Integer.class, "13900009999") > 0) {
+            return false;
         }
+        jdbc.update("INSERT INTO platform_admin (name, phone, password_hash) VALUES (?,?,?)",
+                "平台管理员", "13900009999", new BCryptPasswordEncoder().encode(DEMO_PLATFORM_PASSWORD));
+        return true;
     }
 
     private void account(String name, String phone, String password, String role, boolean enabled,
