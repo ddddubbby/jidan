@@ -74,13 +74,10 @@ class AppContainer(context: Context) : ReceivingDeps {
     override val catalog = CatalogRepository(apiClient)
     override val orders = OrderRepository(apiClient)
     override val orderDraft = OrderDraftStore()
-    override val sessionStore = SessionStore(appContext)
 
-    /**
-     * 提交时登录失效：先登录，登录后回到汇总页（单据草稿不丢，APP-10）。
-     * 进程内标志；清会话不清草稿。
-     */
-    @Volatile override var resumeSummaryAfterLogin: Boolean = false
+    /** 此刻登录的账号在本机的称重草稿（多租户方案 8.2）。 */
+    override val sessionStore: SessionStore
+        get() = SessionStore.of(appContext.filesDir, _session.value?.phone.orEmpty())
 
     override var lastTareId: Long?
         get() = prefs.lastTareId

@@ -19,11 +19,11 @@ import com.jidan.receiving.core.WeighOutcome
 import com.jidan.receiving.core.WeighPhase
 import com.jidan.receiving.core.WeighingMachine
 import com.jidan.receiving.core.sum
-import com.jidan.receiving.data.ApiError
 import com.jidan.receiving.data.BatchNo
 import com.jidan.receiving.data.QuoteResult
 import com.jidan.receiving.data.RulePatch
 import com.jidan.receiving.data.RuleViewDto
+import com.jidan.receiving.data.SessionStore
 import com.jidan.receiving.data.SubmitBoxRequest
 import com.jidan.receiving.data.SubmitRequest
 import com.jidan.receiving.data.SubmittedDto
@@ -429,6 +429,9 @@ class ReceivingViewModel(
     /** 已提交：单子已交给后端，内存里只留箱子供完成页补打；流水只读。 */
     private var submitted = false
 
+    /** 内存里这张单存在哪份草稿：开单时登录的那个账号的。 */
+    private var store: SessionStore? = null
+
     private val locked: Boolean get() = confirmed || submitted
 
     /** 上一句语音报的称重框状态（[speech]）。记在这里而不是称重页：转屏、改字号重建页面时不重说。 */
@@ -499,12 +502,16 @@ class ReceivingViewModel(
     fun startFromDraft() {
         // 上一单已提交、只为完成页补打留着：开新单前先清掉
         if (submitted) resetAll()
+        // 换了账号登录：内存里上一个账号的单不给他看，那份草稿留在本机，原账号再登录接着用
+        val drafts = container.sessionStore
+        if (store != null && store != drafts) resetAll(keepOrderDraft = true)
+        store = drafts
         if (session != null) {
             publish()
             return
         }
         if (startJob?.isActive == true) return
-        val saved = container.sessionStore.load()
+        val saved = drafts.load()
         val h = container.orderDraft.header.value
         if (saved == null && !h.ready) return
         startJob = viewModelScope.launch {
@@ -636,6 +643,12 @@ class ReceivingViewModel(
         }
     }
 
+    /**
+     * 重新登录后直接回汇总页：内存里有 [drafts] 这个账号确认计量完毕、还没提交的单
+     * （确认后或提交时登录失效，APP-10）。换了账号不回，那是别人的单。
+     */
+    fun resumesOnSummary(drafts: SessionStore): Boolean = confirmed && session != null && store == drafts
+
     /** 返回计量：解锁流水继续称（原型 `back`）。 */
     fun backToWeigh() {
         confirmed = false
@@ -679,9 +692,6 @@ class ReceivingViewModel(
                 )
                 finishSubmit(s, submitted, q)
             } catch (e: Throwable) {
-                if (e is ApiError && (e.code == "UNAUTHENTICATED" || e.status == 401)) {
-                    container.resumeSummaryAfterLogin = true
-                }
                 _summary.update {
                     it.copy(
                         submitting = false,
@@ -698,7 +708,7 @@ class ReceivingViewModel(
         val readyAt = _done.value.readyAgainAt
         if (clock() < readyAt) return
         if (printQueue.job.value != null) return // 标签还在打，打完再收一单
-        container.sessionStore.clear()
+        store?.clear()
         resetAll()
         viewModelScope.launch { _nav.emit(ReceivingNav.ToCreate) }
     }
@@ -735,7 +745,7 @@ class ReceivingViewModel(
         )
         // 提交成功清草稿与建单四项。内存里的箱留着、打印队列不停：没打完的接着打，
         // 完成页还能补打（APP-07；附录 C 第 17 条：提交后的补打不回写后端）。流水从此只读。
-        container.sessionStore.clear()
+        store?.clear()
         container.orderDraft.clear()
         ctl.detach()
         confirmed = false
@@ -1078,7 +1088,7 @@ class ReceivingViewModel(
      */
     fun leaveWeigh(): LeaveWeigh {
         if (hasBoxes()) return LeaveWeigh.NeedConfirm
-        container.sessionStore.clear()
+        store?.clear()
         resetAll(keepOrderDraft = true)
         return LeaveWeigh.Left
     }
@@ -1086,7 +1096,7 @@ class ReceivingViewModel(
     /** 放弃整单：清草稿与内存，回到建单。 */
     fun abandon() {
         printQueue.stop()
-        container.sessionStore.clear()
+        store?.clear()
         clear()
     }
 
@@ -1176,7 +1186,7 @@ class ReceivingViewModel(
     }
 
     private fun persist() {
-        session?.let { container.sessionStore.save(it) }
+        session?.let { store?.save(it) }
     }
 
     private fun flash(text: String, ok: Boolean) {

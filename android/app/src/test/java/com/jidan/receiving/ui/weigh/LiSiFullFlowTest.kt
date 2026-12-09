@@ -162,14 +162,16 @@ class LiSiFullFlowTest {
         override val catalog = CatalogRepository(client)
         override val orders = OrderRepository(client)
         override val orderDraft = OrderDraftStore()
-        override val sessionStore = SessionStore(File(draftDir, "receiving_draft.json"))
+
+        /** 此刻登录的账号（手机号）；与 AppContainer 一样，草稿取这个账号的那份。 */
+        var account = OWNER_PHONE
+        override val sessionStore get() = drafts(account)
         private val _options = MutableStateFlow(AppOptions.defaults())
         override val options: StateFlow<AppOptions> = _options
         override val scale = FakeScale(scope, FakeScale.MINE_ID)
         val fakePrinter = FakePrinter(scope, FakePrinter.MINE_ID)
         override val printer = RecordingPrinter(fakePrinter)
         override var lastTareId: Long? = null
-        override var resumeSummaryAfterLogin = false
 
         override suspend fun fetchBootstrap(): BootstrapResponse {
             val b = AuthRepository(client).bootstrap()
@@ -177,6 +179,9 @@ class LiSiFullFlowTest {
             return b
         }
     }
+
+    /** [account] 在本机的称重草稿。 */
+    private fun drafts(account: String) = SessionStore.of(draftDir, account)
 
     /** 连上秤和打印机（模拟台里 LinkKeeper 做的事）。 */
     private suspend fun TestScope.connectDevices(deps: Deps) {
@@ -561,8 +566,56 @@ class LiSiFullFlowTest {
         assertEquals(emptyList(), contract.violations.toList())
     }
 
+    /**
+     * 草稿只属于存它的账号（多租户方案 8.2）：一个磅秤员称了一箱后登录失效，同一台手机换另一个账号登录，
+     * 看不到那张单、开的是自己的新单；原账号再登录，那张单还在，接着能提交。
+     */
+    @Test
+    fun anotherAccountOnThePhoneDoesNotSeeTheDraftAndTheOwnerGetsItBack() = flow { deps, vm, navs ->
+        deps.createOrder()
+        connectDevices(deps)
+        vm.startFromDraft()
+        until("进入称重") { vm.ui.value.ready }
+        weighOneBox(deps, vm)
+
+        // 登录失效：AppContainer.clearSession 清掉建单四项，不清草稿。换另一个账号登录
+        deps.orderDraft.clear()
+        deps.account = OTHER_PHONE
+        assertFalse(deps.sessionStore.exists()) // 登录后据此留在建单页（LoginFragment）
+        deps.createOrder()
+        deps.pickFarmer(12, "王秀英")
+        vm.startFromDraft()
+        until("换账号后进入称重") { vm.ui.value.ready }
+        assertEquals("王秀英", vm.ui.value.farmerName)
+        assertEquals(emptyList(), vm.ui.value.boxes)
+        // 原账号的草稿没被改写
+        assertEquals("李四", drafts(OWNER_PHONE).load()?.farmer?.name)
+        assertEquals(1, drafts(OWNER_PHONE).load()?.boxes?.size)
+
+        // 原账号再登录：那张单接着用，能提交
+        deps.orderDraft.clear()
+        deps.account = OWNER_PHONE
+        assertTrue(deps.sessionStore.exists())
+        vm.startFromDraft()
+        until("原账号进入称重") { vm.ui.value.ready && vm.ui.value.farmerName == "李四" }
+        assertEquals(listOf(Jin.of(46.5)), vm.ui.value.boxes.map { it.net })
+        vm.onConfirmWeighing()
+        until("计价回来") { vm.summary.value.quote != null }
+        vm.submitOrder()
+        until("提交完成") { navs.contains(ReceivingNav.ToDone) }
+        val body = calls.last { it.method == "POST" && it.path == "/api/orders" }.json
+        assertEquals(11L, body.get("vendorId").asLong)
+        assertEquals(1, body.getAsJsonArray("boxes").size())
+        assertFalse(drafts(OWNER_PHONE).exists())
+        assertEquals(emptyList(), contract.violations.toList())
+    }
+
     private companion object {
         const val TOKEN = "test-token"
+
+        /** 同一台手机上先后登录的两个磅秤员（可以是两家公司的）。 */
+        const val OWNER_PHONE = "13700001111"
+        const val OTHER_PHONE = "13900001111"
         /** 回放用的规则号：计价与提交都带它（商品、规格由后端取自规则） */
         const val RULE_ID = 61L
 
