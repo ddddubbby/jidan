@@ -51,7 +51,7 @@ class AccountPasswordTest {
 
     @BeforeEach
     void setUp() {
-        when(auth.byToken("admin")).thenReturn(new CurrentUser(1, "王会计", "13900002222", Role.ADMIN));
+        when(auth.byToken("admin")).thenReturn(new CurrentUser(1, "王会计", "13900002222", Role.ADMIN, 1));
         Account scale = new Account();
         scale.id = SCALE_ID;
         scale.name = "张师傅";
