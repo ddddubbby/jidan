@@ -49,8 +49,9 @@ public class AccountService {
                 .collect(Collectors.toMap(a -> a.id, a -> a.name));
     }
 
-    public WithPassword create(String name, String phone, long by) {
-        String password = generatePassword();
+    /** password 为 null 时生成；不为 null 时已在接口上校验过长度，原样使用。 */
+    public WithPassword create(String name, String phone, String password, long by) {
+        password = chosenOrGenerated(password);
         Account a = new Account();
         a.name = name.trim();
         a.phone = phone;
@@ -67,9 +68,9 @@ public class AccountService {
         return new WithPassword(view(a), password);
     }
 
-    public WithPassword resetPassword(long id, long by) {
-        Account a = scaleAccount(id);
-        String password = generatePassword();
+    public WithPassword resetPassword(long id, String password, long by) {
+        scaleAccount(id);
+        password = chosenOrGenerated(password);
         accounts.changeAndRevoke(id, encoder.encode(password), null, by);
         return new WithPassword(view(accounts.selectById(id)), password);
     }
@@ -88,9 +89,9 @@ public class AccountService {
         return a;
     }
 
-    /** 6 位数字：磅秤员在手机上输，原型也是这个长度。 */
-    private String generatePassword() {
-        return String.valueOf(100000 + random.nextInt(900000));
+    /** 管理员没定时生成 6 位数字：磅秤员在手机上输，原型也是这个长度。Web 密码框预填同样的规则。 */
+    private String chosenOrGenerated(String password) {
+        return password != null ? password : String.valueOf(100000 + random.nextInt(900000));
     }
 
     private static AccountView view(Account a) {

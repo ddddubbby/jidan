@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { listAccounts, resetPassword, setAccountEnabled, type Account, type WithPassword } from '../../api/accounts'
+import { listAccounts, setAccountEnabled, type Account, type WithPassword } from '../../api/accounts'
 import { errorText } from '../../api/http'
 import ConfirmDialog from '../../ui/ConfirmDialog.vue'
 import { dot } from '../../ui/date'
 import { fmtPhone } from '../../ui/phone'
 import { toast } from '../../ui/toast'
 import AccountDrawer from './AccountDrawer.vue'
+import ResetPasswordDialog from './ResetPasswordDialog.vue'
 
-// 原型 pageAccounts：磅秤员账号。初始密码与重置后的新密码由后端生成，只在这一次响应里出现，
-// 这里用一个只有“完成”的提示框显示，可复制。
+// 原型 pageAccounts：磅秤员账号。初始密码与重置后的新密码由管理员在密码框里定（预填生成的 6 位数字），
+// 保存后用一个只有“完成”的提示框再显示一次，可复制。
 const accounts = ref<Account[]>([])
 const loaded = ref(false)
 const error = ref('')
@@ -49,15 +50,8 @@ function askReset(a: Account) {
   resetOpen.value = true
 }
 
-async function doReset() {
-  const a = resetting.value
-  if (!a?.id) return
-  try {
-    const r = await resetPassword(a.id)
-    showPassword(`已重置${a.name}的密码`, a, r)
-  } catch (e) {
-    toast(errorText(e))
-  }
+function onReset(r: WithPassword) {
+  showPassword(`已重置${r.account?.name ?? ''}的密码`, r.account, r)
 }
 
 async function toggle(a: Account) {
@@ -132,17 +126,15 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
 
   <AccountDrawer v-model:open="drawer" :accounts="accounts" @created="onCreated" />
 
-  <ConfirmDialog v-model:open="resetOpen" :title="`重置${resetting?.name ?? ''}的密码？`" confirm-text="重置密码" tone="dark" @confirm="doReset">
-    <p>{{ resetting?.name }}正在用的 APP 会退出登录，旧密码不能再用</p>
-  </ConfirmDialog>
+  <ResetPasswordDialog v-model:open="resetOpen" :account="resetting" @done="onReset" />
 
   <ConfirmDialog v-model:open="pwOpen" :title="shown?.title ?? ''" confirm-text="完成" hide-cancel>
     <p>{{ shown?.name }} · <span class="num">{{ fmtPhone(shown?.phone ?? '') }}</span></p>
     <div class="pwshow">
-      <b data-testid="initial-password">{{ shown?.password }}</b>
+      <b data-testid="initial-password" :title="shown?.password">{{ (shown?.password ?? '').replaceAll(' ', '␣') }}</b>
       <button class="btn sm" @click="copy">{{ copyState === 'ok' ? '已复制' : copyState === 'fail' ? '复制失败，手动抄下' : '复制' }}</button>
     </div>
-    <p class="note">只显示这一次</p>
+    <p class="note">只显示这一次<template v-if="shown?.password.includes(' ')">，␣ 是空格</template></p>
   </ConfirmDialog>
 </template>
 
@@ -158,5 +150,5 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
   .acops { flex-direction: column; align-items: flex-end; gap: var(--sp-1); }
 }
 .pwshow { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-4) 0 0; flex-wrap: wrap; }
-.pwshow b { font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.pwshow b { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 </style>

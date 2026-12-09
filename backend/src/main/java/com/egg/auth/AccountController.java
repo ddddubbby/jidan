@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 import com.egg.auth.AccountService.AccountView;
 import com.egg.auth.AccountService.WithPassword;
@@ -24,9 +25,27 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/accounts")
 public class AccountController {
 
+    private static final String PASSWORD_RULE = "密码要 6 至 20 位";
+    /**
+     * 管理员要把密码念给磅秤员、磅秤员在手机上照着输：只允许可见的 ASCII 字符（字母、数字、英文符号）和中间的空格。
+     * 全角空格、不换行空格、零宽字符、控制字符在“只显示一次”的密码里看不出来；首尾空格同理；全是空格的过不了登录的 @NotBlank。
+     * 空串留给 @Size 报。
+     */
+    private static final String TYPABLE = "(?!\\x20)[\\x20-\\x7E]*(?<!\\x20)";
+    private static final String TYPABLE_RULE = "密码只能用字母、数字和英文符号，空格只能在中间";
+
+    /** password 不带时由后端生成 6 位数字（多租户方案 9.3：租户管理员可以自己定，旧客户端不带）。 */
     public record NewAccount(
             @NotBlank(message = "填写姓名") String name,
-            @NotBlank(message = "填写 11 位手机号") @Pattern(regexp = "1\\d{10}", message = "手机号要 11 位数字") String phone) {
+            @NotBlank(message = "填写 11 位手机号") @Pattern(regexp = "1\\d{10}", message = "手机号要 11 位数字") String phone,
+            @Size(min = 6, max = 20, message = PASSWORD_RULE)
+            @Pattern(regexp = TYPABLE, message = TYPABLE_RULE) String password) {
+    }
+
+    /** 重置密码的请求体可以整个不带；不带请求体或不带 password 时由后端生成。 */
+    public record NewPassword(
+            @Size(min = 6, max = 20, message = PASSWORD_RULE)
+            @Pattern(regexp = TYPABLE, message = TYPABLE_RULE) String password) {
     }
 
     public record EnabledChange(@NotNull(message = "缺少启用状态") Boolean enabled) {
@@ -45,12 +64,13 @@ public class AccountController {
 
     @PostMapping
     public WithPassword create(@Valid @RequestBody NewAccount body, CurrentUser me) {
-        return service.create(body.name(), body.phone(), me.id());
+        return service.create(body.name(), body.phone(), body.password(), me.id());
     }
 
     @PostMapping("/{id}/reset-password")
-    public WithPassword resetPassword(@PathVariable long id, CurrentUser me) {
-        return service.resetPassword(id, me.id());
+    public WithPassword resetPassword(@PathVariable long id, @Valid @RequestBody(required = false) NewPassword body,
+            CurrentUser me) {
+        return service.resetPassword(id, body == null ? null : body.password(), me.id());
     }
 
     @PutMapping("/{id}/enabled")
