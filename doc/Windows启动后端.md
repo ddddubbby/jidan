@@ -53,7 +53,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
    GRANT ALL ON egg.* TO 'egg'@'127.0.0.1';
    ```
 
-   `egg`/`egg` 是开发默认值；要换密码，同时写进第 3 步的 `deploy\.env`。要跑自动化测试的话，再执行原指南第 2 节里建 `egg_test` 账号的几行。
+   `egg`/`egg` 是开发默认值；要换密码，同时写进第 3 步的 `deploy\.env`。要跑后端的连库测试，再执行原指南第 2 节里建 `egg_test` 账号与 `eggtest_base` 库的几行（这个账号要能建库、删库）。
    表不用手建，后端第一次启动时 Flyway 自动建好。
 
 ## 3 配置 `deploy\.env`
@@ -88,7 +88,7 @@ cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
-用的是 `application.yml` 的默认值（本机 3306 的 `egg` 库，账号 `egg`/`egg`，模拟好生意，带演示数据）。要改哪项就在**同一个窗口**先设环境变量：
+用的是 `application.yml` 的默认值：本机 3306 的 `egg` 库，账号 `egg`/`egg`，监听 8001，连真实好生意，不写演示数据。要改哪项就在**同一个窗口**先设环境变量，例如开发时用模拟好生意与演示数据是 `$env:CHANJET_MODE = 'fake'`、`$env:EGG_SEED_DEMO = 'true'`：
 
 ```powershell
 # PowerShell
@@ -110,7 +110,7 @@ mvnw.cmd spring-boot:run
 
 ## 5 确认启动成功
 
-1. 窗口里最后出现 `Tomcat started on port 8080` 和 `Started EggApplication`，且没有红色的 `ERROR`。
+1. 窗口里最后出现 `Tomcat started on port 8080` 和 `Started EggApplication`，且没有红色的 `ERROR`。端口是 `.env` 的 `EGG_PORT`；开发方式没读 `.env`，是 8001，下面两步的 8080 跟着换。
 2. 另开一个 PowerShell：
 
    ```powershell
@@ -132,4 +132,11 @@ mvnw.cmd spring-boot:run
 | 管理员中文姓名乱码 | `.env` 不是 UTF-8 保存的，用记事本另存为 UTF-8 |
 | `mvnw.cmd` 下载失败 | 网络或代理问题：在 `%USERPROFILE%\.m2\settings.xml` 配代理，或换能上网的网络 |
 
-跑后端自动化测试：`cd backend; .\mvnw.cmd verify`（Windows 上没有 `make`，这条等同 `make verify-backend`，要先建 `egg_test` 账号）。
+跑后端自动化测试：`cd backend; .\mvnw.cmd verify`（Windows 上没有 `make`，这条等同 `make verify-backend`）。连库测试只在设了 `EGG_TEST_DB_URL` 时跑，没设就跳过，要先建 `egg_test` 账号：
+
+```powershell
+$env:EGG_TEST_DB_URL = 'jdbc:mysql://127.0.0.1:3306/eggtest_base?user=egg_test&password=egg_test&characterEncoding=utf8&connectionTimeZone=Asia/Shanghai'
+cd backend; .\mvnw.cmd verify
+```
+
+测试每次新建 `eggtest_` 开头的随机名空库，测完删掉；`eggtest_base` 只读行数，不碰 `egg` 库。

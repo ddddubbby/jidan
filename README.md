@@ -35,9 +35,13 @@ curl http://localhost/api/health
 
 | 角色 | 手机号 | 密码 | 用在 |
 |---|---|---|---|
-| 管理员 王会计 | 13900002222 | admin-demo-1234 | Web |
-| 磅秤员 张师傅 | 13900001111 | scale-demo-1234 | APP |
+| 管理员 王会计（默认公司） | 13900002222 | admin-demo-1234 | Web |
+| 磅秤员 张师傅（默认公司） | 13900001111 | scale-demo-1234 | APP |
+| 管理员 赵会计（演示公司二） | 13900004444 | admin-demo-1234 | Web |
+| 磅秤员 孙师傅（演示公司二） | 13900005555 | scale-demo-1234 | APP |
+| 平台管理员 | 13900009999 | platform-demo-1234 | Web 的 `/platform/login`（平台后台） |
 
+一套部署可供多家收蛋公司共用，各家只看到自己的数据；演示数据里有两家，用来走查这一点。平台后台由软件开发方用：开通、停用公司，给公司开管理员（指南 7.2）。
 
 ### 1.2 打 APP 并装到手机（指南 2.2）
 
@@ -68,11 +72,13 @@ cd android && ./gradlew :app:assembleSimDemo
 
 产物 `android/app/build/outputs/apk/sim/demo/app-sim-demo.apk`，包名 `com.jidan.receiving.sim.demo`，桌面图标“收蛋（演示版）”，可与模拟版、实机版同装。装好直接打开，已是磅秤员“张师傅”登录，数据是 v7 演示数据（李四尾号 1234，10 箱走出 181 元/箱、1,810 元），秤和打印机用模拟台。接口由 APP 内的离线假后端回答，数据只在内存里，退出登录或杀掉进程后复位；没有更新入口，也连不上任何真实服务器。未经实物验证。详见指南 2.2。
 
-APP 登录页的“服务器”填 `http://<服务器地址>:<端口>`，用磅秤员账号登录，然后按李四算例完成一次收货验证（指南 2.3）：10 箱、均重 46kg、181 元/箱、1810 元。
+APP 登录页的“服务器”填 `http://<服务器地址>:<端口>`，用磅秤员账号登录，然后按李四算例完成一次收货验证（指南 2.3）：10 箱、均重 92 斤、181 元/箱、1810 元。
 
 ### 1.3 正式上线（指南 7.1、7.2）
 
-`deploy/.env` 里：`EGG_SEED_DEMO=false`；填初始管理员 `EGG_ADMIN_PHONE`、`EGG_ADMIN_PASSWORD`、`EGG_ADMIN_NAME`；连真实好生意时 `CHANJET_MODE=real` 并填 appKey、appSecret、账套 ID、软证书（指南 5.3）。然后重启后端（`deploy/run-backend.sh`，或 `sudo systemctl restart egg-backend`）。
+`deploy/.env` 里：`EGG_SEED_DEMO=false`；填 1 号公司“默认公司”的初始管理员 `EGG_ADMIN_PHONE`、`EGG_ADMIN_PASSWORD`、`EGG_ADMIN_NAME`；要用平台后台开别的公司时，再填初始平台管理员 `EGG_PLATFORM_PHONE`、`EGG_PLATFORM_PASSWORD`、`EGG_PLATFORM_NAME`；连真实好生意时 `CHANJET_MODE=real` 并填 appKey、appSecret、账套 ID、软证书（指南 5.3），别的公司的好生意在平台后台里各自填。然后重启后端（`deploy/run-backend.sh`，或 `sudo systemctl restart egg-backend`）。
+
+后端只跑一个进程：几处会与别家互锁的写操作在进程内排队，起多个后端进程连同一个库时会失效（指南 7.1）。
 
 ---
 
@@ -85,9 +91,11 @@ APP 登录页的“服务器”填 `http://<服务器地址>:<端口>`，用磅�
 | 备份一次 | `deploy/backup.sh`（默认放 `deploy/backups/`，保留 14 天） | 7.3 |
 | 每日自动备份 | `crontab -e` 加一行，写法见 `deploy/backup.cron.example`；备份只在本机，异机同步自己安排 | 7.3 |
 | 从备份恢复 | 先停后端，再用 `mysql` 导入备份文件，再启动；命令见 `deploy/backup.sh` 开头 | 7.3 |
-| 升级后端与 Web | 先 `deploy/backup.sh`；拉新代码后 `cd backend && ./mvnw -DskipTests package` 并重启后端，`cd web && npm ci && npm run build`；数据在本机 MySQL 里，表结构由 Flyway 自动升级 | 7.4 |
+| 升级后端与 Web | 先 `deploy/backup.sh`；拉新代码后 `cd backend && ./mvnw -DskipTests package` 并重启后端，`cd web && npm ci && npm run build`；数据在本机 MySQL 里，表结构由 Flyway 自动升级。从多租户以前的版本升级时自动执行 V7、V8，原有数据归 1 号公司，已登录的设备不用重新登录 | 7.4 |
 | 发布新版 APP | 改 `android/app/build.gradle.kts` 的 `versionCode`、`versionName`，重新打包，`deploy/publish-apk.sh <apk>`；不用重启 | 7.4、2.2 |
-| 忘了管理员密码 | 删库里的管理员账号，改 `.env` 的 `EGG_ADMIN_*` 后重启后端 | 7.2 |
+| 开通、停用公司 | 平台管理员登录 Web 的 `/platform/login`，新建公司时一并开首个管理员；停用后这家的人都登录不了，数据保留，恢复后照常用 | 7.2 |
+| 忘了公司管理员密码 | 平台后台进这家公司，在那位管理员一行点“重置密码” | 7.2 |
+| 忘了平台管理员密码 | 删库里 `platform_admin` 那一行，改 `.env` 的 `EGG_PLATFORM_*` 后重启后端 | 7.2 |
 | 停服务 | 停后端（Ctrl+C 或 `sudo systemctl stop egg-backend`）；数据在 MySQL 里保留 | 7.4 |
 
 ### 出了问题先看哪里（指南 5.7）
@@ -113,14 +121,14 @@ APP 登录页的“服务器”填 `http://<服务器地址>:<端口>`，用磅�
 | `api/openapi.json` | 接口快照 |
 | `tools/ui-compare/` | APP 与原型的截图对照、孤字检查 |
 
-本机开发（无 Docker，详见 `doc/本地启动指南-无Docker.md` 第 4 节；本机 MySQL 8.4 里先建好 `egg` 库、账号 egg/egg）：
+本机开发（无 Docker，详见 `doc/本地启动指南-无Docker.md` 第 4 节；本机 MySQL 8.4 里先建好 `egg` 库、账号 egg/egg）。后端默认监听 8001、连真实好生意、不写演示数据，开发时用模拟好生意与演示数据：
 
 ```
-cd backend && ./mvnw spring-boot:run
+cd backend && EGG_SEED_DEMO=true CHANJET_MODE=fake ./mvnw spring-boot:run
 cd web && npm run dev
 ```
 
-提交前跑全套验收（指南 7.6；后端测试连本机 MySQL，默认账号 egg_test/egg_test，可用 `EGG_TEST_DB_*` 改）：
+提交前跑全套验收（指南 7.6）。后端的连库测试只在设了 `EGG_TEST_DB_URL` 时跑，账号要能建库、删库，建法见启动指南第 2 节：
 
 ```
 make verify
