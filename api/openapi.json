@@ -200,6 +200,187 @@
         }
       }
     },
+    "/api/platform/tenants/{id}" : {
+      "put" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "renameTenant",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TenantName"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tenants/{id}/enabled" : {
+      "put" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "setTenantEnabled",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EnabledChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tenants/{id}/chanjet" : {
+      "get" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "tenantChanjet",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChanjetView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "saveTenantChanjet",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChanjetForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChanjetView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tenants/{id}/admins/{adminId}/enabled" : {
+      "put" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "setAdminEnabled",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "adminId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EnabledChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/orders/{id}" : {
       "get" : {
         "tags" : [ "order-admin-controller" ],
@@ -568,6 +749,190 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RuleView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tenants" : {
+      "get" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "listTenants",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TenantSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "createTenant",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewTenant"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedTenant"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tenants/{id}/admins" : {
+      "get" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "listAdmins",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AccountView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "addAdmin",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewAdmin"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WithPassword"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/tenants/{id}/admins/{adminId}/reset-password" : {
+      "post" : {
+        "tags" : [ "platform-tenant-controller" ],
+        "operationId" : "resetAdminPassword",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "adminId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetPassword"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WithPassword"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/auth/login" : {
+      "post" : {
+        "tags" : [ "platform-auth-controller" ],
+        "operationId" : "platformLogin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlatformLoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformLoginResult"
                 }
               }
             }
@@ -1028,6 +1393,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WithPassword"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/auth/me" : {
+      "get" : {
+        "tags" : [ "platform-auth-controller" ],
+        "operationId" : "platformMe",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformUser"
                 }
               }
             }
@@ -1661,6 +2044,164 @@
           }
         }
       },
+      "TenantName" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "TenantSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "adminCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scaleCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastLoginAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "chanjet" : {
+            "type" : "string",
+            "enum" : [ "FAKE", "FILLED", "MISSING" ]
+          }
+        }
+      },
+      "EnabledChange" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ]
+      },
+      "ChanjetForm" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string"
+          },
+          "tokenMode" : {
+            "type" : "string"
+          },
+          "appKey" : {
+            "type" : "string"
+          },
+          "bookId" : {
+            "type" : "string"
+          },
+          "appSecret" : {
+            "type" : "string"
+          },
+          "openToken" : {
+            "type" : "string"
+          },
+          "certificate" : {
+            "type" : "string"
+          },
+          "encryptKey" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ChanjetMissing" : {
+        "type" : "object",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ChanjetView" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string"
+          },
+          "tokenMode" : {
+            "type" : "string"
+          },
+          "appKey" : {
+            "type" : "string"
+          },
+          "bookId" : {
+            "type" : "string"
+          },
+          "appSecretFilled" : {
+            "type" : "boolean"
+          },
+          "openTokenFilled" : {
+            "type" : "boolean"
+          },
+          "certificateFilled" : {
+            "type" : "boolean"
+          },
+          "encryptKeyFilled" : {
+            "type" : "boolean"
+          },
+          "defaultMode" : {
+            "type" : "string"
+          },
+          "defaultTokenMode" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "FAKE", "FILLED", "MISSING" ]
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChanjetMissing"
+            }
+          }
+        }
+      },
+      "AccountView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "lastLoginAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "BoxForm" : {
         "type" : "object",
         "properties" : {
@@ -1973,37 +2514,6 @@
           }
         }
       },
-      "EnabledChange" : {
-        "type" : "object",
-        "properties" : {
-          "enabled" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "enabled" ]
-      },
-      "AccountView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
-          },
-          "enabled" : {
-            "type" : "boolean"
-          },
-          "lastLoginAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        }
-      },
       "TareCreate" : {
         "type" : "object",
         "properties" : {
@@ -2077,6 +2587,103 @@
           }
         },
         "required" : [ "coef", "kind", "name", "productId", "specId", "tareBoxId" ]
+      },
+      "NewAdmin" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "phone" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "1\\d{10}"
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 6,
+            "pattern" : "(?!\\x20)[\\x20-\\x7E]*(?<!\\x20)"
+          }
+        },
+        "required" : [ "name", "phone" ]
+      },
+      "NewTenant" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "admin" : {
+            "$ref" : "#/components/schemas/NewAdmin"
+          }
+        },
+        "required" : [ "admin", "name" ]
+      },
+      "CreatedTenant" : {
+        "type" : "object",
+        "properties" : {
+          "tenant" : {
+            "$ref" : "#/components/schemas/TenantSummary"
+          },
+          "account" : {
+            "$ref" : "#/components/schemas/AccountView"
+          },
+          "password" : {
+            "type" : "string"
+          }
+        }
+      },
+      "WithPassword" : {
+        "type" : "object",
+        "properties" : {
+          "account" : {
+            "$ref" : "#/components/schemas/AccountView"
+          },
+          "password" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ResetPassword" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 6,
+            "pattern" : "(?!\\x20)[\\x20-\\x7E]*(?<!\\x20)"
+          }
+        }
+      },
+      "PlatformLoginRequest" : {
+        "type" : "object",
+        "properties" : {
+          "phone" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "password", "phone" ]
+      },
+      "PlatformLoginResult" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
       },
       "SubmitForm" : {
         "type" : "object",
@@ -2343,17 +2950,6 @@
         },
         "required" : [ "name", "phone" ]
       },
-      "WithPassword" : {
-        "type" : "object",
-        "properties" : {
-          "account" : {
-            "$ref" : "#/components/schemas/AccountView"
-          },
-          "password" : {
-            "type" : "string"
-          }
-        }
-      },
       "NewPassword" : {
         "type" : "object",
         "properties" : {
@@ -2362,6 +2958,21 @@
             "maxLength" : 20,
             "minLength" : 6,
             "pattern" : "(?!\\x20)[\\x20-\\x7E]*(?<!\\x20)"
+          }
+        }
+      },
+      "PlatformUser" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
           }
         }
       },

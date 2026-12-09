@@ -19,3 +19,6 @@ export function parseDot(text: string) {
   const iso = `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`
   return isoOf(new Date(iso + 'T00:00:00')) === iso ? iso : null
 }
+
+/** 接口给的时刻（2026-12-09T10:20:31）显示成 2026.12.09 10:20；没有时为 — */
+export const dotTime = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')

@@ -569,7 +569,8 @@ public class RealChanjetClient implements ChanjetClient {
      * 别家报平台连接设置里的叫法（由软件服务商在平台上填，多租户方案 7.1）。服务器地址各家共用环境变量。
      */
     private void requireConfigured(boolean forWrite) {
-        List<String> missing = cfg.missing(f -> envNames ? f.env : f.label);
+        List<String> missing = new ArrayList<>();
+        cfg.missing().forEach(g -> missing.add(g.name(f -> envNames ? f.env : f.label)));
         if (blank(baseUrl)) {
             missing.add("CHANJET_BASE_URL");
         }

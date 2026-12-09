@@ -8,6 +8,7 @@ export const toastSeq = ref(0)
 let timer: ReturnType<typeof setTimeout> | undefined
 
 export function toast(text: string) {
+  if (!text) return
   toastText.value = text
   toastSeq.value++
   toastOn.value = true

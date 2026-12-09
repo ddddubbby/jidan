@@ -64,7 +64,7 @@ class AccountPasswordTest {
             return 1;
         }).when(accounts).insert(any(Account.class));
 
-        AuthConfig config = new AuthConfig(auth);
+        AuthConfig config = new AuthConfig(auth, mock(PlatformAuthService.class));
         Interceptors interceptors = new Interceptors();
         config.addInterceptors(interceptors);
         List<HandlerMethodArgumentResolver> resolvers = new ArrayList<>();
