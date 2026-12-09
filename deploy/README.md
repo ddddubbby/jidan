@@ -1,6 +1,6 @@
 # deploy/
 
-本分支不用 Docker：MySQL 8.4、后端（JDK 17）、nginx 都直接装在本机运行。完整步骤见 `doc/本地启动指南-无Docker.md`。
+本分支不用 Docker：MySQL 8.0（不能用 8.4，见 `doc/本地启动指南-无Docker.md` 第 1 节）、后端（JDK 17）、nginx 都直接装在本机运行。完整步骤见 `doc/本地启动指南-无Docker.md`。
 
 | 文件 | 作用 |
 |---|---|

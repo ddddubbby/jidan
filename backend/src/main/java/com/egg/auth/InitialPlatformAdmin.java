@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 /**
  * 初始平台管理员（多租户方案 9.1），写法照 {@link InitialAdmin}：启动时库里没有任何平台管理员，才用环境变量建一个；
  * 已有时什么都不做，改环境变量不会改掉已有平台管理员的密码。平台管理员只有这一种建法，不做管理页面；
- * 忘了密码由维护者改库里的 password_hash，旧登录随之失效（方案第 6 节）。
+ * 忘了密码：删掉 platform_admin 里那一行，设好 EGG_PLATFORM_* 后重启，旧登录随之失效（方案 2.2）。
  */
 @Component
 @Order(2)

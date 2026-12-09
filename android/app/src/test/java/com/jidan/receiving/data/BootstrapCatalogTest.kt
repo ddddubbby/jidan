@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * F1-1：商品、规格、仓库、皮重都从 `GET /api/app/bootstrap` 一次取齐（磅秤员账号调不了档案接口）。
- * 样例是后端 `OrderSubmitTest.bootstrapDeliversPricesSettingsAndAppOptions` 那组夹具的响应形状：
+ * 样例照后端 `GET /api/app/bootstrap` 的响应形状写：
  * 规格 360 当日有基准价、480 没录；只下发热键皮重。
  */
 class BootstrapCatalogTest {

@@ -23,11 +23,11 @@ $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.x.x-hotspot'   # 换�
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 ```
 
-## 2 装 MySQL 8.4 并建库
+## 2 装 MySQL 8.0 并建库
 
-1. dev.mysql.com 下载 **MySQL Community Server 8.4（LTS）** 的 Windows MSI 安装包（不是 8.0，也不是 9.x）。
-2. 安装后会打开 MySQL Configurator：端口 **3306**，设好 root 密码，勾 “Configure MySQL Server as a Windows Service”（服务名默认 `MySQL84`）。
-3. 编辑 `C:\ProgramData\MySQL\MySQL Server 8.4\my.ini`（`ProgramData` 是隐藏目录，地址栏直接输入），在 `[mysqld]` 段加：
+1. dev.mysql.com 下载 **MySQL Community Server 8.0** 的 Windows 安装包，版本选 8.0.x。不要 8.4，也不要 9.x：8.4 上后端第一次启动建表就报错（原因见原指南第 1 节）。
+2. 安装时端口 **3306**，设好 root 密码，装成 Windows 服务（服务名默认 `MySQL80`）。
+3. 编辑 `C:\ProgramData\MySQL\MySQL Server 8.0\my.ini`（`ProgramData` 是隐藏目录，地址栏直接输入），在 `[mysqld]` 段加：
 
    ```
    character-set-server=utf8mb4
@@ -35,11 +35,11 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
    bind-address=127.0.0.1
    ```
 
-   然后用**管理员** PowerShell 重启服务：`Restart-Service MySQL84`。
+   然后用**管理员** PowerShell 重启服务：`Restart-Service MySQL80`。
 4. 把 MySQL 命令行加进当前窗口的 PATH，用 root 登录：
 
    ```powershell
-   $env:Path = "C:\Program Files\MySQL\MySQL Server 8.4\bin;$env:Path"
+   $env:Path = "C:\Program Files\MySQL\MySQL Server 8.0\bin;$env:Path"
    mysql -uroot -p
    ```
 
@@ -53,7 +53,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
    GRANT ALL ON egg.* TO 'egg'@'127.0.0.1';
    ```
 
-   `egg`/`egg` 是开发默认值；要换密码，同时写进第 3 步的 `deploy\.env`。要跑自动化测试的话，再执行原指南第 2 节里建 `egg_test` 账号的几行。
+   `egg`/`egg` 是开发用的账号密码。`application.yml` 的默认账号不是它，开发方式要先在窗口里设（第 4 步 B）。要换密码，同时写进第 3 步的 `deploy\.env`。要跑后端的连库测试，再执行原指南第 2 节里建 `egg_test` 账号与 `eggtest_base` 库的几行（这个账号要能建库、删库）。
    表不用手建，后端第一次启动时 Flyway 自动建好。
 
 ## 3 配置 `deploy\.env`
@@ -83,34 +83,35 @@ powershell -ExecutionPolicy Bypass -File deploy\run-backend.ps1
 
 **B. 开发方式（改代码时用，不读 `.env`）**
 
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
-```
-
-用的是 `application.yml` 的默认值（本机 3306 的 `egg` 库，账号 `egg`/`egg`，模拟好生意，带演示数据）。要改哪项就在**同一个窗口**先设环境变量：
+不设环境变量时用 `application.yml` 的默认值：本机 3306 的 `egg` 库，监听 8001，连真实好生意，不写演示数据。默认的库账号不是第 2 步建的 `egg`/`egg`，直接启动会报 `Access denied`。在**同一个窗口**先设库账号，开发时再设模拟好生意与演示数据：
 
 ```powershell
 # PowerShell
-$env:EGG_DB_PASSWORD = '你的库密码'
-$env:CHANJET_MODE = 'real'
+cd backend
+$env:EGG_DB_USER = 'egg'
+$env:EGG_DB_PASSWORD = 'egg'
+$env:EGG_SEED_DEMO = 'true'
+$env:CHANJET_MODE = 'fake'
 .\mvnw.cmd spring-boot:run
 ```
 
 ```bat
 :: cmd
-set EGG_DB_PASSWORD=你的库密码
-set CHANJET_MODE=real
+cd backend
+set EGG_DB_USER=egg
+set EGG_DB_PASSWORD=egg
+set EGG_SEED_DEMO=true
+set CHANJET_MODE=fake
 mvnw.cmd spring-boot:run
 ```
 
-这样设的变量只在当前窗口有效，关掉就没了，也不会落到任何文件里。可设的变量名见 `deploy\.env.example`。
+库密码换过的，把 `EGG_DB_PASSWORD` 换成你的密码；要连真实好生意，`CHANJET_MODE` 设成 `real`。这样设的变量只在当前窗口有效，关掉就没了，也不会落到任何文件里。可设的变量名见 `deploy\.env.example`。
 
 第一次运行 `mvnw.cmd` 会下载 Maven 和依赖，要几分钟，需要能上网。
 
 ## 5 确认启动成功
 
-1. 窗口里最后出现 `Tomcat started on port 8080` 和 `Started EggApplication`，且没有红色的 `ERROR`。
+1. 窗口里最后出现 `Tomcat started on port 8080` 和 `Started EggApplication`，且没有红色的 `ERROR`。端口是 `.env` 的 `EGG_PORT`；开发方式没读 `.env`，是 8001，下面两步的 8080 跟着换。
 2. 另开一个 PowerShell：
 
    ```powershell
@@ -126,10 +127,18 @@ mvnw.cmd spring-boot:run
 |---|---|
 | `无法加载文件 ...run-backend.ps1，因为在此系统上禁止运行脚本` | 用上面带 `-ExecutionPolicy Bypass` 的写法，或双击 `run-backend.cmd` |
 | `'java' 不是内部或外部命令` / `release version 17 not supported` | JDK 17 没进 PATH，按第 1 步设 `JAVA_HOME` 和 `Path` 后新开窗口 |
-| `Communications link failure` | MySQL 服务没起：`Get-Service MySQL84`，没在运行就 `Start-Service MySQL84`（管理员窗口） |
+| `Communications link failure` | MySQL 服务没起：`Get-Service MySQL80`，没在运行就 `Start-Service MySQL80`（管理员窗口） |
 | `Access denied for user 'egg'` | `.env` 的账号密码与第 2 步建的不一致，或缺 `'egg'@'127.0.0.1'` |
+| 开发方式报 `Access denied for user`，引号里的用户名不是 `egg` | 窗口里没先设 `EGG_DB_USER`、`EGG_DB_PASSWORD`（第 4 步 B） |
 | `Port 8080 was already in use` | `netstat -ano \| findstr :8080` 找到占用的进程；或在 `.env` 里改 `EGG_PORT` |
 | 管理员中文姓名乱码 | `.env` 不是 UTF-8 保存的，用记事本另存为 UTF-8 |
 | `mvnw.cmd` 下载失败 | 网络或代理问题：在 `%USERPROFILE%\.m2\settings.xml` 配代理，或换能上网的网络 |
 
-跑后端自动化测试：`cd backend; .\mvnw.cmd verify`（Windows 上没有 `make`，这条等同 `make verify-backend`，要先建 `egg_test` 账号）。
+跑后端自动化测试：`cd backend; .\mvnw.cmd verify`（Windows 上没有 `make`，这条等同 `make verify-backend`）。连库测试只在设了 `EGG_TEST_DB_URL` 时跑，没设就跳过，要先建 `egg_test` 账号：
+
+```powershell
+$env:EGG_TEST_DB_URL = 'jdbc:mysql://127.0.0.1:3306/eggtest_base?user=egg_test&password=egg_test&characterEncoding=utf8&connectionTimeZone=Asia/Shanghai'
+cd backend; .\mvnw.cmd verify
+```
+
+测试每次新建 `eggtest_` 开头的随机名空库，测完删掉；`eggtest_base` 只读行数，不碰 `egg` 库。

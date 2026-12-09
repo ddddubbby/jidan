@@ -3,7 +3,7 @@
 本分支（`feat-no-docker`）去掉了 Docker：MySQL、后端、Web 都直接装在本机（宿主机）上运行，原来指向 Docker 内部网络的地址全部改为本机地址。
 **带 Docker 的版本原样保留在 `main` 分支**，要回去见第 9 节。
 
-验证级别：本文命令在 Linux 沙箱里逐条跑过（JDK 17.0.21、MySQL 8.4、Node 22、nginx 1.24、模拟好生意、演示数据）：后端 195 个测试全过，后端、Web、nginx 转发、APK 版本接口、备份都能用。沙箱里没有现成的 MySQL 8.4 安装包，验证时的 MySQL 8.4 是用官方 `mysql:8.4` 镜像映射到本机 3306 代替的，后端、测试、备份脚本都只当它是“本机 3306 上的 MySQL”来连。Windows、macOS 上的安装步骤未在实机走过；真秤、真打印机、真实好生意账套未经实物验证。
+验证级别：多租户改造后（看板 MT-7），第 2 节的建库、建账号与第 4 节的连库测试在 macOS 上的 MySQL 8.0 跑过，后端测试 143 个全过。更早一轮在 Linux 沙箱里跑过本文其余命令（JDK 17.0.21、Node 22、nginx 1.24、模拟好生意、演示数据），后端、Web、nginx 转发、APK 版本接口、备份都能用。那一轮用的是 `mysql:8.4` 镜像，记下的“195 个测试全过”已过时，现在不能用 8.4（第 1 节）。Windows、macOS 上的安装步骤未在实机走过；真秤、真打印机、真实好生意账套未经实物验证。
 
 ---
 
@@ -11,7 +11,7 @@
 
 | 软件 | 版本 | 用途 |
 |---|---|---|
-| MySQL | **8.4**（LTS） | 数据库 |
+| MySQL | **8.0** | 数据库。不能用 8.4：建表脚本 `V1__init.sql` 的 `weigh_record` 表有一列叫 `manual`，MySQL 8.4 把它当保留字，后端第一次启动建表就报 `ERROR 1064`（8.4.10 实测；8.0.46 上 V1 至 V8 都能执行） |
 | JDK | **17** | 编译与运行后端（`backend/pom.xml` 里 `java.version` 已改为 17） |
 | Node.js | 22 | 构建 Web 管理端、开发时跑 Vite |
 | nginx | 任意近期版本 | 只在“部署模式”需要：提供 Web 静态文件、把 `/api` 转给后端、托管 APK。开发模式不需要 |
@@ -19,15 +19,15 @@
 
 参考装法（按自己的系统选一种）：
 
-- **Ubuntu / Debian**：MySQL 8.4 用 MySQL 官方 APT 源（发行版自带的 `mysql-server` 多半是 8.0，不要用），装时选 “mysql-8.4-lts”；`sudo apt install openjdk-17-jdk nginx`；Node 22 用 NodeSource 或 nvm。
-- **macOS**：`brew install mysql@8.4 openjdk@17 node@22 nginx`，按 brew 的提示把 `openjdk@17`、`mysql@8.4` 加进 PATH；`brew services start mysql@8.4`。
-- **Windows**：MySQL 官网的 8.4 MSI 安装包（装成服务、端口 3306）；JDK 17 用 Eclipse Temurin 17 安装包；Node 22 安装包。命令在 Git Bash 里执行（`deploy/*.sh` 是 bash 脚本）。部署模式下的 nginx 可用 Windows 版 nginx。
+- **Ubuntu / Debian**：先 `apt-cache policy mysql-server` 看版本。是 8.0（Ubuntu 22.04、24.04 自带的就是）时 `sudo apt install mysql-server`；不是 8.0 时改用 MySQL 官方 APT 源，装时选 “mysql-8.0”。`sudo apt install openjdk-17-jdk nginx`；Node 22 用 NodeSource 或 nvm。
+- **macOS**：`brew install mysql@8.0 openjdk@17 node@22 nginx`，按 brew 的提示把 `openjdk@17`、`mysql@8.0` 加进 PATH；`brew services start mysql@8.0`。brew 装不了 `mysql@8.0` 时，用 MySQL 官网 8.0 的 macOS 安装包。
+- **Windows**：MySQL 官网 8.0 的 Windows 安装包（装成服务、端口 3306，步骤见 `doc/Windows启动后端.md` 第 2 节）；JDK 17 用 Eclipse Temurin 17 安装包；Node 22 安装包。命令在 Git Bash 里执行（`deploy/*.sh` 是 bash 脚本）。部署模式下的 nginx 可用 Windows 版 nginx。
 
 装好后确认：
 
 ```
 java -version        # 要显示 17
-mysql --version      # 要显示 8.4.x
+mysql --version      # 要显示 8.0.x
 node -v              # v22.x
 ```
 
@@ -57,15 +57,17 @@ CREATE USER IF NOT EXISTS 'egg'@'127.0.0.1' IDENTIFIED BY 'egg';
 GRANT ALL ON egg.* TO 'egg'@'localhost';
 GRANT ALL ON egg.* TO 'egg'@'127.0.0.1';
 
--- 只有跑后端自动化测试（make verify）才需要：测试会临时建 egg_test_xxx 库，测完删掉
+-- 只有跑后端的连库测试才需要（第 4 节）：测试临时建 eggtest_ 开头的库，测完删掉，所以要能建库、删库；
+-- 不给它 egg 库的权限。eggtest_base 是 EGG_TEST_DB_URL 里写的库，测试只读它的行数，空库就行
 CREATE USER IF NOT EXISTS 'egg_test'@'localhost' IDENTIFIED BY 'egg_test';
 CREATE USER IF NOT EXISTS 'egg_test'@'127.0.0.1' IDENTIFIED BY 'egg_test';
-GRANT ALL ON `egg\_test\_%`.* TO 'egg_test'@'localhost';
-GRANT ALL ON `egg\_test\_%`.* TO 'egg_test'@'127.0.0.1';
+GRANT ALL ON `eggtest\_%`.* TO 'egg_test'@'localhost';
+GRANT ALL ON `eggtest\_%`.* TO 'egg_test'@'127.0.0.1';
+CREATE DATABASE IF NOT EXISTS eggtest_base CHARACTER SET utf8mb4;
 ```
 
-上面的 `egg`/`egg` 是开发用的默认值（与 `backend/src/main/resources/application.yml` 的默认值一致）。正式部署把密码换掉，并同步写进 `deploy/.env`。
-表不用手建：后端第一次启动时由 Flyway 自动建好 15 张表。
+上面的 `egg`/`egg` 是开发用的账号密码。`backend/src/main/resources/application.yml` 里的默认账号不是它，开发模式要在命令里写明（第 4 节）。正式部署把密码换掉，并同步写进 `deploy/.env`。
+表不用手建：后端第一次启动时由 Flyway 自动建好 19 张表（另有 Flyway 自己的 `flyway_schema_history`）。
 
 ---
 
@@ -86,7 +88,7 @@ cp deploy/.env.example deploy/.env
 | `EGG_DB_ROOT_PASSWORD` | `change-me-root` | 只有 `deploy/backup.sh` 用 |
 | `EGG_PORT` | `8080` | 后端端口 |
 
-其余各项（演示数据、初始管理员、好生意）与原来相同，说明都写在 `.env.example` 里。
+其余各项（演示数据、初始管理员、初始平台管理员、好生意）的说明都写在 `.env.example` 里。初始管理员 `EGG_ADMIN_*` 只管 1 号公司“默认公司”；初始平台管理员 `EGG_PLATFORM_*` 用来登录平台后台（`/platform/login`），开通、停用别的公司。
 `deploy/.env` 不入库，里面的密码不要提交。
 
 ---
@@ -96,27 +98,28 @@ cp deploy/.env.example deploy/.env
 三个终端，分别：
 
 ```
-# 1) 后端：连本机 3306 的 egg 库（application.yml 默认值，账号 egg/egg），监听 8080
-cd backend && ./mvnw spring-boot:run
+# 1) 后端：连本机 3306 的 egg 库，监听 8001。库账号写明第 2 节建的 egg/egg（application.yml 的默认账号不是它）。
+#    application.yml 默认连真实好生意、不写演示数据；开发时用模拟好生意与演示数据
+cd backend && EGG_DB_USER=egg EGG_DB_PASSWORD=egg EGG_SEED_DEMO=true CHANJET_MODE=fake ./mvnw spring-boot:run
 
-# 2) Web：Vite 开发服务器，/api 自动转到 http://localhost:8080
+# 2) Web：Vite 开发服务器，/api 自动转到 http://localhost:8001
 cd web && npm ci && npm run dev
 ```
 
-浏览器打开 `http://localhost:5173`，用演示账号登录（管理员 王会计 `13900002222` / `admin-demo-1234`）。
+浏览器打开 `http://localhost:5173`，用演示账号登录（管理员 王会计 `13900002222` / `admin-demo-1234`；第二家公司的管理员 赵会计 `13900004444`，密码相同）。平台后台在 `http://localhost:5173/platform/login`（演示平台管理员 `13900009999` / `platform-demo-1234`）。各演示账号见 `deploy/.env.example`。
 
-- 开发模式不读 `deploy/.env`；要改库地址或账号，用环境变量覆盖，例如 `EGG_DB_URL='jdbc:mysql://127.0.0.1:3307/egg?characterEncoding=utf8&connectionTimeZone=Asia/Shanghai' EGG_DB_PASSWORD=xxx ./mvnw spring-boot:run`。
-- 后端不在本机 8080 时，Web 用 `API_TARGET=http://<地址>:<端口> npm run dev`。
-- 真手机连开发机：APP 登录页“服务器”填 `http://<开发机局域网 IP>:8080`（直连后端）；安卓模拟器填 `http://10.0.2.2:8080`。
+- 开发模式不读 `deploy/.env`；要改库地址或账号，用环境变量覆盖，例如 `EGG_DB_URL='jdbc:mysql://127.0.0.1:3307/egg?characterEncoding=utf8&connectionTimeZone=Asia/Shanghai' EGG_DB_USER=egg EGG_DB_PASSWORD=xxx ./mvnw spring-boot:run`。
+- 后端不在本机 8001 时，Web 用 `API_TARGET=http://<地址>:<端口> npm run dev`。
+- 真手机连开发机：APP 登录页“服务器”填 `http://<开发机局域网 IP>:8001`（直连后端）；安卓模拟器填 `http://10.0.2.2:8001`。
 
 ### 跑自动化测试
 
 ```
-make verify-backend        # 或 cd backend && ./mvnw verify
+EGG_TEST_DB_URL='jdbc:mysql://127.0.0.1:3306/eggtest_base?user=egg_test&password=egg_test&characterEncoding=utf8&connectionTimeZone=Asia/Shanghai' make verify-backend
 ```
 
-原来用 Testcontainers 在 Docker 里临时起 MySQL；现在改为连**本机** MySQL 8.4：每个测试上下文在本机建一个 `egg_test_xxxxxxxx` 空库，测完删掉，不碰 `egg` 库。
-默认账号 `egg_test`/`egg_test`（第 2 节建的），可用环境变量改：`EGG_TEST_DB_HOST`、`EGG_TEST_DB_PORT`、`EGG_TEST_DB_USER`、`EGG_TEST_DB_PASSWORD`。
+`make verify-backend` 就是 `cd backend && ./mvnw verify`。数据隔离、迁移、公司停用、演示数据等测试要连 MySQL，只在设了 `EGG_TEST_DB_URL` 时跑，没设就跳过，其余测试照跑。
+设了时，测试借这个地址的服务器与账号（第 2 节建的 `egg_test`），每次新建一个 `eggtest_` 开头的随机名空库，在里面建表、写数据，JVM 退出时删掉；地址里的 `eggtest_base` 只读行数、核对没被改，不碰 `egg` 库。账号建不了库时，测试报“连库测试要在 EGG_TEST_DB_URL 的服务器上建库、删库，这个账号做不了”。
 `make verify` 的 Web、APP 两步与 Docker 无关，不变。
 
 ---
@@ -139,7 +142,8 @@ sudo nginx -t && sudo systemctl reload nginx
 curl http://localhost/api/health        # {"status":"UP","db":"UP"}
 ```
 
-浏览器打开 `http://<本机地址>`；手机 APP 登录页“服务器”填 `http://<本机局域网 IP>`（nginx 默认 80 端口，可省略）。
+浏览器打开 `http://<本机地址>`，平台后台在 `http://<本机地址>/platform/login`；手机 APP 登录页“服务器”填 `http://<本机局域网 IP>`（nginx 默认 80 端口，可省略）。
+后端只跑一个进程：几处会与别家公司互锁的写操作在进程内排队，同一个库起两个后端进程时会失效（开发规格附录 C 第 32 条）。
 nginx 的运行账号要能读到 `web/dist` 与 `deploy/apk/`；仓库放在家目录下时，注意家目录的权限，或者把仓库放到 `/opt/egg`。
 Ubuntu 自带的 `/etc/nginx/sites-enabled/default` 也监听 80，和本站冲突时把它删掉。
 
@@ -172,7 +176,7 @@ journalctl -u egg-backend -n 50 --no-pager     # 看日志
 | nginx 静态文件 | 容器内 `/usr/share/nginx/html` | 仓库的 `web/dist`（`deploy/nginx.conf` 里写 `/opt/egg/web/dist`，按实际目录改） |
 | nginx APK 目录 | 容器内 `/usr/share/nginx/apk`（挂载 `deploy/apk`） | 仓库的 `deploy/apk/` |
 | 备份 | `docker compose exec mysql mysqldump …` | 本机 `mysqldump -h127.0.0.1 -uroot …` |
-| 后端集成测试 | Testcontainers 起 `mysql:8.4` 容器 | 本机 MySQL 上临时建 `egg_test_*` 库 |
+| 后端集成测试 | Testcontainers 起 `mysql:8.4` 容器 | `EGG_TEST_DB_URL` 指向的 MySQL 上临时建 `eggtest_*` 库；没设就跳过连库测试 |
 | `application.yml`、`web/vite.config.ts`、APP | 本来就指向 `localhost` / 用户填写的地址 | 不变 |
 
 删掉的文件：`deploy/compose.yml`、`deploy/compose.dev.yml`、`deploy/backend.Dockerfile`、`deploy/web.Dockerfile`；`backend/pom.xml` 去掉了三个 Testcontainers 依赖，`java.version` 由 21 改为 17。
@@ -186,7 +190,7 @@ journalctl -u egg-backend -n 50 --no-pager     # 看日志
 
 | 原来 | 现在 |
 |---|---|
-| `docker compose -f deploy/compose.dev.yml up -d`（起开发库） | 本机 MySQL 8.4 服务启动着即可（`sudo systemctl start mysql` / `brew services start mysql@8.4` / Windows 服务） |
+| `docker compose -f deploy/compose.dev.yml up -d`（起开发库） | 本机 MySQL 8.0 服务启动着即可（`sudo systemctl start mysql` / `brew services start mysql@8.0` / Windows 服务） |
 | `docker compose -f deploy/compose.yml up -d --build` | `deploy/run-backend.sh`（或 `systemctl restart egg-backend`）＋ `cd web && npm run build`，nginx 已配好时无需重启 |
 | `docker compose -f deploy/compose.yml ps` | `curl http://localhost/api/health`；`systemctl status egg-backend mysql nginx` |
 | `docker compose -f deploy/compose.yml logs backend` | 前台运行的终端；或 `journalctl -u egg-backend` |
@@ -205,8 +209,10 @@ journalctl -u egg-backend -n 50 --no-pager     # 看日志
 |---|---|
 | 后端启动报 `Communications link failure` | MySQL 没启动，或 `.env` 里的主机、端口不对 |
 | 报 `Access denied for user 'egg'` | `.env` 的 `EGG_DB_USER/PASSWORD` 与第 2 节建的不一致；或只建了 `'egg'@'localhost'`、没建 `'egg'@'127.0.0.1'` |
+| 开发模式报 `Access denied for user`，引号里的用户名不是 `egg` | 命令里没写 `EGG_DB_USER=egg EGG_DB_PASSWORD=egg`，后端用了 `application.yml` 的默认账号（第 4 节） |
 | 报 `Unsupported class file major version` 或 `release version 17 not supported` | 用的不是 JDK 17：`java -version`，按第 1 节设 `JAVA_HOME` |
-| 测试全部报“连不上本机测试用 MySQL” | 没建 `egg_test` 账号（第 2 节），或用 `EGG_TEST_DB_*` 指到你的账号 |
+| 连库测试报“这个账号做不了”（建库、删库） | 没按第 2 节给 `egg_test` 授 `eggtest\_%` 的权限，或 `EGG_TEST_DB_URL` 里的账号不对 |
+| 连库测试全部跳过 | 没设 `EGG_TEST_DB_URL`（第 4 节） |
 | 浏览器打开是 nginx 欢迎页 | 默认站点没删：删 `/etc/nginx/sites-enabled/default` 后 reload |
 | 页面打开是 403/404 | `deploy/nginx.conf` 里的目录没改成实际目录，或 nginx 读不到 `web/dist`（权限） |
 | Tomcat 上首页能开，刷新 `/orders/10` 这类地址报 404 | `webapps/ROOT/` 里少了 `WEB-INF/web.xml`（用的是旧包，或拷的时候漏了），或 `dist` 没放在 `ROOT` 下（第 5 节） |
