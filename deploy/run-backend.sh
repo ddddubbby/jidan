@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 在本机直接起后端（无 Docker）：读 deploy/.env，连本机 MySQL 8.4，用 JDK 17 运行打好的 jar。
+# 在本机直接起后端（无 Docker）：读 deploy/.env，连本机 MySQL 8.0（8.4 用不了，见本地启动指南），用 JDK 17 运行打好的 jar。
 #   deploy/run-backend.sh
-# 第一次先 cp deploy/.env.example deploy/.env 并按说明改好；没有 .env 时全部用默认值
-# （本机 127.0.0.1:3306 的 egg 库，账号 egg/egg，模拟好生意，带演示数据）。
+# 第一次先 cp deploy/.env.example deploy/.env 并按说明改好；没有 .env 时用 application.yml 的默认值
+# （库账号不是 egg/egg、真实好生意、不带演示数据），所以一定先建好 .env。
 # 还没打包时自动打一次（跳过测试；测试由开发时的 make verify 负责）。
 set -euo pipefail
 

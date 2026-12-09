@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 导出一份数据库备份（压缩的 SQL），并清掉过期的旧备份。每日定时的写法见 backup.cron.example。
 #   deploy/backup.sh
-# 直接用本机的 mysqldump 连本机 MySQL 8.4（无 Docker），库名、主机、端口、root 密码读 deploy/.env。
+# 直接用本机的 mysqldump 连本机 MySQL 8.0（无 Docker），库名、主机、端口、root 密码读 deploy/.env。
 # 环境变量（都可不设）：
 #   EGG_BACKUP_DIR        备份放哪里，默认 deploy/backups/
 #   EGG_BACKUP_KEEP_DAYS  保留几天，默认 14
@@ -27,7 +27,7 @@ fi
 db=${EGG_DB_NAME:-egg}
 host=${EGG_DB_HOST:-127.0.0.1}
 port=${EGG_DB_PORT:-3306}
-command -v mysqldump >/dev/null || { echo "这台机器上没有 mysqldump：装 MySQL 8.4 时一并装上客户端工具" >&2; exit 1; }
+command -v mysqldump >/dev/null || { echo "这台机器上没有 mysqldump：装 MySQL 8.0 时一并装上客户端工具" >&2; exit 1; }
 
 mkdir -p "$dir"
 stamp=$(date +%Y%m%d-%H%M%S)
