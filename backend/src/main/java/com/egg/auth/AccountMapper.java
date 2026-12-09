@@ -39,9 +39,12 @@ public interface AccountMapper extends BaseMapper<Account> {
             + "token_pwd_hash = password_hash, last_login_at = NOW() WHERE id = #{id}")
     void touchLogin(@Param("id") long id, @Param("token") String token);
 
-    /** 重置密码与停用启用都走这里：改字段的同时清空 token，该账号在所有设备上立即失效（BE-05）。 */
+    /**
+     * 重置密码与停用启用都走这里：改字段的同时清空 token，该账号在所有设备上立即失效（BE-05）。
+     * by 是改动人的账号 id；平台管理员改的传 null（平台管理员不是账号）。
+     */
     @Update("UPDATE account SET password_hash = COALESCE(#{hash}, password_hash), enabled = COALESCE(#{enabled}, enabled), "
             + "token = NULL, updated_by = #{by}, updated_at = NOW() WHERE id = #{id}")
     void changeAndRevoke(@Param("id") long id, @Param("hash") String hash, @Param("enabled") Boolean enabled,
-            @Param("by") long by);
+            @Param("by") Long by);
 }
