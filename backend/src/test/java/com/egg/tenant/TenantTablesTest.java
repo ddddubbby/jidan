@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 
+import com.egg.ScratchDb;
+
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -13,14 +15,15 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
  * 每张表都要有 tenant_id（多租户方案 5.4）：多租户插件给每张不在白名单里的表拼 tenant_id 条件，
- * 以后新建表忘了这一列，这里就会失败。连 EGG_TEST_DB_URL 指的库，迁到最新后查 information_schema；没设就跳过。
+ * 以后新建表忘了这一列，这里就会失败。在新建的空库里迁到最新后查 information_schema（连库规则见 TenantDbTest）；
+ * 没设 EGG_TEST_DB_URL 就跳过。
  */
 @EnabledIfEnvironmentVariable(named = "EGG_TEST_DB_URL", matches = ".+")
 class TenantTablesTest {
 
     @Test
     void 除白名单外每张表都有不可为空且没有默认值的tenant_id() {
-        DriverManagerDataSource db = new DriverManagerDataSource(System.getenv("EGG_TEST_DB_URL"));
+        DriverManagerDataSource db = new DriverManagerDataSource(ScratchDb.create());
         Flyway.configure().dataSource(db).load().migrate();
         JdbcTemplate jdbc = new JdbcTemplate(db);
 

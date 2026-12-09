@@ -10,6 +10,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import javax.sql.DataSource;
 
+import com.egg.ScratchDb;
 import com.egg.auth.AuthService.Client;
 import com.egg.common.Role;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -33,10 +34,19 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
- * 连库的多租户测试共用：整套后端（真的登录拦截器、多租户插件、Flyway 迁移、模拟好生意）接到环境变量
- * EGG_TEST_DB_URL 指的库上（JDBC 地址，账号密码写在地址参数里），用 MockMvc 像客户端一样调接口。
- * 子类自己标 {@code @EnabledIfEnvironmentVariable}（这个注解不从父类继承），没设就整个跳过。
- * 每个测试自己建公司和账号，名称、手机号带随机数，不依赖库里原有的数据。
+ * 连库的多租户测试共用：整套后端（真的登录拦截器、多租户插件、Flyway 迁移、模拟好生意）接到一个专用的空库上，
+ * 用 MockMvc 像客户端一样调接口。子类共用一个 Spring 上下文、也就共用这个库，所以每个测试自己建公司和账号，
+ * 名称、手机号带随机数，不依赖别的测试留下的数据。
+ *
+ * <p>所有连库测试（不只本类的子类）都守这几条：
+ * <ul>
+ * <li>环境变量 EGG_TEST_DB_URL 给一个 JDBC 地址，账号密码写在地址参数里，例如
+ * {@code jdbc:mysql://127.0.0.1:13306/eggtest?user=root&characterEncoding=utf8&connectionTimeZone=Asia/Shanghai}。
+ * 没设就跳过：各测试类自己标 {@code @EnabledIfEnvironmentVariable}（这个注解不从父类继承）。</li>
+ * <li>只借这个地址的服务器与账号：库一律经 {@link ScratchDb#create()} 新建一个随机名的空库，在里面迁移、写数据，
+ * JVM 退出时删掉。地址里写的那个库没有测试写它（只有 {@link TargetDbUntouchedTest} 读行数，核对没被改），
+ * 指向真实的库也不会被改动。所以这个账号要有建库、删库的权限，地址里的库要存在，空库就行。</li>
+ * </ul>
  */
 @SpringBootTest(properties = {"egg.chanjet.mode=fake", "egg.chanjet.base-url=http://127.0.0.1:9",
         "egg.seed-demo=false", "egg.admin.phone="})
@@ -49,7 +59,7 @@ abstract class TenantDbTest {
     static class TestDb {
         @Bean
         DataSource dataSource() {
-            return DataSourceBuilder.create().url(System.getenv("EGG_TEST_DB_URL")).build();
+            return DataSourceBuilder.create().url(ScratchDb.create()).build();
         }
     }
 

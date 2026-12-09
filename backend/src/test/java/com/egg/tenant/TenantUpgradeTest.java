@@ -9,6 +9,7 @@ import java.util.Map;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.MybatisSqlSessionFactoryBuilder;
+import com.egg.ScratchDb;
 import com.egg.auth.AccountMapper;
 import com.egg.auth.AuthService;
 import com.egg.auth.AuthService.Client;
@@ -28,8 +29,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 /**
  * 已经在用的库升级到 V8（多租户方案 4.3、MT-1 验收）：原有数据都归 1 号公司，原来发出去的 token 照常能用，
- * 好生意编码改为每家各自唯一。连 EGG_TEST_DB_URL 指的库：先清空、只迁到 V7、写一批 V7 时代的数据，再迁到最新。
- * 这个库要专给测试用；测试结束时它停在最新版本，其他连库测试照常能用。没设就跳过。
+ * 好生意编码改为每家各自唯一。在新建的空库里只迁到 V7、写一批 V7 时代的数据，再迁到最新（连库规则见 TenantDbTest）。
+ * 没设 EGG_TEST_DB_URL 就跳过。
  */
 @EnabledIfEnvironmentVariable(named = "EGG_TEST_DB_URL", matches = ".+")
 class TenantUpgradeTest {
@@ -38,8 +39,7 @@ class TenantUpgradeTest {
 
     @Test
     void 只跑到V7的库升级后原有数据都属于1号公司_原有token仍有效() {
-        DriverManagerDataSource db = new DriverManagerDataSource(System.getenv("EGG_TEST_DB_URL"));
-        Flyway.configure().dataSource(db).cleanDisabled(false).load().clean();
+        DriverManagerDataSource db = new DriverManagerDataSource(ScratchDb.create());
         Flyway.configure().dataSource(db).target("7").load().migrate();
         JdbcTemplate jdbc = new JdbcTemplate(db);
 

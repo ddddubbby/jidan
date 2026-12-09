@@ -10,6 +10,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.MybatisSqlSessionFactoryBuilder;
+import com.egg.ScratchDb;
 import com.egg.auth.AuthService.Client;
 import com.egg.common.ApiException;
 import com.egg.common.ErrorCode;
@@ -30,8 +31,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 /**
  * 直接在库里改掉 password_hash 后，按旧密码签发的 token 要立即失效（多租户方案第 6 节）。
- * 这取决于 SQL，只能连库测：环境变量 EGG_TEST_DB_URL 给一个 JDBC 地址（账号密码写在地址参数里，
- * 例如 verify-egg 起的 MySQL 上单独建的空库），没设就跳过。测试会在那个库上跑 Flyway 迁移，临时建、删自己的账号。
+ * 这取决于 SQL，只能连库测：在新建的空库里跑 Flyway 迁移，临时建、删自己的账号（连库规则见 TenantDbTest）。
+ * 没设 EGG_TEST_DB_URL 就跳过。
  */
 class TokenPasswordHashTest {
 
@@ -46,7 +47,7 @@ class TokenPasswordHashTest {
     static void connect() {
         String url = System.getenv("EGG_TEST_DB_URL");
         assumeTrue(url != null && !url.isBlank(), "没设 EGG_TEST_DB_URL，跳过连库测试");
-        DriverManagerDataSource db = new DriverManagerDataSource(url);
+        DriverManagerDataSource db = new DriverManagerDataSource(ScratchDb.create());
         Flyway.configure().dataSource(db).load().migrate();
         jdbc = new JdbcTemplate(db);
         MybatisConfiguration cfg = new MybatisConfiguration(new Environment("test", new JdbcTransactionFactory(), db));
