@@ -64,7 +64,7 @@ class GoodsReceiptPayloadTest {
 
     @Test
     void fakeAcceptsGoodsReceiptAndRejectsStockInPayloadSentAsGoodsReceipt() {
-        FakeChanjetClient fake = new FakeChanjetClient();
+        FakeChanjetClient fake = new FakeChanjetClient(null);
 
         assertThat(fake.addGoodsReceipt(StockInPayload.buildGoodsReceipt(json, in))).startsWith("FAKE-JHD-");
         assertThatThrownBy(() -> fake.addGoodsReceipt(StockInPayload.build(json, in)))
