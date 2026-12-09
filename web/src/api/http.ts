@@ -79,5 +79,9 @@ export const http = client('tenant')
 /** 平台后台的请求：带平台的 token，路径照写 /platform/… */
 export const platformHttp = client('platform')
 
-/** 给人看的错误文字：ApiError 的 message 本来就是中文 */
-export const errorText = (e: unknown) => (e instanceof Error ? e.message : '系统出错，稍后重试')
+/**
+ * 给人看的错误文字：ApiError 的 message 本来就是中文。
+ * 登录失效（401 UNAUTHENTICATED）时已退回登录页并在那里显示原话，这里给空串，原页面不再报一遍（toast 收到空串不显示）
+ */
+export const errorText = (e: unknown) =>
+  e instanceof ApiError && e.status === 401 && e.code === 'UNAUTHENTICATED' ? '' : e instanceof Error ? e.message : '系统出错，稍后重试'
