@@ -12,7 +12,10 @@ import com.egg.common.Role;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
-/** 登录与按 token 认人（开发规格 7.2）。token 不透明、长期有效，只在重置密码或停用时作废。 */
+/**
+ * 登录与按 token 认人（开发规格 7.2）。token 不透明、长期有效，重置密码或停用时作废；
+ * 直接在库里改了 password_hash 也作废（多租户方案第 6 节）。
+ */
 @Service
 public class AuthService {
 
@@ -60,13 +63,13 @@ public class AuthService {
         return new LoginResult(accounts.selectById(a.id).token, a.name, a.role);
     }
 
-    /** 查不到（token 不对、已被清空、账号已停用）返回 null，由拦截器统一回 401。 */
+    /** 查不到（token 不对、已被清空、账号已停用、签发后密码哈希变了）返回 null，由拦截器统一回 401。 */
     public CurrentUser byToken(String token) {
         if (token == null || token.isBlank()) {
             return null;
         }
         Account a = accounts.selectOne(Wrappers.<Account>query()
-                .eq("token", token).eq("enabled", true));
+                .eq("token", token).eq("enabled", true).apply("token_pwd_hash = password_hash"));
         return a == null ? null : new CurrentUser(a.id, a.name, a.phone, a.role);
     }
 }
