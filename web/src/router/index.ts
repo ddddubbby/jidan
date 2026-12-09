@@ -48,6 +48,8 @@ export const router = createRouter({
     { path: '/platform', redirect: '/platform/tenants' },
     { path: '/platform/tenants', component: TenantsPage, meta: { side: 'platform' } },
     { path: '/platform/tenants/:id(\\d+)', component: TenantPage, meta: { side: 'platform' } },
+    // 平台下不存在的地址回公司列表，不落到租户那边的登录页
+    { path: '/platform/:rest(.*)', redirect: '/platform' },
     // new 要排在 :id 前面
     { path: '/orders/new', component: NewOrderPage, meta: { nav: 'orders', title: '新建入库单' } },
     { path: '/orders/:id(\\d+)', component: OrderPage, meta: { nav: 'orders', title: '单据详情' } },
