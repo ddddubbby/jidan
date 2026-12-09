@@ -69,7 +69,7 @@ public class PlatformTenantService {
             long by) {
         return tx.execute(s -> {
             Tenant t = new Tenant();
-            t.name = name.trim();
+            t.name = name;
             t.enabled = true;
             t.updatedBy = by;
             try {
@@ -86,7 +86,7 @@ public class PlatformTenantService {
         requireTenant(id);
         Tenant t = new Tenant();
         t.id = id;
-        t.name = name.trim();
+        t.name = name;
         t.updatedBy = by;
         try {
             tenants.updateById(t);
@@ -119,7 +119,7 @@ public class PlatformTenantService {
         requireTenant(tenantId);
         String chosen = AccountPassword.orGenerated(password);
         Account a = new Account();
-        a.name = name.trim();
+        a.name = name;
         a.phone = phone;
         a.passwordHash = encoder.encode(chosen);
         a.role = Role.ADMIN;

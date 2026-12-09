@@ -31,12 +31,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/accounts")
 public class AccountController {
 
-    /** password 不带时由后端生成 6 位数字（多租户方案 9.3：租户管理员可以自己定，旧客户端不带）。 */
+    /**
+     * password 不带时由后端生成 6 位数字（多租户方案 9.3：租户管理员可以自己定，旧客户端不带）。
+     * 姓名进来先去掉首尾空白（String.strip，全角空格也算），只剩空白的由 @NotBlank 回“填写姓名”。
+     */
     public record NewAccount(
             @NotBlank(message = "填写姓名") String name,
             @NotBlank(message = "填写 11 位手机号") @Pattern(regexp = "1\\d{10}", message = "手机号要 11 位数字") String phone,
             @Size(min = MIN, max = MAX, message = LENGTH_RULE)
             @Pattern(regexp = TYPABLE, message = TYPABLE_RULE) String password) {
+        public NewAccount {
+            name = name == null ? null : name.strip();
+        }
     }
 
     /** 重置密码的请求体可以整个不带；不带请求体或不带 password 时由后端生成。 */

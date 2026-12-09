@@ -51,7 +51,7 @@ public class AccountService {
     public WithPassword create(String name, String phone, String password, long by) {
         password = AccountPassword.orGenerated(password);
         Account a = new Account();
-        a.name = name.trim();
+        a.name = name;
         a.phone = phone;
         a.passwordHash = encoder.encode(password);
         a.role = Role.SCALE;

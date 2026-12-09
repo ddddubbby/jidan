@@ -39,13 +39,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/platform/tenants")
 public class PlatformTenantController {
 
+    /** 公司名称、姓名进来先去掉首尾空白（String.strip，全角空格也算），只剩空白的由 @NotBlank 回原话；下同。 */
     public record NewTenant(
             @NotBlank(message = "填写公司名称") @Size(max = 50, message = "公司名称不超过 50 个字") String name,
             @NotNull(message = "填写首个管理员") @Valid NewAdmin admin) {
+        public NewTenant {
+            name = name == null ? null : name.strip();
+        }
     }
 
     public record TenantName(
             @NotBlank(message = "填写公司名称") @Size(max = 50, message = "公司名称不超过 50 个字") String name) {
+        public TenantName {
+            name = name == null ? null : name.strip();
+        }
     }
 
     /** password 不带时由后端生成 6 位数字。 */
@@ -54,6 +61,9 @@ public class PlatformTenantController {
             @NotBlank(message = "填写 11 位手机号") @Pattern(regexp = "1\\d{10}", message = "手机号要 11 位数字") String phone,
             @Size(min = MIN, max = MAX, message = LENGTH_RULE)
             @Pattern(regexp = TYPABLE, message = TYPABLE_RULE) String password) {
+        public NewAdmin {
+            name = name == null ? null : name.strip();
+        }
     }
 
     /** 请求体可以整个不带；不带请求体或不带 password 时由后端生成。 */
