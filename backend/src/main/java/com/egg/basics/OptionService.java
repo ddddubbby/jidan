@@ -13,7 +13,7 @@ import com.egg.basics.Options.Group;
 import com.egg.common.ApiException;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 读写 option 表，定义与默认值取自注册表 {@link Options}。不做缓存：改完下一次读就是新值，
@@ -28,9 +28,11 @@ public class OptionService {
     }
 
     private final OptionMapper mapper;
+    private final TransactionTemplate tx;
 
-    public OptionService(OptionMapper mapper) {
+    public OptionService(OptionMapper mapper, TransactionTemplate tx) {
         this.mapper = mapper;
+        this.tx = tx;
     }
 
     /** 其他模块读单个选项用：存过的取存的，没存过取默认值。 */
@@ -64,7 +66,6 @@ public class OptionService {
      * 批量修改，全成功或全不改。值为 null 表示还原为默认值。
      * 只许改 {@code allowed} 这几组里的选项：系统设置与高级选项是两个页面，各管各的。
      */
-    @Transactional
     public void update(Map<String, String> values, Long operatorId, Group... allowed) {
         List<Group> groups = List.of(allowed);
         Map<String, String> normalized = new HashMap<>();
@@ -76,13 +77,17 @@ public class OptionService {
             normalized.put(def.key(), e.getValue() == null ? null : def.normalize(e.getValue()));
         }
         LocalDateTime now = LocalDateTime.now();
-        normalized.forEach((key, value) -> {
-            if (value == null) {
-                mapper.delete(new QueryWrapper<Option>().eq("opt_key", key));
-            } else {
-                mapper.upsert(key, value, operatorId, now);
-            }
-        });
+        // option 表各家共用：一个事务里连着几条 upsert，两家同时保存会在主键末尾的间隙锁上互相等待，InnoDB 判死锁回 500。
+        // 与档案同步一样，整个事务在本进程里排队（单实例部署，多租户方案 5.6）
+        synchronized (this) {
+            tx.executeWithoutResult(s -> normalized.forEach((key, value) -> {
+                if (value == null) {
+                    mapper.delete(new QueryWrapper<Option>().eq("opt_key", key));
+                } else {
+                    mapper.upsert(key, value, operatorId, now);
+                }
+            }));
+        }
     }
 
     private Map<String, String> stored() {

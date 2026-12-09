@@ -12,6 +12,8 @@ import com.egg.basics.Options.Group;
 import com.egg.common.ApiException;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** FB-11：语音播报是高级选项“作业策略”里的开关，默认开，随 bootstrap 下发给 APP。 */
 class VoiceOptionTest {
@@ -19,7 +21,7 @@ class VoiceOptionTest {
     static final String KEY = "feedback.voice";
 
     OptionMapper mapper = mock(OptionMapper.class);
-    OptionService service = new OptionService(mapper);
+    OptionService service = new OptionService(mapper, new TransactionTemplate(mock(PlatformTransactionManager.class)));
 
     @Test
     void advancedOptionsShowItOnByDefaultUnderWorkPolicy() {

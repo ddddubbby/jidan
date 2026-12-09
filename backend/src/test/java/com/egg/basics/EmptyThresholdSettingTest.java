@@ -19,6 +19,8 @@ import com.egg.basics.Options.Group;
 import com.egg.common.ApiException;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** FB-7：空秤阈值在系统设置页维护，高级选项页不再出现；APP 照旧从 bootstrap 的 settings 里取到它。 */
 class EmptyThresholdSettingTest {
@@ -26,7 +28,7 @@ class EmptyThresholdSettingTest {
     static final String KEY = "weigh.empty-below-jin";
 
     OptionMapper mapper = mock(OptionMapper.class);
-    OptionService service = new OptionService(mapper);
+    OptionService service = new OptionService(mapper, new TransactionTemplate(mock(PlatformTransactionManager.class)));
 
     @Test
     void settingsPageShowsItWithDefaultTenJin() {
