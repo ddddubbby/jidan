@@ -9,65 +9,48 @@ import com.egg.auth.AccountMapper;
 import com.egg.auth.AccountPassword;
 import com.egg.auth.AccountService.AccountView;
 import com.egg.auth.AccountService.WithPassword;
+import com.egg.chanjet.TenantChanjetSettings;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetForm;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetState;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetView;
 import com.egg.common.ApiException;
 import com.egg.common.ErrorCode;
 import com.egg.common.Role;
 import com.egg.tenant.TenantContext;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 平台管理员管公司与公司管理员（多租户方案 2.3、9.1）：开通、改名、停用、恢复公司；新增、重置密码、停用公司管理员。
+ * 平台管理员管公司与公司管理员（多租户方案 2.3、9.1）：开通、改名、停用、恢复公司；新增、重置密码、停用公司管理员；
+ * 填写公司的好生意连接。
  * 平台请求没有当前公司，动某家的账号时用 {@link TenantContext#call} 进到那一家，多租户插件就只让碰这家的账号，
- * 别家的管理员 id 在这里一律“不存在”。只返回公司与账号的概况，不碰业务数据。磅秤员归公司管理员管，平台不管。
+ * 别家的管理员 id 在这里一律“不存在”。只返回公司与账号的概况和好生意连接（密钥只说填没填），不碰业务数据。磅秤员归公司管理员管，平台不管。
  * account.updated_by 记的是改动人的账号 id，平台管理员不是账号，平台改的账号这一列记 NULL。
  */
 @Service
 public class PlatformTenantService {
 
+    /** @param chanjet 好生意连接的状态，与公司详情里的缺项同一口径（{@link TenantChanjetSettings#view}） */
     public record TenantSummary(long id, String name, boolean enabled, int adminCount, int scaleCount,
-            LocalDateTime lastLoginAt, boolean chanjetFilled) {
+            LocalDateTime lastLoginAt, ChanjetState chanjet) {
     }
 
     /** 新建公司的结果：首个管理员的密码只在这一次响应里出现。 */
     public record CreatedTenant(TenantSummary tenant, AccountView account, String password) {
     }
 
-    /**
-     * 好生意连接的必填项各填了没有。填齐 = appKey、appSecret、账套 ID 都有，软证书与 openToken 至少有一个。
-     * 只看非空，不细分 token 取法（ticket 还要消息加解密密钥），缺项的准确原因在同步与回传时报。
-     */
-    record ChanjetFilled(boolean appKey, boolean appSecret, boolean bookId, boolean certificate, boolean openToken) {
-        static final ChanjetFilled NONE = new ChanjetFilled(false, false, false, false, false);
-
-        ChanjetFilled or(ChanjetFilled o) {
-            return new ChanjetFilled(appKey || o.appKey, appSecret || o.appSecret, bookId || o.bookId,
-                    certificate || o.certificate, openToken || o.openToken);
-        }
-
-        boolean complete() {
-            return appKey && appSecret && bookId && (certificate || openToken);
-        }
-    }
-
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final TenantMapper tenants;
     private final AccountMapper accounts;
-    /** 1 号公司在 tenant_chanjet 里没填的项读环境变量 CHANJET_*（多租户方案 7.1），别家不读。 */
-    private final ChanjetFilled defaultTenantEnv;
+    private final TenantChanjetSettings chanjet;
 
-    public PlatformTenantService(TenantMapper tenants, AccountMapper accounts,
-            @Value("${egg.chanjet.app-key:}") String appKey, @Value("${egg.chanjet.app-secret:}") String appSecret,
-            @Value("${egg.chanjet.book-id:}") String bookId, @Value("${egg.chanjet.certificate:}") String certificate,
-            @Value("${egg.chanjet.open-token:}") String openToken) {
+    public PlatformTenantService(TenantMapper tenants, AccountMapper accounts, TenantChanjetSettings chanjet) {
         this.tenants = tenants;
         this.accounts = accounts;
-        this.defaultTenantEnv = new ChanjetFilled(!appKey.isBlank(), !appSecret.isBlank(), !bookId.isBlank(),
-                !certificate.isBlank(), !openToken.isBlank());
+        this.chanjet = chanjet;
     }
 
     public List<TenantSummary> list() {
@@ -162,6 +145,18 @@ public class PlatformTenantService {
         });
     }
 
+    /** 这家公司的好生意连接：密钥类只说填没填（多租户方案 7.1）。 */
+    public ChanjetView viewChanjet(long tenantId) {
+        requireTenant(tenantId);
+        return chanjet.view(tenantId);
+    }
+
+    /** 密钥类不带的不改、带空串的清掉；改完下一次同步、回传就用新的（多租户方案 7.1）。 */
+    public ChanjetView saveChanjet(long tenantId, ChanjetForm form) {
+        requireTenant(tenantId);
+        return chanjet.save(tenantId, form);
+    }
+
     private void requireTenant(long id) {
         if (tenants.selectById(id) == null) {
             throw new ApiException(ErrorCode.NOT_FOUND, "公司不存在");
@@ -181,9 +176,8 @@ public class PlatformTenantService {
     }
 
     private TenantSummary summary(TenantMapper.Row r) {
-        ChanjetFilled filled = new ChanjetFilled(r.hasAppKey, r.hasAppSecret, r.hasBookId, r.hasCertificate, r.hasOpenToken)
-                .or(r.id == TenantContext.DEFAULT_TENANT ? defaultTenantEnv : ChanjetFilled.NONE);
-        return new TenantSummary(r.id, r.name, r.enabled, r.adminCount, r.scaleCount, r.lastLoginAt, filled.complete());
+        return new TenantSummary(r.id, r.name, r.enabled, r.adminCount, r.scaleCount, r.lastLoginAt,
+                chanjet.view(r.id).state());
     }
 
     private static AccountView view(Account a) {

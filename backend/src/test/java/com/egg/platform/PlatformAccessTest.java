@@ -17,6 +17,7 @@ import com.egg.auth.AuthController;
 import com.egg.auth.AuthService;
 import com.egg.auth.PlatformAuthController;
 import com.egg.auth.PlatformAuthService;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetForm;
 import com.egg.common.CurrentUser;
 import com.egg.common.GlobalExceptionHandler;
 import com.egg.common.PlatformUser;
@@ -55,7 +56,9 @@ class PlatformAccessTest {
             new Call(HttpMethod.GET, "/api/platform/tenants/2/admins", null),
             new Call(HttpMethod.POST, "/api/platform/tenants/2/admins", "{\"name\":\"孙会计\",\"phone\":\"13900005555\"}"),
             new Call(HttpMethod.POST, "/api/platform/tenants/2/admins/5/reset-password", null),
-            new Call(HttpMethod.PUT, "/api/platform/tenants/2/admins/5/enabled", "{\"enabled\":false}"));
+            new Call(HttpMethod.PUT, "/api/platform/tenants/2/admins/5/enabled", "{\"enabled\":false}"),
+            new Call(HttpMethod.GET, "/api/platform/tenants/2/chanjet", null),
+            new Call(HttpMethod.PUT, "/api/platform/tenants/2/chanjet", "{\"mode\":\"fake\",\"bookId\":\"b\"}"));
 
     record Call(HttpMethod method, String path, String body) {
     }
@@ -148,6 +151,9 @@ class PlatformAccessTest {
         assertThat(send(new Call(HttpMethod.PUT, "/api/platform/tenants/2/enabled", "{\"enabled\":false}"), "platform").status())
                 .isEqualTo(200);
         verify(tenants).setEnabled(2L, false, 9L);
+
+        assertThat(send(PLATFORM_CALLS.get(PLATFORM_CALLS.size() - 1), "platform").status()).isEqualTo(200);
+        verify(tenants).saveChanjet(2L, new ChanjetForm("fake", null, null, "b", null, null, null, null));
     }
 
     @Test

@@ -2,7 +2,9 @@ package com.egg.tenant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -93,7 +95,7 @@ class PlatformTenantTest extends TenantDbTest {
         assertThat(row.path("adminCount").asInt()).isEqualTo(1);
         assertThat(row.path("scaleCount").asInt()).isZero();
         assertThat(row.path("lastLoginAt").isNull()).as("登录过一次").isFalse();
-        assertThat(row.path("chanjetFilled").asBoolean()).isFalse();
+        assertThat(row.path("chanjet").asText()).as("部署是模拟模式，没单独设的公司跟随").isEqualTo("FAKE");
 
         JsonNode admins = ok(get(TENANTS + "/" + id + "/admins", platform));
         assertThat(admins).hasSize(1);
@@ -119,7 +121,7 @@ class PlatformTenantTest extends TenantDbTest {
         row(id).fieldNames().forEachRemaining(fields::add);
 
         assertThat(fields).containsExactlyInAnyOrder("id", "name", "enabled", "adminCount", "scaleCount", "lastLoginAt",
-                "chanjetFilled");
+                "chanjet");
     }
 
     @Test
@@ -263,18 +265,111 @@ class PlatformTenantTest extends TenantDbTest {
                 .isEqualTo("公司不存在");
     }
 
+    String chanjet(long tenantId) {
+        return TENANTS + "/" + tenantId + "/chanjet";
+    }
+
+    /** 好生意连接表单：键值成对，没列出的项不带。 */
+    static Map<String, Object> form(String... kv) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (int i = 0; i < kv.length; i += 2) {
+            m.put(kv[i], kv[i + 1]);
+        }
+        return m;
+    }
+
+    static List<String> missing(JsonNode view, String part) {
+        List<String> out = new ArrayList<>();
+        view.path("missing").forEach(m -> out.add(m.path(part).asText()));
+        return out;
+    }
+
     @Test
-    void 好生意必填项都填了才算填齐() throws Exception {
+    void 好生意连接_列表与详情同一口径() throws Exception {
         long id = ok(createTenant(uniqueName("好生意"), newPhone(), null)).path("tenant").path("id").asLong();
 
-        jdbc.update("INSERT INTO tenant_chanjet (tenant_id, app_key, app_secret, book_id) VALUES (?, 'k', 's', 'b')", id);
-        assertThat(row(id).path("chanjetFilled").asBoolean()).as("还缺软证书或 openToken").isFalse();
+        JsonNode v = ok(get(chanjet(id), platform));
+        assertThat(v.path("mode").isNull()).as("没单独设").isTrue();
+        assertThat(v.path("defaultMode").asText()).isEqualTo("fake");
+        assertThat(v.path("state").asText()).as("部署是模拟模式，没单独设的公司跟随").isEqualTo("FAKE");
+        assertThat(row(id).path("chanjet").asText()).isEqualTo("FAKE");
 
-        jdbc.update("UPDATE tenant_chanjet SET certificate = 'c' WHERE tenant_id = ?", id);
-        assertThat(row(id).path("chanjetFilled").asBoolean()).isTrue();
+        v = ok(put(chanjet(id), platform, form("mode", "real", "appKey", "k")));
+        assertThat(v.path("state").asText()).isEqualTo("MISSING");
+        assertThat(missing(v, "field")).as("点了直达的那一格").containsExactly("appSecret", "bookId", "certificate");
+        assertThat(missing(v, "label")).containsExactly("appSecret", "账套 ID", "软证书（或 openToken）");
+        assertThat(row(id).path("chanjet").asText()).isEqualTo("MISSING");
 
-        jdbc.update("UPDATE tenant_chanjet SET book_id = '  ' WHERE tenant_id = ?", id);
-        assertThat(row(id).path("chanjetFilled").asBoolean()).as("只有空格不算填了").isFalse();
+        v = ok(put(chanjet(id), platform, form("mode", "real", "appKey", "k", "bookId", "b", "appSecret", "s",
+                "certificate", "c")));
+        assertThat(v.path("state").asText()).isEqualTo("FILLED");
+        assertThat(v.path("missing")).isEmpty();
+        assertThat(row(id).path("chanjet").asText()).isEqualTo("FILLED");
+
+        v = ok(put(chanjet(id), platform, form("mode", "real", "appKey", "k", "bookId", "  ", "tokenMode", "ticket")));
+        assertThat(missing(v, "label")).as("只有空格不算填了；ticket 方式还要消息加解密密钥")
+                .containsExactly("账套 ID", "消息加解密密钥");
+        assertThat(row(id).path("chanjet").asText()).isEqualTo("MISSING");
+
+        v = ok(put(chanjet(id), platform, form("mode", "fake", "appKey", "k", "bookId", "b")));
+        assertThat(v.path("state").asText()).isEqualTo("FAKE");
+        assertThat(v.path("missing")).as("模拟模式什么都不缺").isEmpty();
+        assertThat(v.path("appSecretFilled").asBoolean()).as("切到模拟不丢真实账套的密钥").isTrue();
+        assertThat(row(id).path("chanjet").asText()).isEqualTo("FAKE");
+    }
+
+    @Test
+    void 读取不回密钥原值_没带的不改_空串清掉() throws Exception {
+        long id = ok(createTenant(uniqueName("密钥"), newPhone(), null)).path("tenant").path("id").asLong();
+        String[] secrets = {"secret-raw-1", "open-raw-1", "cert-raw-1", "enc-raw-1"};
+
+        JsonNode saved = ok(put(chanjet(id), platform, form("mode", "real", "appKey", "k-1", "bookId", "b-1",
+                "appSecret", secrets[0], "openToken", secrets[1], "certificate", secrets[2], "encryptKey", secrets[3])));
+
+        for (JsonNode body : List.of(saved, ok(get(chanjet(id), platform)))) {
+            assertThat(body.toString()).doesNotContain(secrets);
+            for (String f : new String[] {"appSecretFilled", "openTokenFilled", "certificateFilled", "encryptKeyFilled"}) {
+                assertThat(body.path(f).asBoolean()).as(f).isTrue();
+            }
+        }
+
+        ok(put(chanjet(id), platform, form("mode", "real", "appKey", "k-2", "bookId", "b-1")));
+        assertThat(jdbc.queryForMap("SELECT app_key, app_secret, open_token, certificate, encrypt_key FROM tenant_chanjet"
+                + " WHERE tenant_id = ?", id)).as("没带的密钥不改，带了的普通项照改").containsValues("k-2", secrets[0],
+                        secrets[1], secrets[2], secrets[3]);
+
+        JsonNode cleared = ok(put(chanjet(id), platform, form("mode", "real", "appKey", "k-2", "bookId", "b-1",
+                "appSecret", "", "openToken", "")));
+        assertThat(cleared.path("appSecretFilled").asBoolean()).isFalse();
+        assertThat(cleared.path("openTokenFilled").asBoolean()).isFalse();
+        assertThat(cleared.path("certificateFilled").asBoolean()).isTrue();
+        assertThat(missing(cleared, "field")).containsExactly("appSecret");
+        assertThat(jdbc.queryForMap("SELECT app_secret, open_token FROM tenant_chanjet WHERE tenant_id = ?", id))
+                .as("空串清掉").containsEntry("app_secret", null).containsEntry("open_token", null);
+    }
+
+    @Test
+    void 公司不存在时读写好生意连接回404_不留下设置() throws Exception {
+        long missing = ok(createTenant(uniqueName("无此"), newPhone(), null)).path("tenant").path("id").asLong() + 1_000_000;
+
+        for (Res r : new Res[] {get(chanjet(missing), platform), put(chanjet(missing), platform, form("mode", "fake"))}) {
+            assertThat(r.status()).isEqualTo(404);
+            assertThat(r.message()).isEqualTo("公司不存在");
+        }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM tenant_chanjet WHERE tenant_id = ?", Integer.class, missing))
+                .isZero();
+    }
+
+    @Test
+    void 不认识的模式回400_库里不动() throws Exception {
+        long id = ok(createTenant(uniqueName("错模式"), newPhone(), null)).path("tenant").path("id").asLong();
+        ok(put(chanjet(id), platform, form("mode", "real", "appKey", "k")));
+
+        Res r = put(chanjet(id), platform, form("mode", "nope", "appKey", "changed"));
+
+        assertThat(r.status()).isEqualTo(400);
+        assertThat(r.message()).contains("nope");
+        assertThat(ok(get(chanjet(id), platform)).path("appKey").asText()).isEqualTo("k");
     }
 
     @Test

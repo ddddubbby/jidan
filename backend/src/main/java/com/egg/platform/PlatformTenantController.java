@@ -17,6 +17,8 @@ import jakarta.validation.constraints.Size;
 import com.egg.auth.AccountController.EnabledChange;
 import com.egg.auth.AccountService.AccountView;
 import com.egg.auth.AccountService.WithPassword;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetForm;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetView;
 import com.egg.common.Access;
 import com.egg.common.Access.Who;
 import com.egg.common.PlatformUser;
@@ -31,7 +33,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 平台后台：公司与公司管理员（多租户方案 9.1）。只认平台管理员的 token。 */
+/** 平台后台：公司、公司管理员与公司的好生意连接（多租户方案 9.1）。只认平台管理员的 token。 */
 @Access(Who.PLATFORM)
 @RestController
 @RequestMapping("/api/platform/tenants")
@@ -101,6 +103,16 @@ public class PlatformTenantController {
     public WithPassword resetAdminPassword(@PathVariable long id, @PathVariable long adminId,
             @Valid @RequestBody(required = false) ResetPassword body) {
         return service.resetAdminPassword(id, adminId, body == null ? null : body.password());
+    }
+
+    @GetMapping("/{id}/chanjet")
+    public ChanjetView tenantChanjet(@PathVariable long id) {
+        return service.viewChanjet(id);
+    }
+
+    @PutMapping("/{id}/chanjet")
+    public ChanjetView saveTenantChanjet(@PathVariable long id, @RequestBody ChanjetForm body) {
+        return service.saveChanjet(id, body);
     }
 
     @PutMapping("/{id}/admins/{adminId}/enabled")

@@ -31,25 +31,36 @@ public record ChanjetSettings(Mode mode, String appKey, String appSecret, String
         }
     }
 
-    /** 可能缺的几项：平台页面上的叫法、1 号公司对应的环境变量、库里的列宽。 */
+    /** 可能缺的几项：平台页面上表单的字段名与叫法、1 号公司对应的环境变量、库里的列宽。 */
     public enum Field {
-        APP_KEY("appKey", "CHANJET_APP_KEY", 100, ChanjetSettings::appKey),
-        APP_SECRET("appSecret", "CHANJET_APP_SECRET", 200, ChanjetSettings::appSecret),
-        BOOK_ID("账套 ID", "CHANJET_BOOK_ID", 50, ChanjetSettings::bookId),
-        OPEN_TOKEN("openToken", "CHANJET_OPEN_TOKEN", 2540, ChanjetSettings::openToken),
-        CERTIFICATE("软证书", "CHANJET_CERTIFICATE", 2000, ChanjetSettings::certificate),
-        ENCRYPT_KEY("消息加解密密钥", "CHANJET_ENCRYPT_KEY", 100, ChanjetSettings::encryptKey);
+        APP_KEY("appKey", "appKey", "CHANJET_APP_KEY", 100, ChanjetSettings::appKey),
+        APP_SECRET("appSecret", "appSecret", "CHANJET_APP_SECRET", 200, ChanjetSettings::appSecret),
+        BOOK_ID("bookId", "账套 ID", "CHANJET_BOOK_ID", 50, ChanjetSettings::bookId),
+        OPEN_TOKEN("openToken", "openToken", "CHANJET_OPEN_TOKEN", 2540, ChanjetSettings::openToken),
+        CERTIFICATE("certificate", "软证书", "CHANJET_CERTIFICATE", 2000, ChanjetSettings::certificate),
+        ENCRYPT_KEY("encryptKey", "消息加解密密钥", "CHANJET_ENCRYPT_KEY", 100, ChanjetSettings::encryptKey);
 
+        /** 平台页面表单里这一格的字段名（{@link TenantChanjetSettings.ChanjetForm}）。 */
+        public final String key;
         public final String label;
         public final String env;
         final int maxLength;
         final Function<ChanjetSettings, String> value;
 
-        Field(String label, String env, int maxLength, Function<ChanjetSettings, String> value) {
+        Field(String key, String label, String env, int maxLength, Function<ChanjetSettings, String> value) {
+            this.key = key;
             this.label = label;
             this.env = env;
             this.maxLength = maxLength;
             this.value = value;
+        }
+    }
+
+    /** 缺的一项：要填 field；or 不为 null 时填它也行。 */
+    record Gap(Field field, Field or) {
+        /** 按 name 称呼每一项，有替代的写成“软证书（或 openToken）”。 */
+        String name(Function<Field, String> name) {
+            return or == null ? name.apply(field) : name.apply(field) + "（或 " + name.apply(or) + "）";
         }
     }
 
@@ -88,28 +99,28 @@ public record ChanjetSettings(Mode mode, String appKey, String appSecret, String
         };
     }
 
-    /** 真实模式下同步、回传还缺的项（服务器地址不在这里）；name 决定每一项怎么称呼。 */
-    List<String> missing(Function<Field, String> name) {
-        List<String> out = new ArrayList<>();
+    /** 真实模式下同步、回传还缺的项（服务器地址不在这里）。 */
+    List<Gap> missing() {
+        List<Gap> out = new ArrayList<>();
         for (Field f : List.of(Field.APP_KEY, Field.APP_SECRET, Field.BOOK_ID)) {
             if (f.value.apply(this) == null) {
-                out.add(name.apply(f));
+                out.add(new Gap(f, null));
             }
         }
         TokenMode set = tokenMode == null ? TokenMode.AUTO : tokenMode;
         if (resolvedTokenMode() == TokenMode.TICKET) {
             if (certificate == null) {
-                out.add(name.apply(Field.CERTIFICATE));
+                out.add(new Gap(Field.CERTIFICATE, null));
             }
             if (encryptKey == null) {
-                out.add(name.apply(Field.ENCRYPT_KEY));
+                out.add(new Gap(Field.ENCRYPT_KEY, null));
             }
         } else if (set == TokenMode.CERTIFICATE && certificate == null) {
-            out.add(name.apply(Field.CERTIFICATE));
+            out.add(new Gap(Field.CERTIFICATE, null));
         } else if (set == TokenMode.STATIC && openToken == null) {
-            out.add(name.apply(Field.OPEN_TOKEN));
+            out.add(new Gap(Field.OPEN_TOKEN, null));
         } else if (set == TokenMode.AUTO && certificate == null && openToken == null) {
-            out.add(name.apply(Field.CERTIFICATE) + "（或 " + name.apply(Field.OPEN_TOKEN) + "）");
+            out.add(new Gap(Field.CERTIFICATE, Field.OPEN_TOKEN));
         }
         return out;
     }

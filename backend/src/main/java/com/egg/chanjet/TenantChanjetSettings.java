@@ -28,21 +28,37 @@ import org.springframework.stereotype.Service;
 @Service
 public class TenantChanjetSettings {
 
+    /** 平台上一家公司好生意连接的状态，列表与详情同一口径。 */
+    public enum ChanjetState {
+        /** 用模拟好生意，什么都不缺。 */
+        FAKE,
+        /** 真实账套，同步、回传要的都填齐了（1 号公司算上环境变量）。 */
+        FILLED,
+        /** 真实账套，还缺 missing 里的项；同步、回传时报“好生意连接未填：缺 …”。 */
+        MISSING
+    }
+
+    /** 缺的一项：field 是表单里要填的那一格（{@link ChanjetForm} 的字段名），label 给人看（别家同步时报缺项也用这个叫法）。 */
+    public record ChanjetMissing(String field, String label) {
+    }
+
     /**
      * 平台页面上一家公司的好生意连接：密钥类（appSecret、openToken、软证书、消息加解密密钥）只说填了没有，不给原值。
-     * mode、tokenMode 为空表示没单独设：mode 跟随 CHANJET_MODE；tokenMode 在 1 号公司跟随 CHANJET_TOKEN_MODE，别家按 auto。
+     * mode、tokenMode 为空表示没单独设，这时用 defaultMode、defaultTokenMode：mode 跟随 CHANJET_MODE；
+     * tokenMode 在 1 号公司跟随 CHANJET_TOKEN_MODE，别家按 auto。
      *
-     * @param missing 按现在的设置，真实模式下同步、回传还缺的项（1 号公司已算上环境变量）；空表示填齐了，模拟模式什么都不缺
+     * @param missing 按现在的设置，真实模式下同步、回传还缺的项（1 号公司已算上环境变量）；模拟模式为空
      */
-    public record View(String mode, String tokenMode, String appKey, String bookId, boolean appSecretFilled,
-            boolean openTokenFilled, boolean certificateFilled, boolean encryptKeyFilled, List<String> missing) {
+    public record ChanjetView(String mode, String tokenMode, String appKey, String bookId, boolean appSecretFilled,
+            boolean openTokenFilled, boolean certificateFilled, boolean encryptKeyFilled, String defaultMode,
+            String defaultTokenMode, ChanjetState state, List<ChanjetMissing> missing) {
     }
 
     /**
      * 平台页面提交的一家公司的好生意连接。各项去掉首尾空白，空串存成没填。
      * 密钥类四项（appSecret、openToken、certificate、encryptKey）为 null 时不改：页面读不到原值，没动的格子就不带。
      */
-    public record Form(String mode, String tokenMode, String appKey, String bookId, String appSecret,
+    public record ChanjetForm(String mode, String tokenMode, String appKey, String bookId, String appSecret,
             String openToken, String certificate, String encryptKey) {
     }
 
@@ -93,16 +109,21 @@ public class TenantChanjetSettings {
                 });
     }
 
-    public View view(long tenantId) {
+    public ChanjetView view(long tenantId) {
         ChanjetSettings row = row(tenantId);
         ChanjetSettings eff = effective(tenantId, row);
-        return new View(lower(row.mode()), lower(row.tokenMode()), row.appKey(), row.bookId(), row.appSecret() != null,
-                row.openToken() != null, row.certificate() != null, row.encryptKey() != null,
-                eff.mode() == Mode.REAL ? eff.missing(f -> f.label) : List.of());
+        List<ChanjetMissing> missing = eff.mode() == Mode.REAL ? eff.missing().stream()
+                .map(g -> new ChanjetMissing(g.field().key, g.name(f -> f.label))).toList() : List.of();
+        ChanjetState state = eff.mode() == Mode.FAKE ? ChanjetState.FAKE
+                : missing.isEmpty() ? ChanjetState.FILLED : ChanjetState.MISSING;
+        TokenMode defaultTokenMode = tenantId == TenantContext.DEFAULT_TENANT ? env.tokenMode() : TokenMode.AUTO;
+        return new ChanjetView(lower(row.mode()), lower(row.tokenMode()), row.appKey(), row.bookId(),
+                row.appSecret() != null, row.openToken() != null, row.certificate() != null, row.encryptKey() != null,
+                lower(env.mode()), lower(defaultTokenMode), state, missing);
     }
 
     /** 整行覆盖写入；不认识的模式、超长的项回 400，库里不动。 */
-    public View save(long tenantId, Form f) {
+    public ChanjetView save(long tenantId, ChanjetForm f) {
         ChanjetSettings old = row(tenantId);
         ChanjetSettings s;
         try {

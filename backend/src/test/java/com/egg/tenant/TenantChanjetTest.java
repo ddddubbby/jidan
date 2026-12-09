@@ -18,8 +18,10 @@ import com.egg.auth.AuthService.Client;
 import com.egg.chanjet.ChanjetClients;
 import com.egg.chanjet.FakeChanjetClient;
 import com.egg.chanjet.TenantChanjetSettings;
-import com.egg.chanjet.TenantChanjetSettings.Form;
-import com.egg.chanjet.TenantChanjetSettings.View;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetForm;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetMissing;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetState;
+import com.egg.chanjet.TenantChanjetSettings.ChanjetView;
 import com.egg.common.ApiException;
 import com.egg.common.Role;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -213,28 +215,33 @@ class TenantChanjetTest extends TenantDbTest {
     @Test
     void 平台读写连接设置_密钥只说填没填_改完立即生效() throws Exception {
         Company z = company("平台");
-        View v = settings.save(z.tenant(), new Form("real", "", "z-app", "z-book", "z-secret", null, "z-cert", null));
-        assertThat(v).isEqualTo(new View("real", null, "z-app", "z-book", true, false, true, false, List.of()));
+        ChanjetView v = settings.save(z.tenant(), new ChanjetForm("real", "", "z-app", "z-book", "z-secret", null, "z-cert",
+                null));
+        assertThat(v).isEqualTo(new ChanjetView("real", null, "z-app", "z-book", true, false, true, false, "fake", "auto",
+                ChanjetState.FILLED, List.of()));
         assertThat(jdbc.queryForObject("SELECT app_secret FROM tenant_chanjet WHERE tenant_id = ?", String.class,
                 z.tenant())).isEqualTo("z-secret");
         JsonNode meta = ok(get("/api/meta", z.admin()));
         assertThat(meta.path("chanjetMode").asText()).isEqualTo("real");
         assertThat(meta.path("bookName").asText()).isEqualTo("账套 z-book");
 
-        v = settings.save(z.tenant(), new Form("real", null, " z-app ", "z-book", null, null, "", null));
+        v = settings.save(z.tenant(), new ChanjetForm("real", null, " z-app ", "z-book", null, null, "", null));
         assertThat(v.appKey()).as("去掉首尾空白").isEqualTo("z-app");
         assertThat(v.appSecretFilled()).as("没带的密钥不改").isTrue();
         assertThat(v.certificateFilled()).as("空串清掉").isFalse();
-        assertThat(v.missing()).containsExactly("软证书（或 openToken）");
+        assertThat(v.state()).isEqualTo(ChanjetState.MISSING);
+        assertThat(v.missing()).as("点了直达软证书那一格").containsExactly(new ChanjetMissing("certificate", "软证书（或 openToken）"));
 
-        assertThatThrownBy(() -> settings.save(z.tenant(), new Form("nope", null, null, null, null, null, null, null)))
+        assertThatThrownBy(() -> settings.save(z.tenant(), new ChanjetForm("nope", null, null, null, null, null, null, null)))
                 .isInstanceOf(ApiException.class).hasMessageContaining("nope");
-        assertThatThrownBy(() -> settings.save(z.tenant(), new Form(null, null, null, "x".repeat(51), null, null,
+        assertThatThrownBy(() -> settings.save(z.tenant(), new ChanjetForm(null, null, null, "x".repeat(51), null, null,
                 null, null))).isInstanceOf(ApiException.class).hasMessageContaining("账套 ID");
         assertThat(settings.view(z.tenant()).mode()).as("报错时库里不动").isEqualTo("real");
 
-        settings.save(1, new Form("real", null, null, null, null, null, null, null));
+        settings.save(1, new ChanjetForm("real", null, null, null, null, null, null, null));
         assertThat(settings.view(1).missing()).as("1 号公司没填的项算上环境变量").isEmpty();
+        assertThat(settings.view(1).state()).isEqualTo(ChanjetState.FILLED);
+        assertThat(settings.view(1).defaultTokenMode()).as("1 号公司跟随 CHANJET_TOKEN_MODE").isEqualTo("static");
         assertThat(settings.view(1).appKey()).as("页面上只显示库里填的").isNull();
     }
 
