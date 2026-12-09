@@ -50,7 +50,7 @@ async function rename(name: string) {
     </div>
 
     <section class="tnsec">
-      <AccountsPanel noun="管理员" signed-in="管理端" :api="admins">
+      <AccountsPanel noun="管理员" signed-in="管理端" :api="admins" confirm-stop>
         <template #head="{ add }">
           <div class="tnsechd"><h2>管理员</h2><button class="btn" @click="add">新增管理员</button></div>
         </template>
