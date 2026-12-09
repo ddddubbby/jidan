@@ -267,6 +267,19 @@ class TenantIsolationTest extends TenantDbTest {
         assertThat(mine).extracting(s -> s.id).containsExactly(a.spec());
     }
 
+    /** 手机号全局唯一（多租户方案 8.3）：B 用 A 的磅秤员手机号开账号被拒，提示里不出现 A 是哪家。 */
+    @Test
+    void 别家已用的手机号开不了账号_提示不说是哪家() throws Exception {
+        String taken = jdbc.queryForObject("SELECT phone FROM account WHERE id = ?", String.class, a.scaleId());
+        String aName = jdbc.queryForObject("SELECT name FROM tenant WHERE id = ?", String.class, a.tenant());
+        Res r = post("/api/accounts", b.admin(), Map.of("name", "重名", "phone", taken));
+        assertThat(r.status()).as(r.body().toString()).isEqualTo(400);
+        assertThat(r.code()).isEqualTo("INVALID");
+        assertThat(r.message()).contains("手机号").doesNotContain(aName);
+        assertThat(jdbc.queryForList("SELECT tenant_id FROM account WHERE phone = ?", Long.class, taken))
+                .containsExactly(a.tenant());
+    }
+
     @Test
     void 当前登录人的响应里没有公司id() throws Exception {
         JsonNode me = ok(get("/api/auth/me", a.admin()));
