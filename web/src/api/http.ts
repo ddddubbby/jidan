@@ -31,9 +31,10 @@ async function request<T>(name: SideName, method: string, path: string, body?: u
   for (const [k, v] of Object.entries(query ?? {})) if (v != null && v !== '') qs.set(k, String(v))
   const url = API_BASE + '/api' + path + (qs.size ? '?' + qs : '')
 
+  const token = session.token
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (session.token) headers.Authorization = 'Bearer ' + session.token
+  if (token) headers.Authorization = 'Bearer ' + token
 
   let res: Response
   try {
@@ -48,8 +49,10 @@ async function request<T>(name: SideName, method: string, path: string, body?: u
 
   const err = (data ?? {}) as { code?: string; message?: string }
   const code = err.code ?? 'INTERNAL'
-  // 登录失效：清掉本地登录并回登录页（登录接口自己的 401 是 BAD_CREDENTIALS，不会走到这里）
-  if (res.status === 401 && code === 'UNAUTHENTICATED') {
+  // 登录失效：清掉本地登录并回登录页（登录接口自己的 401 是 BAD_CREDENTIALS，不会走到这里）。
+  // 只认带着当前这份登录发出的请求：退回登录页后原页面还在发的请求（没带 token 或带着已清掉的 token）也回 401，
+  // 由它们改原话会盖掉登录页上那一句，而且留到重新登录再退出时才显示出来
+  if (res.status === 401 && code === 'UNAUTHENTICATED' && token && token === session.token) {
     session.clear()
     // 退回登录页时说明是哪个请求被拒，否则看起来像“点登录没反应”
     session.notice = `${err.message ?? '登录已失效'}（${method} /api${path} 返回 401）`
