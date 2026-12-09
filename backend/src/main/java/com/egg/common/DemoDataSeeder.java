@@ -37,9 +37,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 日期都相对“今天”，所以每次在空库上启动，单据永远是“今天”和“昨天”的。
  * <p>
  * 已审核、已回传的单里冻结的均重、单价、金额与备注是照 v7 第 2、5.3 节算好的字面值，不在这里调用计价：
- * 计价只有 PricingService 一处（开发规格 2.3）。{@code DemoDataTest} 会按规则重算一遍核对这些字面值。
+ * 计价只有 PricingService 一处（开发规格 2.3）。
  * <p>
- * 全部写在 1 号公司名下。这里直接用 JdbcTemplate，多租户插件管不到，每条 INSERT 都写明 tenant_id（多租户方案 5.2）。
+ * 以上都写在 1 号公司名下；另建第二家公司“演示公司二”，用来走查两家互不可见（{@link #seedSecondTenant}）。
+ * 这里直接用 JdbcTemplate，多租户插件管不到，每条 INSERT 都写明 tenant_id（多租户方案 5.2）。
  */
 @Component
 // 先于 InitialAdmin、InitialPlatformAdmin：演示数据带了管理员与平台管理员时，那两步就不会误报“没有管理员”
@@ -51,6 +52,10 @@ public class DemoDataSeeder implements ApplicationRunner {
     static final String DEMO_SCALE_PASSWORD = "scale-demo-1234";
     static final String DEMO_ADMIN_PASSWORD = "admin-demo-1234";
     static final String DEMO_PLATFORM_PASSWORD = "platform-demo-1234";
+
+    static final String SECOND_TENANT = "演示公司二";
+    static final String SECOND_ADMIN_PHONE = "13900004444";
+    static final String SECOND_SCALE_PHONE = "13900005555";
 
     private static final DateTimeFormatter COMPACT = DateTimeFormatter.BASIC_ISO_DATE;
     private static final long TENANT = TenantContext.DEFAULT_TENANT;
@@ -75,12 +80,18 @@ public class DemoDataSeeder implements ApplicationRunner {
     /** @return 是否写入了数据 */
     public boolean seedIfEmpty() {
         return Boolean.TRUE.equals(tx.execute(status -> {
-            if (!businessTablesEmpty()) {
-                return false;
+            boolean seeded = false;
+            if (businessTablesEmpty()) {
+                ids.clear();
+                seed(LocalDate.now());
+                seeded = true;
             }
-            ids.clear();
-            seed(LocalDate.now());
-            return true;
+            // 与 1 号公司分开判断：已有演示数据的库升级后也补上第二家
+            if (!secondTenantTaken()) {
+                seedSecondTenant(LocalDate.now());
+                seeded = true;
+            }
+            return seeded;
         }));
     }
 
@@ -357,6 +368,46 @@ public class DemoDataSeeder implements ApplicationRunner {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    // ---------------------------------------------------------------- 第二家公司
+
+    /**
+     * 公司名称或两个账号的手机号已在库里就不建。平台上把这家改了名，手机号还在，重启也不会再建一家；
+     * 名称或手机号被别处占了，也不会因唯一索引报错而启动失败。
+     */
+    private boolean secondTenantTaken() {
+        return jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM tenant WHERE name = ?)"
+                        + " + (SELECT COUNT(*) FROM account WHERE phone IN (?, ?))",
+                Integer.class, SECOND_TENANT, SECOND_ADMIN_PHONE, SECOND_SCALE_PHONE) > 0;
+    }
+
+    /**
+     * 第二家公司（多租户方案第 10 节）：一个管理员、一个磅秤员，用模拟好生意和自己的账套 ID（页头显示“账套 演示公司二 2026”），
+     * 加上 APP 走通一单要的最少数据：一个农户、一个仓库、一种规格、一种包装箱、一条规则和今天的基准价。
+     * 商品编码 SP0001 与 1 号公司相同，各是各的一行。档案与模拟好生意给的一致，管理员同步后这几条不变，只多出别的档案。
+     */
+    private void seedSecondTenant(LocalDate today) {
+        var enc = new BCryptPasswordEncoder();
+        LocalDateTime now = LocalDateTime.now();
+        long t = insert("INSERT INTO tenant (name) VALUES (?)", SECOND_TENANT);
+        jdbc.update("INSERT INTO tenant_chanjet (tenant_id, mode, book_id) VALUES (?, 'fake', ?)", t, SECOND_TENANT + " 2026");
+        long admin = insert("INSERT INTO account (tenant_id, name, phone, password_hash, role) VALUES (?,?,?,?,'ADMIN')",
+                t, "赵会计", SECOND_ADMIN_PHONE, enc.encode(DEMO_ADMIN_PASSWORD));
+        insert("INSERT INTO account (tenant_id, name, phone, password_hash, role) VALUES (?,?,?,?,'SCALE')",
+                t, "孙师傅", SECOND_SCALE_PHONE, enc.encode(DEMO_SCALE_PASSWORD));
+        long product = insert("INSERT INTO product (tenant_id, hs_code, name, unit_name, synced_at) VALUES (?,'SP0001','粉蛋','箱',?)", t, now);
+        long vendor = insert("INSERT INTO vendor (tenant_id, hs_code, name, synced_at) VALUES (?,'GYS0001','李四',?)", t, now);
+        insert("INSERT INTO vendor_phone (tenant_id, vendor_id, phone, tail4) VALUES (?,?,'13603511234','1234')", t, vendor);
+        insert("INSERT INTO warehouse (tenant_id, hs_code, name, synced_at) VALUES (?,'CK01','1号仓库',?)", t, now);
+        long spec = insert("INSERT INTO spec (tenant_id, name, egg_count, std_net_jin, enabled, updated_by) VALUES (?,'360枚/箱',360,90,1,?)",
+                t, admin);
+        long tare = insert("INSERT INTO tare_box (tenant_id, name, tare_jin, hotkey, enabled, updated_by) VALUES (?,'2号包装箱',4,1,1,?)",
+                t, admin);
+        // 与 1 号公司今天的 180 不同，两边的基准价页一眼分得出
+        insert("INSERT INTO base_price (tenant_id, price_date, spec_id, base_price, updated_by) VALUES (?,?,?,175,?)", t, today, spec, admin);
+        insert("INSERT INTO pricing_rule (tenant_id, name, kind, product_id, spec_id, tare_box_id, loss_jin, coef, enabled, updated_by)"
+                + " VALUES (?,'粉蛋通用收购方案','BUY',?,?,?,0,0.5,1,?)", t, product, spec, tare, admin);
     }
 
     // ---------------------------------------------------------------- 小工具
