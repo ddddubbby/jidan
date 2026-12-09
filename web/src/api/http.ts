@@ -1,5 +1,5 @@
 import { router } from '../router'
-import { useSession } from '../stores/session'
+import { sides, type SideName } from './auth'
 
 // 后端统一错误格式（开发规格 5.2）：{ code, message }；conflicts 只有 RULE_CONFLICT 带
 export class ApiError extends Error {
@@ -22,8 +22,11 @@ export const API_BASE = (() => {
   return configured === 'auto' ? `${location.protocol}//${location.hostname}:8001` : configured
 })()
 
-async function request<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
-  const session = useSession()
+// 请求属于哪一边（多租户方案 9.2）：带哪份 token，被判登录失效时清哪份、回哪个登录页；租户 Web 与平台后台互不影响。
+// sides 在请求时才取：这里与 auth、router 互相引用，模块加载时谁都不能用对方的值
+async function request<T>(name: SideName, method: string, path: string, body?: unknown, query?: Query): Promise<T> {
+  const side = sides[name]
+  const session = side.session()
   const qs = new URLSearchParams()
   for (const [k, v] of Object.entries(query ?? {})) if (v != null && v !== '') qs.set(k, String(v))
   const url = API_BASE + '/api' + path + (qs.size ? '?' + qs : '')
@@ -51,7 +54,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
     // 退回登录页时说明是哪个请求被拒，否则看起来像“点登录没反应”
     session.notice = `${err.message ?? '登录已失效'}（${method} /api${path} 返回 401）`
     const here = router.currentRoute.value
-    if (here.path !== '/login') await router.replace({ path: '/login', query: { redirect: here.fullPath } })
+    if (here.path !== side.login) await router.replace({ path: side.login, query: { redirect: here.fullPath } })
   }
   throw new ApiError(res.status, code, err.message ?? '系统出错，稍后重试', data as Record<string, unknown>)
 }
@@ -64,11 +67,17 @@ function safeJson(text: string): unknown {
   }
 }
 
-export const http = {
-  get: <T>(path: string, query?: Query) => request<T>('GET', path, undefined, query),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
-  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),
+function client(name: SideName) {
+  return {
+    get: <T>(path: string, query?: Query) => request<T>(name, 'GET', path, undefined, query),
+    post: <T>(path: string, body?: unknown) => request<T>(name, 'POST', path, body ?? {}),
+    put: <T>(path: string, body?: unknown) => request<T>(name, 'PUT', path, body ?? {}),
+  }
 }
+
+export const http = client('tenant')
+/** 平台后台的请求：带平台的 token，路径照写 /platform/… */
+export const platformHttp = client('platform')
 
 /** 给人看的错误文字：ApiError 的 message 本来就是中文 */
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : '系统出错，稍后重试')

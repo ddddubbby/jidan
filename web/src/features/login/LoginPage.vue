@@ -2,15 +2,16 @@
 import { computed, ref } from 'vue'
 import brandMark from '../../assets/brand.png'
 import { useRoute, useRouter } from 'vue-router'
-import { login } from '../../api/auth'
+import { sideOf } from '../../api/auth'
 import { errorText } from '../../api/http'
-import { useSession } from '../../stores/session'
 
 // 登录按钮始终写“登录”【变更 C-2】；还没填完时点它，直达还缺的那一格，并在框下提示还缺什么。
-// 账号只校验不为空（去掉 11 位数字的格式校验），账号对不对由后端判断
+// 账号只校验不为空（去掉 11 位数字的格式校验），账号对不对由后端判断。
+// 租户 Web（/login）与平台后台（/platform/login）共用这一页，登录进各自的那份（多租户方案 9.2）
 const route = useRoute()
 const router = useRouter()
-const session = useSession()
+const side = sideOf(route)
+const session = side.session()
 
 const phone = ref('')
 const password = ref('')
@@ -33,12 +34,12 @@ async function submit() {
   busy.value = true
   clearError()
   try {
-    session.set(await login(phone.value.trim(), password.value))
+    session.set(await side.signIn(phone.value.trim(), password.value))
     // 没拿到 token 时跳转会被路由守卫原样退回登录页，看起来就是“点了没反应”
     if (!session.loggedIn) throw new Error('服务器没返回 token，把这次登录接口的响应发给开发方')
     // 只回到本站的页面，不接受 //、http:// 这类跳去别处的写法
     const to = String(route.query.redirect ?? '')
-    await router.replace(to.startsWith('/') && !to.startsWith('//') ? to : '/')
+    await router.replace(to.startsWith('/') && !to.startsWith('//') ? to : side.home)
   } catch (e) {
     error.value = errorText(e)
     bad.value = 'both'
@@ -65,7 +66,7 @@ function next() {
 <template>
   <div class="login">
     <form class="card" @submit.prevent="next">
-      <div class="brand"><img class="mark" :src="brandMark" alt="" /><span><b>收蛋</b><small>管理端</small></span></div>
+      <div class="brand"><img class="mark" :src="brandMark" alt="" /><span><b>收蛋</b><small>{{ side.label }}</small></span></div>
       <div class="formgrid">
         <label class="field">
           <span>手机号</span>
