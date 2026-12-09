@@ -108,7 +108,7 @@ class TokenPasswordHashTest {
 
     private String account(Role role, String password) {
         String phone = "199" + ThreadLocalRandom.current().nextInt(10_000_000, 100_000_000);
-        jdbc.update("INSERT INTO account (name, phone, password_hash, role, enabled) VALUES (?, ?, ?, ?, 1)",
+        jdbc.update("INSERT INTO account (tenant_id, name, phone, password_hash, role, enabled) VALUES (1, ?, ?, ?, ?, 1)",
                 "测试" + role, phone, bcrypt.encode(password), role.name());
         phones.add(phone);
         return phone;
