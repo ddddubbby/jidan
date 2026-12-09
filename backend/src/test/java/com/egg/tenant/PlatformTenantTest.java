@@ -448,6 +448,13 @@ class PlatformTenantTest extends TenantDbTest {
         assertThat(r.status()).isEqualTo(400);
         assertThat(r.message()).contains("nope");
         assertThat(ok(get(chanjet(id), platform)).path("appKey").asText()).isEqualTo("k");
+
+        Res token = put(chanjet(id), platform, form("mode", "real", "tokenMode", "xx", "appKey", "changed"));
+
+        assertThat(token.status()).isEqualTo(400);
+        assertThat(token.message()).as("用表单上的叫法，不提环境变量名")
+                .isEqualTo("openToken 取法 xx 不认识，只能是 auto、ticket、certificate 或 static");
+        assertThat(ok(get(chanjet(id), platform)).path("appKey").asText()).isEqualTo("k");
     }
 
     @Test
