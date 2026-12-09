@@ -2,6 +2,7 @@ package com.egg.auth;
 
 import java.time.LocalDateTime;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.egg.common.Role;
 
@@ -21,4 +22,7 @@ public class Account {
     public LocalDateTime lastLoginAt;
     public Long updatedBy;
     public LocalDateTime updatedAt;
+    /** 所属公司是否启用：不是 account 的列，只有登录与按 token 认人时联表查出来（多租户方案第 8 节）。 */
+    @TableField(exist = false)
+    public Boolean tenantEnabled;
 }
