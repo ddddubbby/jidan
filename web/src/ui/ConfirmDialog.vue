@@ -40,9 +40,10 @@ function onChange(next: boolean, details: { returnValue?: string }) {
 .dialog[data-starting-style], .dialog[data-ending-style] { transform: translate(-50%, -50%) scale(0.97); opacity: 0; }
 .dialog[data-ending-style] { transition-duration: var(--t-state); }
 .dialog::backdrop { background: none; }
-.dialog h2 { font-size: var(--fs-lg); line-height: var(--lh-lg); }
+/* 名称可能很长且没有空格（如英文公司名）：标题与正文都允许在任意处折行，不被截掉；手机号等不拆的用 .nb */
+.dialog h2 { font-size: var(--fs-lg); line-height: var(--lh-lg); overflow-wrap: anywhere; }
 .dialog .dbody { margin: 0; }
-.dialog .dbody > p { margin: var(--sp-2) 0 0; color: var(--ink-2); text-wrap: pretty; }
+.dialog .dbody > p { margin: var(--sp-2) 0 0; color: var(--ink-2); text-wrap: pretty; overflow-wrap: anywhere; }
 .dialog .amt { margin: var(--sp-4) 0 var(--sp-1); font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-title); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dialog .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-5); }
 @media (prefers-reduced-motion: reduce) { .dialog { transition: none !important; } }

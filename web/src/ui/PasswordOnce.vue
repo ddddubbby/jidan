@@ -48,7 +48,7 @@ async function copy() {
 
 <template>
   <ConfirmDialog v-model:open="open" :title="shown.title" confirm-text="完成" hide-cancel :dismissible="false">
-    <p>{{ shown.name }} · <span class="num">{{ fmtPhone(shown.phone) }}</span></p>
+    <p>{{ shown.name }} · <span class="num nb">{{ fmtPhone(shown.phone) }}</span></p>
     <div class="pwshow">
       <b data-testid="initial-password" :title="shown.password">{{ shown.password.replaceAll(' ', '␣') }}</b>
       <button class="btn sm" @click="copy">{{ copyState === 'ok' ? '已复制' : copyState === 'fail' ? '复制失败，手动抄下' : '复制' }}</button>
