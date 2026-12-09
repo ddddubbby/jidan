@@ -8,7 +8,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 
 import com.egg.auth.AuthService.Client;
 import com.egg.common.Role;
@@ -224,6 +229,44 @@ class PlatformTenantTest extends TenantDbTest {
         long id = ok(createTenant(name, newPhone(), null)).path("tenant").path("id").asLong();
         assertThat(post(TENANTS + "/" + id + "/admins", platform, admin("再加一位", taken, null)).message())
                 .isEqualTo("这个手机号已有账号");
+    }
+
+    /**
+     * 同名的几个请求同时到，抢到名称的那个又因手机号被占用整个撤回时，排在后面的几个会在名称索引上互相等待，
+     * InnoDB 判死锁回 500（9535373 上每 64 个请求约有 2 个）。每轮 6 个请求同时新建同一个名称，一半用已被占用的手机号。
+     */
+    @Test
+    void 同时新建同名或同手机号的公司_都回原话不回500() throws Exception {
+        String taken = newPhone();
+        newAccount(newTenant("占号"), Role.SCALE, taken, true);
+        ExecutorService pool = Executors.newFixedThreadPool(6);
+        try {
+            for (int round = 0; round < 10; round++) {
+                String name = uniqueName("并发");
+                CyclicBarrier together = new CyclicBarrier(6);
+                List<Future<Res>> runs = new ArrayList<>();
+                for (int i = 0; i < 6; i++) {
+                    String phone = i % 2 == 0 ? taken : newPhone();
+                    runs.add(pool.submit(() -> {
+                        together.await(30, TimeUnit.SECONDS);
+                        return createTenant(name, phone, null);
+                    }));
+                }
+                List<Res> all = new ArrayList<>();
+                for (Future<Res> run : runs) {
+                    all.add(run.get());
+                }
+                assertThat(all).filteredOn(r -> r.status() == 200).as("%s", all).hasSize(1);
+                assertThat(all).filteredOn(r -> r.status() != 200).allSatisfy(r -> {
+                    assertThat(r.status()).as("%s", r.body()).isEqualTo(400);
+                    assertThat(r.message()).isIn("已有同名的公司", "这个手机号已有账号");
+                });
+                assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM account a JOIN tenant t ON t.id = a.tenant_id"
+                        + " WHERE t.name = ?", Integer.class, name)).as("建成的那家有且只有一个管理员").isEqualTo(1);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test
