@@ -105,7 +105,11 @@ public class ArchiveService {
             failed.put(label, e.getMessage());
             return;
         }
-        tx.executeWithoutResult(s -> save.accept(list));
+        // 档案表各家共用：两家同时写库时，upsert 和号码重写会在同一段索引间隙上互相等待，InnoDB 判死锁回 500。
+        // 写库这一步在本进程里排队（单实例部署），拉取好生意不排队
+        synchronized (this) {
+            tx.executeWithoutResult(s -> save.accept(list));
+        }
         done.add(label);
     }
 
