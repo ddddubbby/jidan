@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.egg.common.Role;
 
-/** 磅秤员与管理员同表（开发规格 5.1）。只在 auth 包内使用，对外的响应用 AccountView，不带密码与 token。 */
+/** 磅秤员与管理员同表（开发规格 5.1）。只在 auth 与平台后台（platform 包）内使用，对外的响应用 AccountView，不带密码与 token。 */
 @TableName("account")
 public class Account {
 
