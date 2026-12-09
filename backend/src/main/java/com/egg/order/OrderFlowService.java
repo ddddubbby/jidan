@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.egg.archive.ArchiveService;
 import com.egg.basics.OptionService;
 import com.egg.chanjet.ChanjetClient;
+import com.egg.chanjet.ChanjetClients;
 import com.egg.chanjet.ChanjetException;
 import com.egg.chanjet.StockInPayload;
 import com.egg.common.ApiException;
@@ -57,12 +58,12 @@ public class OrderFlowService {
     private final PricingService pricing;
     private final OptionService options;
     private final ArchiveService archive;
-    private final ChanjetClient chanjet;
+    private final ChanjetClients chanjet;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
 
     public OrderFlowService(PurchaseOrderMapper orders, WeighRecordMapper records, PricingService pricing,
-            OptionService options, ArchiveService archive, ChanjetClient chanjet, ObjectMapper json,
+            OptionService options, ArchiveService archive, ChanjetClients chanjet, ObjectMapper json,
             TransactionTemplate tx) {
         this.orders = orders;
         this.records = records;
@@ -177,8 +178,9 @@ public class OrderFlowService {
         }
         log.info("回传好生意{} 单据 {} 报文：{}", receipt ? "进货单" : "采购入库单", o.code, o.pushPayload);
         try {
-            // 改版前审核的单没有 pushDoc，报文本来就是采购入库单
-            o.hsId = receipt ? chanjet.addGoodsReceipt(o.pushPayload) : chanjet.addPurchaseStockIn(o.pushPayload);
+            // 发到当前公司自己的好生意账套（多租户方案 7.1）；改版前审核的单没有 pushDoc，报文本来就是采购入库单
+            ChanjetClient hs = chanjet.current();
+            o.hsId = receipt ? hs.addGoodsReceipt(o.pushPayload) : hs.addPurchaseStockIn(o.pushPayload);
             o.pushError = null;
             o.status = OrderStatus.PUSHED;
             log.info("回传好生意 单据 {} 成功，好生意单据 ID：{}", o.code, o.hsId);

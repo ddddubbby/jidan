@@ -19,6 +19,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * 报文按开放平台文档“采购入库单新增”的必填项检查（{@link #missingFields(String)}）：缺了就像真实接口一样明确拒绝，
  * 开票类型不是文档列出的四个枚举值也拒绝。进货单（{@link #addGoodsReceipt}）同样按“进货单新增”文档的必填项检查。这样报文组装改坏了，在模拟环境里就能发现。
  *
+ * <p>
+ * 每家公司各有一个（{@link ChanjetClients}）：回传记录、单据 ID 的流水号、失败开关都按公司分开。
+ * 账套名取这家公司连接设置里的账套 ID，没填时是演示账套名；不读环境变量 CHANJET_BOOK_ID（模拟模式本来就不用 CHANJET_*）。
+ *
  * 未经实物验证：没有接触过真实的好生意账套。
  */
 public class FakeChanjetClient implements ChanjetClient {
@@ -33,6 +37,10 @@ public class FakeChanjetClient implements ChanjetClient {
 
     private static final int KEEP_SENT = 200;
 
+    static final String DEMO_BOOK = "鑫源蛋品 2026 账套";
+
+    /** 这家公司连接设置里的账套 ID；没填为 null。 */
+    private final String bookId;
     private final AtomicLong nextId = new AtomicLong(1);
     private final AtomicReference<Failure> failNext = new AtomicReference<>();
     private final List<String> sent = new ArrayList<>();
@@ -49,6 +57,14 @@ public class FakeChanjetClient implements ChanjetClient {
     static final List<String> REQUIRED_LINE_GR = List.of("productCode", "warehouseCode", "isFreeGift", "transQty",
             "transUomName", "price", "amount");
     static final List<String> NOTE_TYPES = List.of("NO_INVOICE", "NORMORL_INVOICE", "SPECIAL_INVOICE", "RECEIPT");
+
+    public FakeChanjetClient(String bookId) {
+        this.bookId = bookId;
+    }
+
+    String bookId() {
+        return bookId;
+    }
 
     @Override
     public List<Product> listProducts() {
@@ -165,6 +181,6 @@ public class FakeChanjetClient implements ChanjetClient {
 
     @Override
     public String bookName() {
-        return "鑫源蛋品 2026 账套";
+        return bookId == null ? DEMO_BOOK : "账套 " + bookId;
     }
 }

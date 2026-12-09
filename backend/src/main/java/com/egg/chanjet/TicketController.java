@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 且 appKey 与本系统的一致，才当作开放平台发来的。{@code APP_TICKET} 覆盖保存，其他消息类型（含连通测试
  * {@code APP_TEST}）只记日志。报文格式见 {@link TicketProtocol}（待核对）。
  * 现在只有一套环境变量里的好生意连接，appTicket 记在 1 号公司名下；按公司分发是 MT-4（多租户方案 7.2）。</li>
- * <li>{@code GET /api/chanjet/status}：给 Web 显示“appTicket 最近收到”与能不能同步。</li>
+ * <li>{@code GET /api/chanjet/status}：给 Web 显示当前公司的“appTicket 最近收到”与能不能同步。</li>
  * </ul>
  */
 @RestController
@@ -47,7 +47,7 @@ public class TicketController {
     public record ChanjetStatus(String tokenMode, Instant ticketAt, boolean ticketFresh, Instant tokenUntil, boolean ready) {
     }
 
-    private final ChanjetClient chanjet;
+    private final ChanjetClients chanjet;
     private final AuthStore store;
     private final ObjectMapper json;
     private final String appKey;
@@ -55,12 +55,12 @@ public class TicketController {
     private final Clock clock;
 
     @Autowired
-    public TicketController(ChanjetClient chanjet, AuthStore store, ObjectMapper json,
+    public TicketController(ChanjetClients chanjet, AuthStore store, ObjectMapper json,
             @Value("${egg.chanjet.app-key:}") String appKey, @Value("${egg.chanjet.encrypt-key:}") String encryptKey) {
         this(chanjet, store, json, appKey, encryptKey, Clock.systemUTC());
     }
 
-    TicketController(ChanjetClient chanjet, AuthStore store, ObjectMapper json, String appKey, String encryptKey,
+    TicketController(ChanjetClients chanjet, AuthStore store, ObjectMapper json, String appKey, String encryptKey,
             Clock clock) {
         this.chanjet = chanjet;
         this.store = store;
@@ -116,7 +116,7 @@ public class TicketController {
     @Access(Who.ADMIN)
     @GetMapping("/api/chanjet/status")
     public ChanjetStatus chanjetStatus() {
-        if (!(chanjet instanceof RealChanjetClient real)) {
+        if (!(chanjet.current() instanceof RealChanjetClient real)) {
             return new ChanjetStatus("fake", null, false, null, true);
         }
         RealChanjetClient.TokenMode mode = real.mode();
@@ -124,7 +124,7 @@ public class TicketController {
             return new ChanjetStatus(mode.name().toLowerCase(java.util.Locale.ROOT), null, false, null, true);
         }
         Instant now = clock.instant();
-        AuthStore.State s = store.load(appKey);
+        AuthStore.State s = store.load(real.settings().appKey());
         boolean fresh = s.appTicket() != null && s.ticketAt() != null
                 && now.isBefore(s.ticketAt().plus(TicketProtocol.TICKET_TTL));
         boolean tokenOk = s.accessToken() != null && s.accessUntil() != null && now.isBefore(s.accessUntil());
