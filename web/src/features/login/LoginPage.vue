@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import brandMark from '../../assets/brand.png'
 import { useRoute, useRouter } from 'vue-router'
-import { sideOf } from '../../api/auth'
+import { sideName, sides } from '../../api/auth'
 import { errorText } from '../../api/http'
 
 // 登录按钮始终写“登录”【变更 C-2】；还没填完时点它，直达还缺的那一格，并在框下提示还缺什么。
@@ -10,7 +10,8 @@ import { errorText } from '../../api/http'
 // 租户 Web（/login）与平台后台（/platform/login）共用这一页，登录进各自的那份（多租户方案 9.2）
 const route = useRoute()
 const router = useRouter()
-const side = sideOf(route)
+const name = sideName(route)
+const side = sides[name]
 const session = side.session()
 
 const phone = ref('')
@@ -37,9 +38,10 @@ async function submit() {
     session.set(await side.signIn(phone.value.trim(), password.value))
     // 没拿到 token 时跳转会被路由守卫原样退回登录页，看起来就是“点了没反应”
     if (!session.loggedIn) throw new Error('服务器没返回 token，把这次登录接口的响应发给开发方')
-    // 只回到本站的页面，不接受 //、http:// 这类跳去别处的写法
+    // 只回到本站、本边的页面：不接受 //、http:// 这类跳去别处的写法，也不从平台登录页跳进租户的页（反过来也一样）
     const to = String(route.query.redirect ?? '')
-    await router.replace(to.startsWith('/') && !to.startsWith('//') ? to : side.home)
+    const back = to.startsWith('/') && !to.startsWith('//') ? router.resolve(to) : undefined
+    await router.replace(back?.matched.length && sideName(back) === name ? back.fullPath : side.home)
   } catch (e) {
     error.value = errorText(e)
     bad.value = 'both'
