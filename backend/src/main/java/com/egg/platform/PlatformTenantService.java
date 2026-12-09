@@ -21,7 +21,7 @@ import com.egg.tenant.TenantContext;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 平台管理员管公司与公司管理员（多租户方案 2.3、9.1）：开通、改名、停用、恢复公司；新增、重置密码、停用公司管理员；
@@ -46,31 +46,40 @@ public class PlatformTenantService {
     private final TenantMapper tenants;
     private final AccountMapper accounts;
     private final TenantChanjetSettings chanjet;
+    private final TransactionTemplate tx;
 
-    public PlatformTenantService(TenantMapper tenants, AccountMapper accounts, TenantChanjetSettings chanjet) {
+    public PlatformTenantService(TenantMapper tenants, AccountMapper accounts, TenantChanjetSettings chanjet,
+            TransactionTemplate tx) {
         this.tenants = tenants;
         this.accounts = accounts;
         this.chanjet = chanjet;
+        this.tx = tx;
     }
 
     public List<TenantSummary> list() {
         return tenants.summaries(null).stream().map(this::summary).toList();
     }
 
-    /** 公司和首个管理员同在一个事务里：手机号已被占用时公司也不留下。 */
-    @Transactional
-    public CreatedTenant create(String name, String adminName, String adminPhone, String password, long by) {
-        Tenant t = new Tenant();
-        t.name = name.trim();
-        t.enabled = true;
-        t.updatedBy = by;
-        try {
-            tenants.insert(t);
-        } catch (DuplicateKeyException e) {
-            throw ApiException.invalid("已有同名的公司");
-        }
-        WithPassword admin = addAdmin(t.id, adminName, adminPhone, password);
-        return new CreatedTenant(summary(t.id), admin.account(), admin.password());
+    /**
+     * 公司和首个管理员同在一个事务里：手机号已被占用时公司也不留下。
+     * 整个事务在本进程里排队（单实例部署，新建公司是低频操作）：同名的几个请求同时到、抢到名称的那个又因手机号被占用撤回时，
+     * 排在后面的几个会在名称索引上互相等待，InnoDB 判死锁回 500。
+     */
+    public synchronized CreatedTenant create(String name, String adminName, String adminPhone, String password,
+            long by) {
+        return tx.execute(s -> {
+            Tenant t = new Tenant();
+            t.name = name.trim();
+            t.enabled = true;
+            t.updatedBy = by;
+            try {
+                tenants.insert(t);
+            } catch (DuplicateKeyException e) {
+                throw ApiException.invalid("已有同名的公司");
+            }
+            WithPassword admin = addAdmin(t.id, adminName, adminPhone, password);
+            return new CreatedTenant(summary(t.id), admin.account(), admin.password());
+        });
     }
 
     public TenantSummary rename(long id, String name, long by) {
