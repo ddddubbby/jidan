@@ -13,7 +13,9 @@ export function newPassword(): string {
 export function passwordProblem(password: string): string {
   if (password.length < 6) return '密码至少 6 位'
   if (password.length > 20) return '密码最多 20 位'
-  // 与后端一致：只允许可见 ASCII 与中间的空格，显示一次的密码才能逐字照念、照输
-  if (/^ | $|[^\x20-\x7E]/.test(password)) return '密码只能用字母、数字和英文符号，空格只能在中间'
+  // 与后端同一条规则（可见 ASCII，空格只能在中间），显示一次的密码才能逐字照念、照输。
+  // 按钮上分两句短话，免得窄屏挤出对话框；后端合成一句
+  if (/[^\x20-\x7E]/.test(password)) return '只能用字母数字和英文符号'
+  if (/^ | $/.test(password)) return '首尾不能有空格'
   return ''
 }

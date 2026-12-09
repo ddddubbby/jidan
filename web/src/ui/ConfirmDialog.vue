@@ -40,6 +40,6 @@ function onChange(next: boolean, details: { returnValue?: string }) {
 .dialog .dbody { margin: 0; }
 .dialog .dbody > p { margin: var(--sp-2) 0 0; color: var(--ink-2); text-wrap: pretty; }
 .dialog .amt { margin: var(--sp-4) 0 var(--sp-1); font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-title); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.dialog .acts { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-5); }
+.dialog .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-5); }
 @media (prefers-reduced-motion: reduce) { .dialog { transition: none !important; } }
 </style>
