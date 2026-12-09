@@ -6,7 +6,14 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 
 import javax.sql.DataSource;
 
@@ -99,6 +106,44 @@ abstract class TenantDbTest {
     long newAccount(long tenant, Role role, String phone, boolean enabled) {
         return insert("INSERT INTO account (tenant_id, name, phone, password_hash, role, enabled) VALUES (?, ?, ?, ?, ?, ?)",
                 tenant, "测试" + role, phone, BCRYPT.encode(PASSWORD), role.name(), enabled);
+    }
+
+    /** 这家公司新开一个管理员，返回 Web 登录的 token。 */
+    String admin(long tenant) throws Exception {
+        String phone = newPhone();
+        newAccount(tenant, Role.ADMIN, phone, true);
+        return token(phone, Client.WEB);
+    }
+
+    /** 第 round 轮要发的请求。 */
+    interface Round {
+        Res send(int round) throws Exception;
+    }
+
+    /** 两家同时发请求：每轮两边各发一个、一起出发，连发 rounds 轮，返回两边的全部答复。 */
+    static List<Res> bothAtOnce(int rounds, Round a, Round b) throws Exception {
+        CyclicBarrier together = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<List<Res>>> runs = new ArrayList<>();
+            for (Round side : List.of(a, b)) {
+                runs.add(pool.submit(() -> {
+                    List<Res> out = new ArrayList<>();
+                    for (int i = 0; i < rounds; i++) {
+                        together.await(30, TimeUnit.SECONDS);
+                        out.add(side.send(i));
+                    }
+                    return out;
+                }));
+            }
+            List<Res> all = new ArrayList<>();
+            for (Future<List<Res>> run : runs) {
+                all.addAll(run.get());
+            }
+            return all;
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     Res login(String phone, String password, Client client) throws Exception {

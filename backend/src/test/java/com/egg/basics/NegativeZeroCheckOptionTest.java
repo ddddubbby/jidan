@@ -13,6 +13,8 @@ import com.egg.basics.Options.Group;
 import com.egg.common.ApiException;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 0.2.2-2.3：负零点检查是高级选项“设备与接口适配”里的开关，默认开，随 bootstrap 下发给 APP。 */
 class NegativeZeroCheckOptionTest {
@@ -20,7 +22,7 @@ class NegativeZeroCheckOptionTest {
     static final String KEY = "scale.negative-zero-check";
 
     OptionMapper mapper = mock(OptionMapper.class);
-    OptionService service = new OptionService(mapper);
+    OptionService service = new OptionService(mapper, new TransactionTemplate(mock(PlatformTransactionManager.class)));
 
     @Test
     void advancedOptionsShowItOnByDefaultUnderDeviceAdaptation() {
