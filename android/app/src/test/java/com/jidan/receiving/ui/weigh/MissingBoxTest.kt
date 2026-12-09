@@ -113,7 +113,6 @@ class MissingBoxTest {
         override val scale = FakeScale(scope, FakeScale.MINE_ID)
         override val printer = FakePrinter(scope, FakePrinter.MINE_ID)
         override var lastTareId: Long? = null
-        override var resumeSummaryAfterLogin = false
 
         override suspend fun fetchBootstrap(): BootstrapResponse {
             val b = AuthRepository(client).bootstrap()

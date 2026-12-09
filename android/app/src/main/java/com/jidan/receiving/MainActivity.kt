@@ -42,15 +42,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 登录失效：任何页面都回登录页（全局动作，清回退栈）。在汇总页失效的，重登后回汇总页；
-     * 其余页面重登后回称重页（草稿还在）。完成页的单已提交，没有可回的，不记。
+     * 登录失效：任何页面都回登录页（全局动作，清回退栈）。同一账号重登后回到原来那张单（见 LoginFragment）。
      */
     private fun toLogin(nav: NavController) {
         val dest = nav.currentDestination?.id ?: return
         if (dest == R.id.loginFragment) return
-        if (dest == R.id.summaryFragment) {
-            appContainer().resumeSummaryAfterLogin = true
-        }
         nav.navigate(
             R.id.action_global_to_login,
             Bundle().apply { putBoolean(LoginFragment.ARG_EXPIRED, true) },
