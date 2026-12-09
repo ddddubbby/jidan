@@ -76,6 +76,8 @@ APP 登录页的“服务器”填 `http://<服务器地址>:<端口>`，用磅�
 
 ### 1.3 正式上线（指南 7.1、7.2）
 
+上线用新库。库里有过演示数据时，演示管理员王会计与演示平台管理员已在库里，下面的 `EGG_ADMIN_*`、`EGG_PLATFORM_*` 都不起作用，要先照指南 7.1 删掉演示平台管理员、演示账号与演示公司二。
+
 `deploy/.env` 里：`EGG_SEED_DEMO=false`；填 1 号公司“默认公司”的初始管理员 `EGG_ADMIN_PHONE`、`EGG_ADMIN_PASSWORD`、`EGG_ADMIN_NAME`；要用平台后台开别的公司时，再填初始平台管理员 `EGG_PLATFORM_PHONE`、`EGG_PLATFORM_PASSWORD`、`EGG_PLATFORM_NAME`；连真实好生意时 `CHANJET_MODE=real` 并填 appKey、appSecret、账套 ID、软证书（指南 5.3），别的公司的好生意在平台后台里各自填。然后重启后端（`deploy/run-backend.sh`，或 `sudo systemctl restart egg-backend`）。
 
 后端只跑一个进程：几处会与别家互锁的写操作在进程内排队，起多个后端进程连同一个库时会失效（指南 7.1）。
