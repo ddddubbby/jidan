@@ -206,7 +206,9 @@ class WeighFragment : Fragment() {
                 launch { c.printer.printerStatus.collect { renderChips() } }
                 launch {
                     vm.nav.collect { ev ->
-                        if (ev is ReceivingNav.ToSummary) {
+                        // 计价回来之前登录已失效时，MainActivity 已回到登录页，这一跳作废
+                        val here = findNavController().currentDestination?.id == R.id.weighFragment
+                        if (ev is ReceivingNav.ToSummary && here) {
                             findNavController().navigate(R.id.action_weigh_to_summary)
                         }
                     }

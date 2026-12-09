@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +20,7 @@ import com.jidan.receiving.R
 import com.jidan.receiving.appContainer
 import com.jidan.receiving.databinding.FragmentLoginBinding
 import com.jidan.receiving.ui.update.bindUpdateEntry
+import com.jidan.receiving.ui.weigh.ReceivingViewModel
 import com.jidan.receiving.ui.widgets.showTodo
 import kotlinx.coroutines.launch
 
@@ -26,6 +28,9 @@ class LoginFragment : Fragment() {
     private var binding: FragmentLoginBinding? = null
     private val vm: LoginViewModel by viewModels {
         LoginViewModel.Factory(requireContext().appContainer())
+    }
+    private val receiving: ReceivingViewModel by activityViewModels {
+        ReceivingViewModel.Factory(requireContext().appContainer())
     }
 
     private var syncing = false
@@ -95,13 +100,11 @@ class LoginFragment : Fragment() {
             LoginStep.PASSWORD -> focusField(b.password)
             LoginStep.READY -> vm.login {
                 val nav = findNavController()
-                val c = requireContext().appContainer()
+                val drafts = requireContext().appContainer().sessionStore
                 nav.navigate(R.id.action_login_to_create)
-                val resumeSummary = c.resumeSummaryAfterLogin
-                c.resumeSummaryAfterLogin = false
-                if (c.sessionStore.exists()) {
+                if (drafts.exists()) {
                     nav.navigate(R.id.action_create_to_weigh)
-                    if (resumeSummary) {
+                    if (receiving.resumesOnSummary(drafts)) {
                         nav.navigate(R.id.action_weigh_to_summary)
                     }
                 }
