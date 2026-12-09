@@ -308,6 +308,27 @@ class TenantChanjetTest extends TenantDbTest {
                 .isEqualTo("fake");
     }
 
+    static final String V_KEY = "vkey-0123456789A";
+    static final String O_KEY = "okey-0123456789A";
+
+    @Test
+    void 拿别家的密钥加密_报文里写这家的appKey_这家的appTicket不被改写() throws Exception {
+        Company victim = company("被冒充");
+        Company other = company("冒充者");
+        chanjetKeys(victim.tenant(), "victim-app", V_KEY);
+        chanjetKeys(other.tenant(), "other-app", O_KEY);
+        ok(pushTicket("victim-app", "ticket-victim", V_KEY));
+        ok(pushTicket(ENV_APP, "ticket-env-real", ENV_KEY));
+
+        assertThat(ok(pushTicket("victim-app", "ticket-forged", O_KEY)).path("result").asText()).isEqualTo("success");
+        assertThat(ok(pushTicket(ENV_APP, "ticket-forged-env", O_KEY)).path("result").asText()).isEqualTo("success");
+
+        assertThat(holders("ticket-forged")).isEmpty();
+        assertThat(holders("ticket-forged-env")).as("1 号公司用环境变量的密钥，别家的密钥同样冒充不了").isEmpty();
+        assertThat(holders("ticket-victim")).containsExactly(victim.tenant());
+        assertThat(holders("ticket-env-real")).containsExactly(1L);
+    }
+
     @Test
     void 谁也解不开时照旧回400_解开了但appKey对不上任何一家时不写() throws Exception {
         Res bad = pushTicket(ENV_APP, "ticket-bad", "nobodykey0123456");
