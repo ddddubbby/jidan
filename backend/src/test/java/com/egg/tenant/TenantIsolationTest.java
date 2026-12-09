@@ -129,6 +129,54 @@ class TenantIsolationTest extends TenantDbTest {
         return jdbc.queryForObject("SELECT code FROM purchase_order WHERE id = ?", String.class, order);
     }
 
+    /**
+     * 批次号每家各自从 1 起，别家发的批次号会与本家已有的单同号（审查时：A 的磅秤员提交了带 B 批次号的草稿，
+     * 回的是 A 的那张单，APP 当成已提交删了草稿）。同号但内容不同的提交要报错，APP 遇到错误保留草稿。
+     */
+    @Test
+    void 带别家批次号的草稿与本家已有单同号_提交报错_本家的单不动() throws Exception {
+        String sameNo = b.batchNos().get(0);
+        assertThat(sameNo).isEqualTo(a.batchNos().get(0));
+
+        Res r = post("/api/orders", a.scale(), order(sameNo, b.vendors().get(0), b.rule(), b.warehouse()));
+
+        assertThat(r.code()).as(r.body().toString()).isEqualTo("INVALID");
+        assertThat(r.message()).contains(sameNo);
+        assertUnchanged(a, 0);
+    }
+
+    @Test
+    void 同一批次号再次提交但农户或逐箱净重不同_报错_原来的单不动() throws Exception {
+        String no = a.batchNos().get(0);
+        Map<String, Object> otherVendor = order(no, a.vendors().get(1), a.rule(), a.warehouse());
+        Map<String, Object> otherBoxes = Map.of("batchNo", no, "vendorId", a.vendors().get(0), "ruleId", a.rule(),
+                "warehouseId", a.warehouse(), "boxes", List.of(Map.of("seq", 1, "netJin", 92), Map.of("seq", 2, "netJin", 90)));
+
+        for (Map<String, Object> body : List.of(otherVendor, otherBoxes)) {
+            assertThat(post("/api/orders", a.scale(), body).code()).as(body.toString()).isEqualTo("INVALID");
+        }
+        assertUnchanged(a, 0);
+    }
+
+    @Test
+    void 同一次提交重发_返回原来那张单() throws Exception {
+        JsonNode again = ok(post("/api/orders", a.scale(),
+                order(a.batchNos().get(0), a.vendors().get(0), a.rule(), a.warehouse())));
+
+        assertThat(again.path("id").asLong()).isEqualTo(a.orders().get(0));
+        assertUnchanged(a, 0);
+    }
+
+    /** 这家的单还是原来那几张，第 i 张的农户与逐箱净重没变。 */
+    void assertUnchanged(World w, int i) throws Exception {
+        assertThat(ids(ok(get("/api/orders?tab=all", w.admin())).path("items"))).containsExactlyElementsOf(w.orders());
+        long id = w.orders().get(i);
+        assertThat(ok(get("/api/orders/" + id, w.admin())).path("vendor").path("id").asLong()).isEqualTo(w.vendors().get(0));
+        List<Double> nets = new ArrayList<>();
+        ok(get("/api/orders/" + id + "/records", w.admin())).path("boxes").forEach(box -> nets.add(box.path("netJin").asDouble()));
+        assertThat(nets).containsExactly(92.0, 91.0);
+    }
+
     @Test
     void 列表只有自己家的() throws Exception {
         assertThat(ids(ok(get("/api/orders?tab=all", a.admin())).path("items"))).containsExactlyElementsOf(a.orders());
