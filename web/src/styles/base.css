@@ -95,6 +95,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 /* 文字链接：不装按钮框的操作（缺项就地补、行内的重置密码与停用、提示条里的动作）统一用它，下划线说明“能点” */
 .link { display: inline; padding: 0; border: 0; background: none; color: var(--ink); font-weight: var(--fw-label); text-decoration: underline; text-decoration-color: var(--edge); text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; transition: text-decoration-color var(--t-hover) var(--ease-out); }
 @media (hover: hover) { .link:hover { text-decoration-color: var(--ink); } }
+/* 琥珀字的链接：需要处理但不阻断的缺项（平台列表上的“好生意未填”、好生意连接还缺的项），点了直达 */
+.link.warn { color: var(--warn); text-decoration-color: var(--warn); }
 /* 数字后面的单位（ui/Num.vue）：小一档、次级字，紧跟数字，间距交给 text-autospace；数字和单位不拆到两行 */
 .nv { white-space: nowrap; }
 .nu { font-size: var(--fs-xs); font-weight: var(--fw-body); color: var(--ink-2); }

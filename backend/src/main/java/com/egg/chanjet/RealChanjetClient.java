@@ -69,7 +69,8 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <h2>openToken 怎么取（选项 CHANJET_TOKEN_MODE）</h2>
- * 开发方无法验证、选错了回传不了，所以做成选项（开发规格第 4 章的做法），环境变量 {@code CHANJET_TOKEN_MODE}：
+ * 开发方无法验证、选错了回传不了，所以做成选项（开发规格第 4 章的做法），环境变量 {@code CHANJET_TOKEN_MODE}
+ * （别家公司是自己连接设置里的 token_mode，空按 auto；多租户方案 7.1）：
  * <ul>
  * <li>{@code auto}（默认）：{@code CHANJET_ENCRYPT_KEY} 与 {@code CHANJET_CERTIFICATE} 都填了按 {@code ticket}；
  * 只填了软证书按 {@code certificate}；否则按 {@code static}。</li>
@@ -140,46 +141,37 @@ public class RealChanjetClient implements ChanjetClient {
         }
     }
 
-    /** 连接配置，全部来自环境变量（开发规格 3.5）；任何一项都允许为空。 */
-    public record Settings(String baseUrl, String appKey, String appSecret, String bookId, String openToken,
-            String certificate, String encryptKey, TokenMode tokenMode, Duration timeout) {
-
-        /** 不用 Token 安全级别“高”时（没有消息加解密密钥）。 */
-        public Settings(String baseUrl, String appKey, String appSecret, String bookId, String openToken,
-                String certificate, TokenMode tokenMode, Duration timeout) {
-            this(baseUrl, appKey, appSecret, bookId, openToken, certificate, null, tokenMode, timeout);
-        }
-    }
-
-    private final Settings cfg;
+    /** 一家公司的连接设置（{@link TenantChanjetSettings#effective}）；任何一项都允许为空，用到时再报缺项。 */
+    private final ChanjetSettings cfg;
+    /** 好生意的服务器地址，各家共用环境变量 CHANJET_BASE_URL。 */
+    private final String baseUrl;
+    private final Duration timeout;
+    /** 缺项时报环境变量名（1 号公司）还是平台连接设置里的叫法（别家），见 {@link #requireConfigured}。 */
+    private final boolean envNames;
     private final ObjectMapper json;
     private final HttpClient http;
-    private final Clock clock;
-    /** ticket 方式下的 appTicket 与 token，落库（{@link JdbcAuthStore}）。 */
+    private final Clock clock = Clock.systemUTC();
+    /** ticket 方式下的 appTicket 与 token，落库（{@link JdbcAuthStore}，按当前公司存取）。 */
     private final AuthStore store;
 
     /** 内存里的 openToken（只在 certificate 方式下用）；重启即丢，重新换。ticket 方式的存在 {@link #store}。 */
     private String cachedToken;
     private Instant renewAt = Instant.MIN;
 
-    public RealChanjetClient(Settings cfg, ObjectMapper json) {
-        this(cfg, json, AuthStore.memory(), Clock.systemUTC());
-    }
-
-    public RealChanjetClient(Settings cfg, ObjectMapper json, AuthStore store) {
-        this(cfg, json, store, Clock.systemUTC());
-    }
-
-    RealChanjetClient(Settings cfg, ObjectMapper json, Clock clock) {
-        this(cfg, json, AuthStore.memory(), clock);
-    }
-
-    RealChanjetClient(Settings cfg, ObjectMapper json, AuthStore store, Clock clock) {
+    public RealChanjetClient(ChanjetSettings cfg, String baseUrl, Duration timeout, boolean envNames, ObjectMapper json,
+            AuthStore store) {
         this.cfg = cfg;
+        this.baseUrl = baseUrl;
+        this.timeout = timeout;
+        this.envNames = envNames;
         this.json = json;
         this.store = store;
-        this.clock = clock;
-        this.http = HttpClient.newBuilder().connectTimeout(cfg.timeout()).build();
+        this.http = HttpClient.newBuilder().connectTimeout(timeout).build();
+    }
+
+    /** 建这个客户端用的连接设置；设置没变时 {@link ChanjetClients} 沿用同一个客户端，内存里换来的 token 留着。 */
+    ChanjetSettings settings() {
+        return cfg;
     }
 
     // ---------------------------------------------------------------- 档案
@@ -335,20 +327,14 @@ public class RealChanjetClient implements ChanjetClient {
 
     @Override
     public String bookName() {
-        return cfg.bookId() == null || cfg.bookId().isBlank() ? "未配置账套" : "账套 " + cfg.bookId();
+        return cfg.bookId() == null ? "未配置账套" : "账套 " + cfg.bookId();
     }
 
     // ---------------------------------------------------------------- openToken
 
     /** 这一次实际用哪种取法（auto 按配置推定）。 */
     TokenMode mode() {
-        return switch (cfg.tokenMode() == null ? TokenMode.AUTO : cfg.tokenMode()) {
-            case TICKET -> TokenMode.TICKET;
-            case CERTIFICATE -> TokenMode.CERTIFICATE;
-            case STATIC -> TokenMode.STATIC;
-            case AUTO -> blank(cfg.certificate()) ? (blank(cfg.encryptKey()) ? TokenMode.STATIC : TokenMode.TICKET)
-                    : (blank(cfg.encryptKey()) ? TokenMode.CERTIFICATE : TokenMode.TICKET);
-        };
+        return cfg.resolvedTokenMode();
     }
 
     /** 这一次是换 token（软证书或 appTicket + 软证书），还是用静态 token。 */
@@ -464,7 +450,7 @@ public class RealChanjetClient implements ChanjetClient {
     }
 
     private HttpRequest tokenRequest(Map<String, String> body) {
-        return HttpRequest.newBuilder(URI.create(base() + PATH_TOKEN)).timeout(cfg.timeout())
+        return HttpRequest.newBuilder(URI.create(base() + PATH_TOKEN)).timeout(timeout)
                 .header("Content-Type", "application/json").header("appKey", cfg.appKey())
                 .header("appSecret", cfg.appSecret())
                 .POST(HttpRequest.BodyPublishers.ofString(write(body), StandardCharsets.UTF_8)).build();
@@ -472,7 +458,7 @@ public class RealChanjetClient implements ChanjetClient {
 
     private HttpRequest refreshRequest(String refreshToken) {
         String q = "?grantType=refresh_token&refreshToken=" + URLEncoder.encode(refreshToken, StandardCharsets.UTF_8);
-        return HttpRequest.newBuilder(URI.create(base() + TicketProtocol.PATH_REFRESH + q)).timeout(cfg.timeout())
+        return HttpRequest.newBuilder(URI.create(base() + TicketProtocol.PATH_REFRESH + q)).timeout(timeout)
                 .header("appKey", cfg.appKey()).header("appSecret", cfg.appSecret()).GET().build();
     }
 
@@ -567,7 +553,7 @@ public class RealChanjetClient implements ChanjetClient {
     }
 
     private String base() {
-        return cfg.baseUrl().replaceAll("/+$", "");
+        return baseUrl.replaceAll("/+$", "");
     }
 
     private String write(Object o) {
@@ -578,40 +564,24 @@ public class RealChanjetClient implements ChanjetClient {
         }
     }
 
-    /** 缺哪几项就列哪几项；发请求之前就失败。 */
+    /**
+     * 缺哪几项就列哪几项；发请求之前就失败。1 号公司报环境变量名（要在环境变量里补）；
+     * 别家报平台连接设置里的叫法（由软件服务商在平台上填，多租户方案 7.1）。服务器地址各家共用环境变量。
+     */
     private void requireConfigured(boolean forWrite) {
         List<String> missing = new ArrayList<>();
-        if (blank(cfg.appKey())) {
-            missing.add("CHANJET_APP_KEY");
-        }
-        if (blank(cfg.appSecret())) {
-            missing.add("CHANJET_APP_SECRET");
-        }
-        if (blank(cfg.bookId())) {
-            missing.add("CHANJET_BOOK_ID");
-        }
-        TokenMode mode = cfg.tokenMode() == null ? TokenMode.AUTO : cfg.tokenMode();
-        if (mode() == TokenMode.TICKET) {
-            if (blank(cfg.certificate())) {
-                missing.add("CHANJET_CERTIFICATE");
-            }
-            if (blank(cfg.encryptKey())) {
-                missing.add("CHANJET_ENCRYPT_KEY");
-            }
-        } else if (mode == TokenMode.CERTIFICATE && blank(cfg.certificate())) {
-            missing.add("CHANJET_CERTIFICATE");
-        } else if (mode == TokenMode.STATIC && blank(cfg.openToken())) {
-            missing.add("CHANJET_OPEN_TOKEN");
-        } else if (mode == TokenMode.AUTO && blank(cfg.certificate()) && blank(cfg.openToken())) {
-            missing.add("CHANJET_CERTIFICATE（或 CHANJET_OPEN_TOKEN）");
-        }
-        if (blank(cfg.baseUrl())) {
+        cfg.missing().forEach(g -> missing.add(g.name(f -> envNames ? f.env : f.label)));
+        if (blank(baseUrl)) {
             missing.add("CHANJET_BASE_URL");
         }
-        if (!missing.isEmpty()) {
-            fail("还没有配置好生意的连接信息，缺少 " + String.join("、", missing)
-                    + "。在后端的环境变量里填好后重启服务，再重试；这一次没有向好生意发出任何请求", forWrite);
+        if (missing.isEmpty()) {
+            return;
         }
+        String items = String.join("、", missing);
+        fail(envNames
+                ? "还没有配置好生意的连接信息，缺少 " + items + "。在后端的环境变量里填好后重启服务，再重试；这一次没有向好生意发出任何请求"
+                : "好生意连接未填：缺 " + items + "。请软件服务商在平台上填好这家公司的好生意连接后再试；这一次没有向好生意发出任何请求",
+                forWrite);
     }
 
     private static void fail(String msg, boolean forWrite) {
@@ -645,7 +615,7 @@ public class RealChanjetClient implements ChanjetClient {
 
     private Reply send(String what, String path, String body, String token, boolean write) {
         String url = base() + path;
-        HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(cfg.timeout())
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(timeout)
                 .header("Content-Type", "application/json").header("appKey", cfg.appKey())
                 .header("appSecret", cfg.appSecret()).header("openToken", token)
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
@@ -665,7 +635,7 @@ public class RealChanjetClient implements ChanjetClient {
         } catch (IOException | IllegalArgumentException e) {
             log.warn("好生意请求 {} 没有得到答复：{}", what, e.toString());
             String why = e instanceof HttpConnectTimeoutException
-                    ? "连不上好生意（连接超时 " + cfg.timeout().toSeconds() + " 秒）"
+                    ? "连不上好生意（连接超时 " + timeout.toSeconds() + " 秒）"
                     : "没有收到好生意的答复（" + describe(e) + "）";
             if (write) {
                 throw new ChanjetException.NoReply(why + "，单据可能已经生成");

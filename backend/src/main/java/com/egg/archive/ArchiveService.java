@@ -18,6 +18,7 @@ import java.util.stream.Stream;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.egg.chanjet.ChanjetClient;
+import com.egg.chanjet.ChanjetClients;
 import com.egg.chanjet.ChanjetException;
 import com.egg.common.ApiException;
 import com.egg.common.PageResult;
@@ -45,7 +46,7 @@ public class ArchiveService {
     private static final int RECENT_FARMERS = 5;
     private static final int MAX_NAME_HITS = 20;
 
-    private final ChanjetClient chanjet;
+    private final ChanjetClients chanjet;
     private final TransactionTemplate tx;
     private final ProductMapper products;
     private final VendorMapper vendors;
@@ -53,7 +54,7 @@ public class ArchiveService {
     private final CustomerMapper customers;
     private final WarehouseMapper warehouses;
 
-    public ArchiveService(ChanjetClient chanjet, TransactionTemplate tx, ProductMapper products, VendorMapper vendors,
+    public ArchiveService(ChanjetClients chanjet, TransactionTemplate tx, ProductMapper products, VendorMapper vendors,
             VendorPhoneMapper phones, CustomerMapper customers, WarehouseMapper warehouses) {
         this.chanjet = chanjet;
         this.tx = tx;
@@ -69,18 +70,19 @@ public class ArchiveService {
     /**
      * 四类档案全量拉取，按好生意编码覆盖更新；只增改不删（历史单据引用着旧档案）。
      * 每一类单独拉取、单独写库：某一类拉取失败（比如好生意没开这一类接口的权限），只有这一类保持上次的数据，
-     * 其他类照常更新；提示里写明哪一类没同步、原因是什么（附录 E P8-5）。
+     * 其他类照常更新；提示里写明哪一类没同步、原因是什么（附录 E P8-5）。拉的是当前公司自己的好生意账套（多租户方案 7.1）。
      */
     public Status sync() {
+        ChanjetClient hs = chanjet.current();
         LocalDateTime now = LocalDateTime.now();
         List<String> done = new ArrayList<>();
         Map<String, String> failed = new LinkedHashMap<>();
-        syncOne("商品", chanjet::listProducts,
+        syncOne("商品", hs::listProducts,
                 ps -> ps.forEach(p -> products.upsert(p.code(), p.name(), p.unitName() == null ? "箱" : p.unitName(), now)),
                 done, failed);
-        syncOne("农户", chanjet::listVendors, vs -> saveVendors(vs, now), done, failed);
-        syncOne("客户", chanjet::listCustomers, cs -> cs.forEach(c -> customers.upsert(c.code(), c.name(), now)), done, failed);
-        syncOne("仓库", chanjet::listWarehouses, ws -> ws.forEach(w -> warehouses.upsert(w.code(), w.name(), now)), done, failed);
+        syncOne("农户", hs::listVendors, vs -> saveVendors(vs, now), done, failed);
+        syncOne("客户", hs::listCustomers, cs -> cs.forEach(c -> customers.upsert(c.code(), c.name(), now)), done, failed);
+        syncOne("仓库", hs::listWarehouses, ws -> ws.forEach(w -> warehouses.upsert(w.code(), w.name(), now)), done, failed);
         if (failed.isEmpty()) {
             return status();
         }
@@ -103,7 +105,11 @@ public class ArchiveService {
             failed.put(label, e.getMessage());
             return;
         }
-        tx.executeWithoutResult(s -> save.accept(list));
+        // 档案表各家共用：两家同时写库时，upsert 和号码重写会在同一段索引间隙上互相等待，InnoDB 判死锁回 500。
+        // 写库这一步在本进程里排队（单实例部署），拉取好生意不排队
+        synchronized (this) {
+            tx.executeWithoutResult(s -> save.accept(list));
+        }
         done.add(label);
     }
 

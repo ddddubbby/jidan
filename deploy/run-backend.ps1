@@ -1,8 +1,8 @@
-﻿# 在 Windows 本机直接起后端（无 Docker）：与 deploy/run-backend.sh 做法相同，读 deploy\.env，连本机 MySQL 8.4，用 JDK 17 运行打好的 jar。
+﻿# 在 Windows 本机直接起后端（无 Docker）：与 deploy/run-backend.sh 做法相同，读 deploy\.env，连本机 MySQL 8.0（8.4 用不了，见本地启动指南），用 JDK 17 运行打好的 jar。
 #   powershell -ExecutionPolicy Bypass -File deploy\run-backend.ps1
 #   （或双击 deploy\run-backend.cmd）
-# 第一次先 copy deploy\.env.example deploy\.env 并按说明改好；没有 .env 时全部用默认值
-# （本机 127.0.0.1:3306 的 egg 库，账号 egg/egg，模拟好生意，带演示数据）。
+# 第一次先 copy deploy\.env.example deploy\.env 并按说明改好；没有 .env 时用 application.yml 的默认值
+# （库账号不是 egg/egg、真实好生意、不带演示数据），所以一定先建好 .env。
 # 还没打包、或拉了新代码（backend\src、pom.xml 比 jar 新）时自动重新打包（跳过测试）。
 # 本文件存为带 BOM 的 UTF-8，Windows PowerShell 5.1 才能正确读中文。
 # 验证级别：未在 Windows 实机运行过（开发方只有 Linux 环境）。

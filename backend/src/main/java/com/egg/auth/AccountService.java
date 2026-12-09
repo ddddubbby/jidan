@@ -1,6 +1,5 @@
 package com.egg.auth;
 
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -28,7 +27,6 @@ public class AccountService {
     }
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-    private final SecureRandom random = new SecureRandom();
     private final AccountMapper accounts;
 
     public AccountService(AccountMapper accounts) {
@@ -49,10 +47,11 @@ public class AccountService {
                 .collect(Collectors.toMap(a -> a.id, a -> a.name));
     }
 
-    public WithPassword create(String name, String phone, long by) {
-        String password = generatePassword();
+    /** password 为 null 时生成；不为 null 时已在接口上校验过长度，原样使用。 */
+    public WithPassword create(String name, String phone, String password, long by) {
+        password = AccountPassword.orGenerated(password);
         Account a = new Account();
-        a.name = name.trim();
+        a.name = name;
         a.phone = phone;
         a.passwordHash = encoder.encode(password);
         a.role = Role.SCALE;
@@ -67,9 +66,9 @@ public class AccountService {
         return new WithPassword(view(a), password);
     }
 
-    public WithPassword resetPassword(long id, long by) {
-        Account a = scaleAccount(id);
-        String password = generatePassword();
+    public WithPassword resetPassword(long id, String password, long by) {
+        scaleAccount(id);
+        password = AccountPassword.orGenerated(password);
         accounts.changeAndRevoke(id, encoder.encode(password), null, by);
         return new WithPassword(view(accounts.selectById(id)), password);
     }
@@ -86,11 +85,6 @@ public class AccountService {
             throw ApiException.invalid("账号不存在");
         }
         return a;
-    }
-
-    /** 6 位数字：磅秤员在手机上输，原型也是这个长度。 */
-    private String generatePassword() {
-        return String.valueOf(100000 + random.nextInt(900000));
     }
 
     private static AccountView view(Account a) {

@@ -52,6 +52,7 @@ async function commit(close: () => void) {
           :inputmode="kind === 'dec' ? 'decimal' : kind === 'int' ? 'numeric' : 'text'"
           autocomplete="off"
           :aria-label="label"
+          @input="err = ''"
           @keydown.enter.prevent="commit(close)"
         />
         <button class="btn primary sm" @click="commit(close)">保存</button>

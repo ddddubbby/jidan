@@ -16,6 +16,7 @@ import com.egg.archive.ArchiveService;
 import com.egg.auth.AccountService;
 import com.egg.auth.AuthConfig;
 import com.egg.auth.AuthService;
+import com.egg.auth.PlatformAuthService;
 import com.egg.basics.BasePriceService;
 import com.egg.basics.OptionService;
 import com.egg.basics.SpecService;
@@ -66,8 +67,8 @@ class WeighTimeTest {
 
     @BeforeEach
     void setUp() {
-        when(auth.byToken("admin")).thenReturn(new CurrentUser(1, "王会计", "13900002222", Role.ADMIN));
-        when(auth.byToken("scale")).thenReturn(new CurrentUser(2, "张师傅", "13900001111", Role.SCALE));
+        when(auth.byToken("admin")).thenReturn(new CurrentUser(1, "王会计", "13900002222", Role.ADMIN, 1));
+        when(auth.byToken("scale")).thenReturn(new CurrentUser(2, "张师傅", "13900001111", Role.SCALE, 1));
         PricingRule rule = new PricingRule();
         rule.id = 1L;
         rule.productId = 1L;
@@ -99,7 +100,7 @@ class WeighTimeTest {
         // 修改接口返回的单据详情不在这里核对
         OrderEditService edit = new OrderEditService(orders, records, archive, rules, mock(OrderQueryService.class), tx);
 
-        AuthConfig config = new AuthConfig(auth);
+        AuthConfig config = new AuthConfig(auth, mock(PlatformAuthService.class));
         Interceptors interceptors = new Interceptors();
         config.addInterceptors(interceptors);
         List<HandlerMethodArgumentResolver> resolvers = new ArrayList<>();

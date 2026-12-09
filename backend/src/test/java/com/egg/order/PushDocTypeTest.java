@@ -15,6 +15,7 @@ import com.egg.archive.Vendor;
 import com.egg.archive.Warehouse;
 import com.egg.basics.OptionService;
 import com.egg.basics.Options;
+import com.egg.chanjet.ChanjetClients;
 import com.egg.chanjet.FakeChanjetClient;
 import com.egg.common.CurrentUser;
 import com.egg.common.Role;
@@ -40,15 +41,17 @@ class PushDocTypeTest {
     PricingService pricing = mock(PricingService.class);
     OptionService options = mock(OptionService.class);
     ArchiveService archive = mock(ArchiveService.class);
-    FakeChanjetClient chanjet = new FakeChanjetClient();
+    FakeChanjetClient chanjet = new FakeChanjetClient(null);
+    ChanjetClients clients = mock(ChanjetClients.class);
     ObjectMapper json = new ObjectMapper();
-    OrderFlowService flow = new OrderFlowService(orders, records, pricing, options, archive, chanjet, json,
+    OrderFlowService flow = new OrderFlowService(orders, records, pricing, options, archive, clients, json,
             new TransactionTemplate(mock(PlatformTransactionManager.class)));
-    CurrentUser me = new CurrentUser(1, "管理员", "13800000000", Role.ADMIN);
+    CurrentUser me = new CurrentUser(1, "管理员", "13800000000", Role.ADMIN, 1);
     PurchaseOrder order;
 
     @BeforeEach
     void setUp() {
+        when(clients.current()).thenReturn(chanjet);
         order = new PurchaseOrder();
         order.id = 7L;
         order.code = "CGRK-20261203-001";

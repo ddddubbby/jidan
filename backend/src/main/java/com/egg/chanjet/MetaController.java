@@ -1,6 +1,5 @@
 package com.egg.chanjet;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -11,16 +10,16 @@ public class MetaController {
     public record Meta(String chanjetMode, String bookName) {
     }
 
-    private final ChanjetClient chanjet;
-    private final String mode;
+    private final ChanjetClients chanjet;
 
-    public MetaController(ChanjetClient chanjet, @Value("${egg.chanjet.mode:fake}") String mode) {
+    public MetaController(ChanjetClients chanjet) {
         this.chanjet = chanjet;
-        this.mode = mode;
     }
 
+    /** 当前登录人所在公司的好生意模式与账套名（多租户方案 7.1）。 */
     @GetMapping("/api/meta")
     public Meta meta() {
-        return new Meta(mode, chanjet.bookName());
+        ChanjetClient hs = chanjet.current();
+        return new Meta(hs instanceof RealChanjetClient ? "real" : "fake", hs.bookName());
     }
 }

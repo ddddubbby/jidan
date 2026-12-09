@@ -25,6 +25,8 @@ public @interface Access {
         /** 表里的 `S` */
         SCALE,
         /** 表里的 `A+S` */
-        ADMIN_OR_SCALE
+        ADMIN_OR_SCALE,
+        /** 平台管理员（多租户方案 9.1）：只认 platform_admin 的 token，公司的 token 调不了；不属于任何公司 */
+        PLATFORM
     }
 }

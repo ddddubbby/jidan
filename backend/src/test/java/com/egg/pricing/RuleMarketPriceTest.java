@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -14,8 +13,9 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
+import com.egg.archive.Product;
+import com.egg.archive.ProductMapper;
 import com.egg.basics.BasePrice;
 import com.egg.basics.BasePriceMapper;
 import com.egg.basics.Spec;
@@ -27,9 +27,6 @@ import com.egg.pricing.RuleService.RuleView;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.ResultSetExtractor;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /** 规则单独改行情价、改回跟随基准价，规则视图里带今日的基准价与单独改的价（0.2.2-1.2）。 */
 class RuleMarketPriceTest {
@@ -42,8 +39,8 @@ class RuleMarketPriceTest {
     BasePriceMapper basePrices = mock(BasePriceMapper.class);
     RulePriceMapper rulePrices = mock(RulePriceMapper.class);
     SpecService specs = mock(SpecService.class);
-    NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    RuleService service = new RuleService(rules, specs, mock(TareBoxMapper.class), basePrices, rulePrices, jdbc);
+    ProductMapper products = mock(ProductMapper.class);
+    RuleService service = new RuleService(rules, specs, mock(TareBoxMapper.class), basePrices, rulePrices, products);
 
     @BeforeEach
     void setUp() {
@@ -70,8 +67,10 @@ class RuleMarketPriceTest {
         spec.name = "360枚/箱";
         spec.stdNetJin = new BigDecimal("90");
         when(specs.list()).thenReturn(List.of(spec));
-        when(jdbc.query(anyString(), any(MapSqlParameterSource.class), any(ResultSetExtractor.class)))
-                .thenReturn(Map.of(7L, "粉蛋"));
+        Product egg = new Product();
+        egg.id = 7L;
+        egg.name = "粉蛋";
+        when(products.selectList(any())).thenReturn(List.of(egg));
     }
 
     @Test
