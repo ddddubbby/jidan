@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 称重框底部皮重区是当前该做的一步（皮重没设到秤上）：2dp 勃艮第红描边，底边两角跟着称重框的大圆角 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <stroke android:width="@dimen/stroke_focus" android:color="@color/accent" />
-    <corners
-        android:bottomLeftRadius="@dimen/radius_large"
-        android:bottomRightRadius="@dimen/radius_large" />
-</shape>

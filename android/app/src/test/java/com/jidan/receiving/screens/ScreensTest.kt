@@ -6,6 +6,7 @@ import android.text.style.RelativeSizeSpan
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
+import com.jidan.receiving.ui.weigh.LcdDigits
 import androidx.lifecycle.ViewModelProvider
 import com.jidan.receiving.DeviceFactory
 import com.jidan.receiving.MainActivity
@@ -75,6 +76,9 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             ?: OrphanAllowList.EMPTY
 
     private fun text(id: Int) = controller.get().findViewById<EditText>(id)
+
+    /** 顶栏的秤正常时只剩图标，“秤已连接”写在它的无障碍说明里。 */
+    private fun scaleConnected() = controller.get().findViewById<TextView>(R.id.chipScale)?.contentDescription == "秤已连接"
 
     /** 控件上显示的字，只留字、数字和小数点（不计数字与单位之间的各种空格）：右栏统计“10 箱”读作“10箱”。 */
     private fun shown(id: Int): String =
@@ -197,12 +201,12 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.advance(1500)
         }
         weighStep("07-weigh-tare") { h.waitFor("皮重已下发") { h.hasText("已下发") } }
-        // 方案 C：“276.40 斤”“−4.00 斤”按左栏此刻的字号放得进一行，字号不低于 36（随系统字号）
+        // 仪表主窗：七段的“276.40 斤”“−4.00 斤”按此刻的字号放得进一行，字号不低于 36（随系统字号）
         h.run("读数放得进左栏") {
             val weight = act().findViewById<TextView>(R.id.weight)
             val avail = weight.width - weight.compoundPaddingLeft - weight.compoundPaddingRight
             for (reading in listOf("276.40", "-4.00")) {
-                val w = Layout.getDesiredWidth(NumText.weight(act(), reading, "斤"), weight.paint)
+                val w = Layout.getDesiredWidth(LcdDigits.apply(NumText.weight(act(), reading, "斤"), reading.length), weight.paint)
                 check(w <= avail) { "$reading 斤放不下：$w > $avail" }
             }
             val min = act().resources.getDimension(R.dimen.type_weight_min)
@@ -218,7 +222,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
         }
         h.run("恢复秤") {
             scale.reachable = true
-            h.waitFor("秤重新连上") { h.hasText("秤已连接") }
+            h.waitFor("秤重新连上") { scaleConnected() }
             h.waitFor("重连后皮重已下发") { h.hasText("已下发") }
             h.advance(600)
         }
@@ -357,7 +361,7 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             scale.reachable = false
             h.waitFor("秤断开") { h.hasText("秤断开了") }
             scale.reachable = true
-            h.waitFor("秤重新连上") { h.hasText("秤已连接") && h.hasText("已下发") }
+            h.waitFor("秤重新连上") { scaleConnected() && h.hasText("已下发") }
             scale.placeBoxes(FakeScale.CASE_NETS_C.take(3).toList())
             h.advance(1800)
             h.waitFor("待拿下") { h.hasText("待拿下") }
@@ -418,12 +422,13 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.waitFor("104 箱、五位数总重") { shown(R.id.countValue) == "104箱" && shown(R.id.totalValue) == "10424.7斤" }
         }
 
-        // 同一尺寸下，称重框在空秤、已记录、合并 3 箱、待拿下、几箱？、断开这几个状态下一样高
+        // 同一尺寸下，称重仪表在空秤、已记录、合并 3 箱、待拿下、断开这几个状态下一样高。
+        // 几箱？不在内：主窗里展开两颗选箱键，仪表长高（UI-4，概念图八态）
         h.run("称重框同高") {
             File(OUT_ROOT, config).resolve("panel-heights.tsv").writeText(
                 "step\tpanel\tsplit\ttare\n" + panelHeights.entries.joinToString("") { (k, v) -> "$k\t${v.joinToString("\t")}\n" },
             )
-            val same = listOf("07-weigh-tare", "07a-weigh-scale-lost", "09-weigh-recorded", "21a-weigh-merged3", "21b-weigh-hold", "21c-weigh-ask")
+            val same = listOf("07-weigh-tare", "07a-weigh-scale-lost", "09-weigh-recorded", "21a-weigh-merged3", "21b-weigh-hold")
                 .mapNotNull { panelHeights[it]?.first()?.let { v -> it to v } }
             check(same.map { it.second }.distinct().size <= 1) { "称重框高度随状态变：$same" }
         }

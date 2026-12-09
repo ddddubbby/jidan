@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仪表机身：暖白哑光，上亮下暗，一圈浅边；里面再一圈白色半透明细线当倒角高光。阴影由布局里的 elevation 给 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="@color/body_hi" android:endColor="@color/body_lo" /> <!-- slop-ok: UI-4 机身明暗，附录 E -->
+            <stroke android:width="1dp" android:color="@color/body_edge" />
+            <corners android:radius="@dimen/weigh_body_round" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <stroke android:width="1.5dp" android:color="#b3ffffff" />
+            <corners android:radius="@dimen/weigh_body_round" />
+        </shape>
+    </item>
+</layer-list>

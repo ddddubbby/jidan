@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- “几箱？”时主窗里的一颗深色实体键（WeighFragment 按候选箱数生成两颗） -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Jidan.Key.Dark"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:minHeight="52dp"
+    android:textSize="@dimen/type_section" />

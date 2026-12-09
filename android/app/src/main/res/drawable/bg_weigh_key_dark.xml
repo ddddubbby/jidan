@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 深色实体键（记录、选几箱）：炭黑键面。不可按时平的灰底灰字。
+     平时键面比底座高 3dp；按下时键面落到离底 1dp（底座几乎看不见），120ms 交叉淡入，与 weigh_key_press 的 1dp 位移一起像按下一颗实体键 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="120"
+    android:exitFadeDuration="120">
+    <!-- 不可按：键沉进机身，平的灰面一圈细边，没有底座 -->
+    <item android:state_enabled="false">
+        <inset android:insetTop="2dp">
+            <shape android:shape="rectangle">
+                <solid android:color="@color/disabled_bg" />
+                <stroke android:width="1dp" android:color="@color/key_edge" />
+                <corners android:radius="@dimen/weigh_key_round" />
+            </shape>
+        </inset>
+    </item>
+    <item android:state_pressed="true">
+        <layer-list>
+            <item android:top="2dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/key_dark_base" />
+                    <corners android:radius="@dimen/weigh_key_round" />
+                </shape>
+            </item>
+            <item android:top="2dp" android:bottom="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/key_dark_lo" />
+                    <stroke android:width="1dp" android:color="@color/key_dark_base" />
+                    <corners android:radius="@dimen/weigh_key_round" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item android:top="2dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/key_dark_base" />
+                    <corners android:radius="@dimen/weigh_key_round" />
+                </shape>
+            </item>
+            <item android:bottom="3dp">
+                <shape android:shape="rectangle">
+                    <gradient android:angle="270" android:startColor="@color/key_dark_hi" android:endColor="@color/key_dark_lo" /> <!-- slop-ok: UI-4 实体键面，附录 E -->
+                    <stroke android:width="1dp" android:color="@color/key_dark_base" />
+                    <corners android:radius="@dimen/weigh_key_round" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

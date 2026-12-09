@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI-4 称重仪表的专用令牌（lab/weigh-instrument.html 与 doc/称重页概念图/背光仪表-*.png）。
+     只给称重页这一台仪表用；全局令牌仍在 colors.xml。偏离 UI 规范 2.4 / 3.5 的理由见开发规格附录 E 的 UI-4 行 -->
+<resources>
+    <!-- 机身：暖白哑光，上亮下暗，一圈浅边，顶上一道高光 -->
+    <color name="body_hi">#fcfbf9</color>
+    <color name="body_lo">#efede9</color>
+    <color name="body_edge">#d8d4cd</color>
+    <color name="body_shine">#ffffff</color>
+    <color name="body_shadow">#5c4a33</color>
+    <!-- 内凹的窗与槽：上沿暗边、下沿亮边 -->
+    <color name="well_rim">#cbc7c0</color>
+    <color name="well_shade">#1f3a2d1a</color>
+    <color name="groove">#f1efeb</color>
+    <!-- 液晶背光：平常灰绿白；已记录炭黑反显；待拿下与几箱？琥珀；负零点粉红 -->
+    <color name="lcd">#e6e7e2</color>
+    <color name="lcd_ok">@color/ink</color>
+    <color name="lcd_warn">#efe2c6</color>
+    <color name="lcd_err">#fadcdc</color>
+    <!-- 秤没连上：屏暗下来 -->
+    <color name="lcd_off">#dcdcd6</color>
+    <color name="lcd_ink">#26272c</color>
+    <color name="lcd_warn_ink">#5a3d0e</color>
+    <!-- 实体键：浅色键（称空箱）与深色键（记录、选几箱） -->
+    <color name="key_hi">#ffffff</color>
+    <color name="key_lo">#ebe8e3</color>
+    <color name="key_edge">#c4bfb7</color>
+    <color name="key_base">#b3aea6</color>
+    <color name="key_dark_hi">#55565d</color>
+    <color name="key_dark_lo">#33343a</color>
+    <color name="key_dark_base">#1d1e22</color>
+    <!-- 顶栏的商品、规格小标签 -->
+    <color name="tag_bg">#e8e5e0</color>
+
+    <dimen name="weigh_body_round">22dp</dimen>
+    <dimen name="weigh_well_round">12dp</dimen>
+    <dimen name="weigh_window_round">10dp</dimen>
+    <dimen name="weigh_key_round">10dp</dimen>
+    <dimen name="weigh_stat_window">52dp</dimen>
+    <!-- 小窗里一行数的高：按字号（sp）留，跟着系统字号放大；有数、“—”、缩字时都一样高 -->
+    <dimen name="weigh_stat_line">24sp</dimen>
+    <dimen name="weigh_stat_raw_line">14sp</dimen>
+
+    <string name="weigh_stable_lamp">稳定</string>
+
+    <!-- 实体键：键面在上 3dp，字跟着键面往上挪（paddingBottom）。称空箱、取消重称用浅色，记录、选几箱用深色 -->
+    <style name="Widget.Jidan.Key" parent="Widget.Jidan.Button">
+        <item name="android:background">@drawable/bg_weigh_key</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/btn_text_ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:minWidth">72dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:stateListAnimator">@animator/weigh_key_press</item>
+    </style>
+    <style name="Widget.Jidan.Key.Small">
+        <item name="android:background">@drawable/bg_weigh_key_small</item>
+        <item name="android:paddingBottom">9dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+    </style>
+    <style name="Widget.Jidan.Key.Dark">
+        <item name="android:background">@drawable/bg_weigh_key_dark</item>
+        <item name="android:textColor">@color/btn_text_on_accent</item>
+    </style>
+    <!-- 液晶窗里的字：标签“净重”18/500，阶段 16/500，指示灯 14；颜色由代码按背光给 -->
+    <style name="Text.Lcd">
+        <item name="android:textColor">@color/lcd_ink</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:breakStrategy">balanced</item>
+    </style>
+    <style name="Text.Lcd.Phase">
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="Text.Lcd.Lamp">
+        <item name="android:textSize">@dimen/type_caption</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <!-- 机身上印的字：小窗上方的“已称 / 累计 / 均重”、皮重槽里的“皮重” -->
+    <style name="Text.Etched">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">@dimen/type_caption</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <!-- 小窗：等高的内凹窗，数贴右、竖直居中 -->
+    <style name="WeighWindow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/weigh_stat_window</item>
+        <item name="android:background">@drawable/bg_weigh_window</item>
+        <item name="android:gravity">center_vertical|end</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingTop">5dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+    <style name="WeighColumn">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="WeighCaption" parent="Text.Etched">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+    </style>
+</resources>
