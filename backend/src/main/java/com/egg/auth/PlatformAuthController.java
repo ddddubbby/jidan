@@ -32,13 +32,13 @@ public class PlatformAuthController {
 
     @Access(Who.PUBLIC)
     @PostMapping("/login")
-    public PlatformLoginResult login(@Valid @RequestBody PlatformLoginRequest body) {
+    public PlatformLoginResult platformLogin(@Valid @RequestBody PlatformLoginRequest body) {
         return auth.login(body.phone(), body.password());
     }
 
     @Access(Who.PLATFORM)
     @GetMapping("/me")
-    public PlatformUser me(PlatformUser me) {
+    public PlatformUser platformMe(PlatformUser me) {
         return me;
     }
 }

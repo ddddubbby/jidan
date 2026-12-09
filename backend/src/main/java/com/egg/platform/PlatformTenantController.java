@@ -66,28 +66,28 @@ public class PlatformTenantController {
     }
 
     @GetMapping
-    public List<TenantSummary> list() {
+    public List<TenantSummary> listTenants() {
         return service.list();
     }
 
     @PostMapping
-    public CreatedTenant create(@Valid @RequestBody NewTenant body, PlatformUser me) {
+    public CreatedTenant createTenant(@Valid @RequestBody NewTenant body, PlatformUser me) {
         NewAdmin a = body.admin();
         return service.create(body.name(), a.name(), a.phone(), a.password(), me.id());
     }
 
     @PutMapping("/{id}")
-    public TenantSummary rename(@PathVariable long id, @Valid @RequestBody TenantName body, PlatformUser me) {
+    public TenantSummary renameTenant(@PathVariable long id, @Valid @RequestBody TenantName body, PlatformUser me) {
         return service.rename(id, body.name(), me.id());
     }
 
     @PutMapping("/{id}/enabled")
-    public TenantSummary setEnabled(@PathVariable long id, @Valid @RequestBody EnabledChange body, PlatformUser me) {
+    public TenantSummary setTenantEnabled(@PathVariable long id, @Valid @RequestBody EnabledChange body, PlatformUser me) {
         return service.setEnabled(id, body.enabled(), me.id());
     }
 
     @GetMapping("/{id}/admins")
-    public List<AccountView> admins(@PathVariable long id) {
+    public List<AccountView> listAdmins(@PathVariable long id) {
         return service.admins(id);
     }
 
