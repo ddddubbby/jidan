@@ -242,7 +242,7 @@ const goNext = () => router.push('/orders/' + next.value!.id)
       <template v-if="!manualPush" #title>审核并回传到<span class="book">「{{ meta.book }}」？</span></template>
       <div class="amt"><Num :value="money(d.pricing?.amount)" unit="元" /></div>
     </ConfirmDialog>
-    <ConfirmDialog v-model:open="voidOpen" title="作废这张单？" confirm-text="作废" tone="danger" @confirm="voidGo" />
+    <ConfirmDialog v-model:open="voidOpen" title="作废这张单？" confirm-text="作废" tone="danger" focus-cancel @confirm="voidGo" />
   </template>
 </template>
 

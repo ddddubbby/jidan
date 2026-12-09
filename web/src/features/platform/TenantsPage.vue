@@ -106,7 +106,7 @@ async function setEnabled(t: Tenant, enabled: boolean) {
 
   <AccountDrawer v-model:open="drawer" title="新建公司" company :save="create" @created="onCreated" />
 
-  <ConfirmDialog v-model:open="stopOpen" :title="`停用${stopping?.name ?? ''}？`" confirm-text="停用" tone="dark" @confirm="stopping && setEnabled(stopping, false)">
+  <ConfirmDialog v-model:open="stopOpen" :title="`停用${stopping?.name ?? ''}？`" confirm-text="停用" tone="dark" focus-cancel @confirm="stopping && setEnabled(stopping, false)">
     <p>这家公司的 {{ people(stopping) }} 个账号将立即无法登录，数据保留</p>
   </ConfirmDialog>
 
