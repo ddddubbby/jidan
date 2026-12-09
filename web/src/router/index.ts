@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
+import { http } from '../api/http'
 import { useSession } from '../stores/session'
 import PlaceholderPage from '../ui/PlaceholderPage.vue'
 import LoginPage from '../features/login/LoginPage.vue'
@@ -53,10 +54,23 @@ export const router = createRouter({
   ],
 })
 
+// 本次页面加载第一次进受保护的页时，先问后端本地存的 token 还认不认（库里改过密码就不认），认了再画页面
+let verified = false
+
 // 未登录访问任何页都跳登录页，登录后回到原来要去的页
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const session = useSession()
   if (to.meta.public) return session.loggedIn ? '/' : true
-  if (!session.loggedIn) return { path: '/login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
+  const login = { path: '/login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
+  if (!session.loggedIn) return login
+  if (!verified) {
+    try {
+      await http.get('/auth/me')
+      verified = true
+    } catch {
+      // 401 时 http 已清掉登录并退回登录页，这里把要去的页补进 redirect；连不上等其他错误照常进页面，下次跳转再问
+      if (!session.loggedIn) return { ...login, replace: true }
+    }
+  }
   return true
 })
