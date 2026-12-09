@@ -7,6 +7,7 @@ import java.time.Instant;
 import com.egg.common.Access;
 import com.egg.common.Access.Who;
 import com.egg.common.ApiException;
+import com.egg.tenant.TenantContext;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -26,7 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
  * <ul>
  * <li>{@code POST /api/chanjet/ticket}：开放平台的消息接收地址。不用登录；能用 CHANJET_ENCRYPT_KEY 解开、
  * 且 appKey 与本系统的一致，才当作开放平台发来的。{@code APP_TICKET} 覆盖保存，其他消息类型（含连通测试
- * {@code APP_TEST}）只记日志。报文格式见 {@link TicketProtocol}（待核对）。</li>
+ * {@code APP_TEST}）只记日志。报文格式见 {@link TicketProtocol}（待核对）。
+ * 现在只有一套环境变量里的好生意连接，appTicket 记在 1 号公司名下；按公司分发是 MT-4（多租户方案 7.2）。</li>
  * <li>{@code GET /api/chanjet/status}：给 Web 显示“appTicket 最近收到”与能不能同步。</li>
  * </ul>
  */
@@ -103,7 +105,7 @@ public class TicketController {
                 log.warn("好生意推送 APP_TICKET 里没有 appTicket，不处理");
                 return TicketProtocol.REPLY_OK;
             }
-            store.saveTicket(appKey, ticket, clock.instant());
+            TenantContext.run(TenantContext.DEFAULT_TENANT, () -> store.saveTicket(appKey, ticket, clock.instant()));
             log.info("好生意推送 收到 appTicket={}", RealChanjetClient.mask(ticket));
         } else {
             log.info("好生意推送 收到 {} 消息，只记日志", type.isBlank() ? "（无类型）" : type);

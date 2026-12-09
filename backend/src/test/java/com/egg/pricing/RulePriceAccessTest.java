@@ -49,8 +49,8 @@ class RulePriceAccessTest {
 
     @BeforeEach
     void setUp() {
-        when(auth.byToken("admin")).thenReturn(new CurrentUser(1, "王会计", "13900002222", Role.ADMIN));
-        when(auth.byToken("scale")).thenReturn(new CurrentUser(2, "张师傅", "13900001111", Role.SCALE));
+        when(auth.byToken("admin")).thenReturn(new CurrentUser(1, "王会计", "13900002222", Role.ADMIN, 1));
+        when(auth.byToken("scale")).thenReturn(new CurrentUser(2, "张师傅", "13900001111", Role.SCALE, 1));
         AuthConfig config = new AuthConfig(auth);
         Interceptors interceptors = new Interceptors();
         config.addInterceptors(interceptors);

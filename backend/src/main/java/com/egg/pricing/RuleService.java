@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.egg.archive.Product;
+import com.egg.archive.ProductMapper;
 import com.egg.basics.BasePrice;
 import com.egg.basics.BasePriceMapper;
 import com.egg.basics.Spec;
@@ -17,8 +19,6 @@ import com.egg.basics.TareBoxMapper;
 import com.egg.common.ApiException;
 import com.egg.common.ErrorCode;
 
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,16 +66,16 @@ public class RuleService {
     private final TareBoxMapper tares;
     private final BasePriceMapper basePrices;
     private final RulePriceMapper rulePrices;
-    private final NamedParameterJdbcTemplate jdbc;
+    private final ProductMapper products;
 
     public RuleService(PricingRuleMapper rules, SpecService specs, TareBoxMapper tares, BasePriceMapper basePrices,
-            RulePriceMapper rulePrices, NamedParameterJdbcTemplate jdbc) {
+            RulePriceMapper rulePrices, ProductMapper products) {
         this.rules = rules;
         this.specs = specs;
         this.tares = tares;
         this.basePrices = basePrices;
         this.rulePrices = rulePrices;
-        this.jdbc = jdbc;
+        this.products = products;
     }
 
     // ---------------------------------------------------------------- 查询
@@ -140,7 +140,9 @@ public class RuleService {
         if (list.isEmpty()) {
             return List.of();
         }
-        Map<Long, String> products = names("product", list.stream().map(r -> r.productId).distinct().toList());
+        Map<Long, String> productNames = products.selectList(new QueryWrapper<Product>()
+                .in("id", list.stream().map(r -> r.productId).distinct().toList())).stream()
+                .collect(Collectors.toMap(p -> p.id, p -> p.name));
         Map<Long, Spec> specById = specs.list().stream().collect(Collectors.toMap(s -> s.id, s -> s));
         Map<Long, TareBox> tareById = tares.selectList(null).stream().collect(Collectors.toMap(t -> t.id, t -> t));
         LocalDate today = LocalDate.now();
@@ -152,21 +154,10 @@ public class RuleService {
             Spec s = specById.get(r.specId);
             TareBox t = r.tareBoxId == null ? null : tareById.get(r.tareBoxId);
             Map<Long, BigDecimal> own = ownByRule.getOrDefault(r.id, Map.of());
-            return new RuleView(r.id, r.name, r.kind, r.productId, products.get(r.productId), r.specId, s.name,
+            return new RuleView(r.id, r.name, r.kind, r.productId, productNames.get(r.productId), r.specId, s.name,
                     s.stdNetJin, r.tareBoxId, t == null ? null : t.name, t == null ? null : t.tareJin, r.lossJin,
                     r.coef, r.enabled, baseBySpec.get(r.specId), own.get(r.specId), own);
         }).toList();
-    }
-
-    private Map<Long, String> names(String table, List<Long> ids) {
-        return jdbc.query("SELECT id, name FROM " + table + " WHERE id IN (:ids)", new MapSqlParameterSource("ids", ids),
-                rs -> {
-                    Map<Long, String> out = new java.util.HashMap<>();
-                    while (rs.next()) {
-                        out.put(rs.getLong("id"), rs.getString("name"));
-                    }
-                    return out;
-                });
     }
 
     // ---------------------------------------------------------------- 行情价
@@ -236,7 +227,7 @@ public class RuleService {
     }
 
     private RuleView save(PricingRule r, Long operatorId) {
-        if (jdbc.queryForObject("SELECT COUNT(*) FROM product WHERE id = :id", Map.of("id", r.productId), Integer.class) == 0) {
+        if (products.selectById(r.productId) == null) {
             throw ApiException.invalid("商品不存在");
         }
         specs.get(r.specId);

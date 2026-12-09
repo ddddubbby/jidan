@@ -44,7 +44,7 @@ class PushDocTypeTest {
     ObjectMapper json = new ObjectMapper();
     OrderFlowService flow = new OrderFlowService(orders, records, pricing, options, archive, chanjet, json,
             new TransactionTemplate(mock(PlatformTransactionManager.class)));
-    CurrentUser me = new CurrentUser(1, "管理员", "13800000000", Role.ADMIN);
+    CurrentUser me = new CurrentUser(1, "管理员", "13800000000", Role.ADMIN, 1);
     PurchaseOrder order;
 
     @BeforeEach

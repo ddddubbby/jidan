@@ -3,9 +3,12 @@ package com.egg.order;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.egg.archive.ArchiveService;
@@ -24,8 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 单据的提交与（后续任务加入的）状态流转。防重只有一条：{@code batch_no} 唯一，
- * 同一批次号再次提交直接返回已有的那张单（开发规格 5.2“约定”）。
+ * 单据的提交与（后续任务加入的）状态流转。防重只有一条：{@code batch_no} 在一家公司里唯一，
+ * 同一批次号再次提交、内容也一样时直接返回已有的那张单（开发规格 5.2“约定”，多租户方案 5.5）。
  */
 @Service
 public class OrderService {
@@ -83,16 +86,34 @@ public class OrderService {
     }
 
     public Submitted submit(Submission s, CurrentUser me) {
-        PurchaseOrder order = byBatchNo(s.batchNo());
-        if (order == null) {
+        PurchaseOrder had = byBatchNo(s.batchNo());
+        if (had == null) {
             try {
-                order = tx.execute(status -> insert(s, me));
+                return submitted(tx.execute(status -> insert(s, me)));
             } catch (DuplicateKeyException e) {
-                // 两个请求同时带着同一个批次号来：后到的撞上唯一键，当作重复提交处理
-                order = byBatchNo(s.batchNo());
+                // 两个请求同时带着同一个批次号来：后到的撞上唯一键，按批次号已有单处理
+                had = byBatchNo(s.batchNo());
             }
         }
-        return submitted(order);
+        return submitted(retried(had, s));
+    }
+
+    /**
+     * 批次号已有单时，农户、规则、仓库和逐箱的序号、净重都一样，才是同一次建单的重试，返回那张单；
+     * 否则报错，APP 遇到错误保留草稿。每家的批次号各自从 1 起，别家发的批次号会撞上本家的单（多租户方案 5.5）。
+     */
+    private PurchaseOrder retried(PurchaseOrder o, Submission s) {
+        List<WeighRecord> had = records.selectList(new QueryWrapper<WeighRecord>().eq("order_id", o.id).orderByAsc("seq"));
+        List<BoxInput> sent = s.boxes().stream().sorted(Comparator.comparingInt(BoxInput::seq)).toList();
+        boolean same = Objects.equals(o.vendorId, s.vendorId()) && Objects.equals(o.ruleId, s.ruleId())
+                && Objects.equals(o.warehouseId, s.warehouseId()) && had.size() == sent.size()
+                && IntStream.range(0, had.size()).allMatch(i -> had.get(i).seq == sent.get(i).seq()
+                        && had.get(i).netJin.compareTo(sent.get(i).netJin()) == 0);
+        if (!same) {
+            throw ApiException.invalid("批次号 " + s.batchNo() + " 已有单据 " + o.code
+                    + "，与这次提交的农户、规则、仓库或逐箱净重不同，这次没有保存");
+        }
+        return o;
     }
 
     // ---------------------------------------------------------------- 插入
