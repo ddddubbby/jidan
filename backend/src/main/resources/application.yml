@@ -1,4 +1,4 @@
-# 配置全部可用环境变量覆盖；默认值对应本机 MySQL 8.4（localhost:3306 的 egg 库，账号 egg/egg），见 doc/本地启动指南-无Docker.md
+# 配置全部可用环境变量覆盖；开发时用本机 MySQL 8.0 的 egg 库，库账号与模式要用环境变量给（默认值不是 egg/egg），见 doc/本地启动指南-无Docker.md
 spring:
   application:
     name: egg-backend
