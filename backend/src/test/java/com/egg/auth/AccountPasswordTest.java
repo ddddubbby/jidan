@@ -131,10 +131,10 @@ class AccountPasswordTest {
         assertThat(bcrypt.matches("abc12345", insertedHash())).isTrue();
     }
 
-    /** 6 位与 20 位两端，含中间的空格、符号、汉字。 */
+    /** 6 位与 20 位两端，含中间的连续空格与英文符号。 */
     @Test
     void sixAndTwentyCharactersOfAnyKindAreAccepted() throws Exception {
-        for (String password : List.of("a1 B-.", "pad  12", "称重员密码abcdefghij12345")) {
+        for (String password : List.of("a1 B-.", "pad  12", "Egg#2026_ok!pa$$-20x")) {
             String request = json.writeValueAsString(Map.of("password", password));
 
             MockHttpServletResponse res = reset(request);
@@ -157,10 +157,11 @@ class AccountPasswordTest {
         verify(accounts, never()).insert(any(Account.class));
     }
 
-    /** 全是空白的过不了登录的 @NotBlank；首尾空格在显示一次的密码里看不出来；制表符、换行手机上输不了。 */
+    /** 显示一次的密码要能逐字照念照输：首尾空格、制表符、换行、全角空格、不换行空格、零宽字符、汉字都不行。 */
     @Test
     void untypablePasswordIsRejectedOnCreateAndReset() throws Exception {
-        for (String password : List.of("      ", " \t \t \n ", " pad12", "pad12 ", "\tpad12", "pad\t12", "pad12\n")) {
+        for (String password : List.of("      ", " \t \t \n ", " pad12", "pad12 ", "pad\t12", "pad\u300012",
+                "\u3000\u3000\u3000\u3000\u3000\u3000", "pad\u00a012", "pad\u200b12", "称重员密码123")) {
             String field = json.writeValueAsString(password);
 
             MockHttpServletResponse created = create(
@@ -170,7 +171,7 @@ class AccountPasswordTest {
             for (MockHttpServletResponse res : List.of(created, reset)) {
                 assertThat(res.getStatus()).as(field).isEqualTo(400);
                 assertThat(body(res).get("code").asText()).isEqualTo("INVALID");
-                assertThat(body(res).get("message").asText()).isEqualTo("密码不能有首尾空格、制表符或换行");
+                assertThat(body(res).get("message").asText()).isEqualTo("密码只能用字母、数字和英文符号，空格只能在中间");
             }
         }
         verify(accounts, never()).insert(any(Account.class));

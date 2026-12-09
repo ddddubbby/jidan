@@ -27,11 +27,12 @@ public class AccountController {
 
     private static final String PASSWORD_RULE = "密码要 6 至 20 位";
     /**
-     * 管理员要把密码念给磅秤员、磅秤员在手机上输：首尾空格在“只显示一次”的密码里看不出来，制表符、换行手机上输不了，
-     * 全是空白的过不了登录的 @NotBlank。所以首尾不能是空格，任何位置不能有控制字符；中间的空格可以。空串留给 @Size 报。
+     * 管理员要把密码念给磅秤员、磅秤员在手机上照着输：只允许可见的 ASCII 字符（字母、数字、英文符号）和中间的空格。
+     * 全角空格、不换行空格、零宽字符、控制字符在“只显示一次”的密码里看不出来；首尾空格同理；全是空格的过不了登录的 @NotBlank。
+     * 空串留给 @Size 报。
      */
-    private static final String TYPABLE = "(?!\\x20)[^\\x00-\\x1F\\x7F]*(?<!\\x20)";
-    private static final String TYPABLE_RULE = "密码不能有首尾空格、制表符或换行";
+    private static final String TYPABLE = "(?!\\x20)[\\x20-\\x7E]*(?<!\\x20)";
+    private static final String TYPABLE_RULE = "密码只能用字母、数字和英文符号，空格只能在中间";
 
     /** password 不带时由后端生成 6 位数字（多租户方案 9.3：租户管理员可以自己定，旧客户端不带）。 */
     public record NewAccount(

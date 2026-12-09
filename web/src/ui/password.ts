@@ -1,4 +1,4 @@
-// 账号密码的规则（多租户方案 9.3），磅秤员与租户管理员共用：6 至 20 位，不限字符种类。
+// 账号密码的规则（多租户方案 9.3），磅秤员与租户管理员共用：6 至 20 位，字母、数字、英文符号，空格只能在中间。
 // 长度按 UTF-16 计，与后端 @Size 一致。
 
 /** 预填值：与后端生成的一样，6 位数字 100000–999999。只在 900000 的整倍数以内取，免得取模偏向小数。 */
@@ -13,7 +13,7 @@ export function newPassword(): string {
 export function passwordProblem(password: string): string {
   if (password.length < 6) return '密码至少 6 位'
   if (password.length > 20) return '密码最多 20 位'
-  // 与后端一致：首尾空格在显示一次的密码里看不出来，制表符、换行手机上输不了，全空白登录不了
-  if (/^ | $|[\x00-\x1F\x7F]/.test(password)) return '密码不能有首尾空格、制表符或换行'
+  // 与后端一致：只允许可见 ASCII 与中间的空格，显示一次的密码才能逐字照念、照输
+  if (/^ | $|[^\x20-\x7E]/.test(password)) return '密码只能用字母、数字和英文符号，空格只能在中间'
   return ''
 }
