@@ -27,24 +27,24 @@ public class AccountController {
 
     private static final String PASSWORD_RULE = "密码要 6 至 20 位";
     /**
-     * 首尾不能是 U+0020 及以下的字符：全是这类字符的密码过不了登录的 @NotBlank（按 String.trim() 判空）；
-     * 首尾的空格在“只显示一次”的密码里看不出来，管理员照着念会漏掉。中间的空格可以。空串留给 @Size 报。
+     * 管理员要把密码念给磅秤员、磅秤员在手机上输：首尾空格在“只显示一次”的密码里看不出来，制表符、换行手机上输不了，
+     * 全是空白的过不了登录的 @NotBlank。所以首尾不能是空格，任何位置不能有控制字符；中间的空格可以。空串留给 @Size 报。
      */
-    private static final String NO_EDGE_BLANK = "(?s)(?![\\x00-\\x20]).*(?<![\\x00-\\x20])";
-    private static final String NO_EDGE_BLANK_RULE = "密码首尾不能有空格";
+    private static final String TYPABLE = "(?!\\x20)[^\\x00-\\x1F\\x7F]*(?<!\\x20)";
+    private static final String TYPABLE_RULE = "密码不能有首尾空格、制表符或换行";
 
     /** password 不带时由后端生成 6 位数字（多租户方案 9.3：租户管理员可以自己定，旧客户端不带）。 */
     public record NewAccount(
             @NotBlank(message = "填写姓名") String name,
             @NotBlank(message = "填写 11 位手机号") @Pattern(regexp = "1\\d{10}", message = "手机号要 11 位数字") String phone,
             @Size(min = 6, max = 20, message = PASSWORD_RULE)
-            @Pattern(regexp = NO_EDGE_BLANK, message = NO_EDGE_BLANK_RULE) String password) {
+            @Pattern(regexp = TYPABLE, message = TYPABLE_RULE) String password) {
     }
 
     /** 重置密码的请求体可以整个不带；不带请求体或不带 password 时由后端生成。 */
     public record NewPassword(
             @Size(min = 6, max = 20, message = PASSWORD_RULE)
-            @Pattern(regexp = NO_EDGE_BLANK, message = NO_EDGE_BLANK_RULE) String password) {
+            @Pattern(regexp = TYPABLE, message = TYPABLE_RULE) String password) {
     }
 
     public record EnabledChange(@NotNull(message = "缺少启用状态") Boolean enabled) {

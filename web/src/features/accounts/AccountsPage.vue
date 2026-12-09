@@ -131,10 +131,10 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
   <ConfirmDialog v-model:open="pwOpen" :title="shown?.title ?? ''" confirm-text="完成" hide-cancel>
     <p>{{ shown?.name }} · <span class="num">{{ fmtPhone(shown?.phone ?? '') }}</span></p>
     <div class="pwshow">
-      <b data-testid="initial-password">{{ shown?.password }}</b>
+      <b data-testid="initial-password" :title="shown?.password">{{ (shown?.password ?? '').replaceAll(' ', '␣') }}</b>
       <button class="btn sm" @click="copy">{{ copyState === 'ok' ? '已复制' : copyState === 'fail' ? '复制失败，手动抄下' : '复制' }}</button>
     </div>
-    <p class="note">只显示这一次</p>
+    <p class="note">只显示这一次<template v-if="shown?.password.includes(' ')">，␣ 是空格</template></p>
   </ConfirmDialog>
 </template>
 
@@ -150,5 +150,5 @@ const when = (t?: string) => (t ? dot(t.replace('T', ' ').slice(0, 16)) : '—')
   .acops { flex-direction: column; align-items: flex-end; gap: var(--sp-1); }
 }
 .pwshow { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-4) 0 0; flex-wrap: wrap; }
-.pwshow b { font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.pwshow b { white-space: pre; font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 </style>

@@ -2338,7 +2338,7 @@
             "type" : "string",
             "maxLength" : 20,
             "minLength" : 6,
-            "pattern" : "(?s)(?![\\x00-\\x20]).*(?<![\\x00-\\x20])"
+            "pattern" : "(?!\\x20)[^\\x00-\\x1F\\x7F]*(?<!\\x20)"
           }
         },
         "required" : [ "name", "phone" ]
@@ -2361,7 +2361,7 @@
             "type" : "string",
             "maxLength" : 20,
             "minLength" : 6,
-            "pattern" : "(?s)(?![\\x00-\\x20]).*(?<![\\x00-\\x20])"
+            "pattern" : "(?!\\x20)[^\\x00-\\x1F\\x7F]*(?<!\\x20)"
           }
         }
       },
