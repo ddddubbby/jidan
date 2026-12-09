@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Configuration;
  * 数据按公司隔离（多租户方案 5.1）：MyBatis-Plus 的多租户插件给经过 MyBatis 的每条 SQL 加上
  * {@code tenant_id = 当前公司}，查询、修改、删除加在条件里，插入时补上 tenant_id 列（含 ON DUPLICATE KEY UPDATE）。
  * 当前公司取自 {@link TenantContext}，取不到就抛异常。
+ * INSERT 里已经写了 tenant_id 的，插件不补，以写的值为准；所以业务代码不给实体的 tenantId 赋值，交给插件。
  * <p>
  * 插件管不到直接用 JdbcTemplate 的地方，各自手工带 tenant_id（方案 5.2）；
  * 不经登录又要碰租户表的 Mapper 方法标 {@code @InterceptorIgnore(tenantLine = "true")}（方案 5.3）。
