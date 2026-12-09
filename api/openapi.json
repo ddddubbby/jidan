@@ -1012,6 +1012,15 @@
             "format" : "int64"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPassword"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2324,6 +2333,11 @@
             "type" : "string",
             "minLength" : 1,
             "pattern" : "1\\d{10}"
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 6
           }
         },
         "required" : [ "name", "phone" ]
@@ -2336,6 +2350,16 @@
           },
           "password" : {
             "type" : "string"
+          }
+        }
+      },
+      "NewPassword" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 6
           }
         }
       },

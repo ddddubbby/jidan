@@ -1000,9 +1000,13 @@ export interface components {
         NewAccount: {
             name: string;
             phone: string;
+            password?: string;
         };
         WithPassword: {
             account?: components["schemas"]["AccountView"];
+            password?: string;
+        };
+        NewPassword: {
             password?: string;
         };
         OrderRow: {
@@ -2022,7 +2026,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NewPassword"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
