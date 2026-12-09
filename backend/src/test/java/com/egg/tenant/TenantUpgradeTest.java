@@ -3,6 +3,7 @@ package com.egg.tenant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,7 @@ import com.egg.ScratchDb;
 import com.egg.auth.AccountMapper;
 import com.egg.auth.AuthService;
 import com.egg.auth.AuthService.Client;
+import com.egg.chanjet.JdbcAuthStore;
 import com.egg.common.CurrentUser;
 import com.egg.common.Role;
 
@@ -56,7 +58,9 @@ class TenantUpgradeTest {
         jdbc.update("INSERT INTO batch_seq (biz_date, last_seq) VALUES ('2026-12-01', 7)");
         // 换过 appKey 的库：每个 appKey 一行，升级后主键改成 tenant_id，只留最近更新的一行
         jdbc.update("INSERT INTO chanjet_auth (app_key, app_ticket, updated_at) VALUES ('old-app', 't-old', '2026-01-01 00:00:00')");
-        jdbc.update("INSERT INTO chanjet_auth (app_key, app_ticket, updated_at) VALUES ('new-app', 't-new', '2026-06-01 00:00:00')");
+        jdbc.update("INSERT INTO chanjet_auth (app_key, app_ticket, access_token, access_until, refresh_token, refresh_until,"
+                + " updated_at) VALUES ('new-app', 't-new', 'access-new', '2099-01-01 00:00:00', 'refresh-new',"
+                + " '2099-01-01 00:00:00', '2026-06-01 00:00:00')");
         Map<String, Integer> before = rowCounts(jdbc);
 
         Flyway.configure().dataSource(db).load().migrate();
@@ -74,6 +78,15 @@ class TenantUpgradeTest {
         });
         assertThat(jdbc.queryForList("SELECT app_ticket FROM chanjet_auth WHERE tenant_id = 1", String.class))
                 .containsExactly("t-new");
+        // 留下的这一行不是现在配置的应用（例如 appKey 又改回了 old-app）：读不到它；old-app 推来新票后也带不出 new-app 的 token
+        JdbcAuthStore chanjetAuth = new JdbcAuthStore(jdbc);
+        TenantContext.run(1, () -> {
+            assertThat(chanjetAuth.load("old-app").appTicket()).isNull();
+            assertThat(chanjetAuth.load("old-app").accessToken()).isNull();
+            chanjetAuth.saveTicket("old-app", "t-old-2", Instant.now());
+            assertThat(chanjetAuth.load("old-app").accessToken()).isNull();
+            assertThat(chanjetAuth.load("old-app").refreshToken()).isNull();
+        });
 
         try (SqlSession session = mybatis(db)) {
             AuthService auth = new AuthService(session.getMapper(AccountMapper.class));
