@@ -131,10 +131,10 @@ class AccountPasswordTest {
         assertThat(bcrypt.matches("abc12345", insertedHash())).isTrue();
     }
 
-    /** 6 位与 20 位两端，含空格、符号、汉字。 */
+    /** 6 位与 20 位两端，含空格（也可以在首尾）、符号、汉字。 */
     @Test
     void sixAndTwentyCharactersOfAnyKindAreAccepted() throws Exception {
-        for (String password : List.of("a1 B-.", "称重员密码abcdefghij12345")) {
+        for (String password : List.of("a1 B-.", " pad12 ", "称重员密码abcdefghij12345")) {
             String request = json.writeValueAsString(Map.of("password", password));
 
             MockHttpServletResponse res = reset(request);
@@ -155,6 +155,26 @@ class AccountPasswordTest {
             assertThat(body(res).get("message").asText()).isEqualTo("密码要 6 至 20 位");
         }
         verify(accounts, never()).insert(any(Account.class));
+    }
+
+    /** 登录接口的密码是 @NotBlank，全是空白的密码存进去就再也登不上。 */
+    @Test
+    void allBlankPasswordIsRejectedOnCreateAndReset() throws Exception {
+        for (String password : List.of("      ", " \t \t \n ")) {
+            String field = json.writeValueAsString(password);
+
+            MockHttpServletResponse created = create(
+                    "{\"name\":\"李师傅\",\"phone\":\"13900004444\",\"password\":" + field + "}");
+            MockHttpServletResponse reset = reset("{\"password\":" + field + "}");
+
+            for (MockHttpServletResponse res : List.of(created, reset)) {
+                assertThat(res.getStatus()).as(field).isEqualTo(400);
+                assertThat(body(res).get("code").asText()).isEqualTo("INVALID");
+                assertThat(body(res).get("message").asText()).isEqualTo("密码不能全是空格");
+            }
+        }
+        verify(accounts, never()).insert(any(Account.class));
+        verify(accounts, never()).changeAndRevoke(anyLong(), any(), any(), anyLong());
     }
 
     /** 旧 Web 与 curl 的重置不带请求体：没有 Content-Type、没有正文。 */
