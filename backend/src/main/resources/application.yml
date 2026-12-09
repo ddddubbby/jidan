@@ -56,3 +56,9 @@ egg:
     phone: ${EGG_ADMIN_PHONE:}
     password: ${EGG_ADMIN_PASSWORD:}
     name: ${EGG_ADMIN_NAME:管理员}
+
+  # 初始平台管理员（多租户方案 9.1）：软件开发方登录平台后台用。启动时库里没有任何平台管理员才建；已有时这三项不起作用。
+  platform:
+    phone: ${EGG_PLATFORM_PHONE:}
+    password: ${EGG_PLATFORM_PASSWORD:}
+    name: ${EGG_PLATFORM_NAME:平台管理员}

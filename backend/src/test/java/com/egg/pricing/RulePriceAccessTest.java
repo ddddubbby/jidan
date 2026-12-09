@@ -14,6 +14,7 @@ import java.util.List;
 
 import com.egg.auth.AuthConfig;
 import com.egg.auth.AuthService;
+import com.egg.auth.PlatformAuthService;
 import com.egg.basics.BasePriceController;
 import com.egg.basics.BasePriceService;
 import com.egg.common.CurrentUser;
@@ -51,7 +52,7 @@ class RulePriceAccessTest {
     void setUp() {
         when(auth.byToken("admin")).thenReturn(new CurrentUser(1, "王会计", "13900002222", Role.ADMIN, 1));
         when(auth.byToken("scale")).thenReturn(new CurrentUser(2, "张师傅", "13900001111", Role.SCALE, 1));
-        AuthConfig config = new AuthConfig(auth);
+        AuthConfig config = new AuthConfig(auth, mock(PlatformAuthService.class));
         Interceptors interceptors = new Interceptors();
         config.addInterceptors(interceptors);
         List<HandlerMethodArgumentResolver> resolvers = new ArrayList<>();
