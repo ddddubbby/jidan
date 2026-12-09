@@ -2802,6 +2802,17 @@
         },
         "required" : [ "name", "phone" ]
       },
+      "NewPassword" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 6,
+            "pattern" : "(?!\\x20)[\\x20-\\x7E]*(?<!\\x20)"
+          }
+        }
+      },
       "PlatformUser" : {
         "type" : "object",
         "properties" : {
@@ -2814,17 +2825,6 @@
           },
           "phone" : {
             "type" : "string"
-          }
-        }
-      },
-      "NewPassword" : {
-        "type" : "object",
-        "properties" : {
-          "password" : {
-            "type" : "string",
-            "maxLength" : 20,
-            "minLength" : 6,
-            "pattern" : "(?!\\x20)[\\x20-\\x7E]*(?<!\\x20)"
           }
         }
       },

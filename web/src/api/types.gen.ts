@@ -1175,14 +1175,14 @@ export interface components {
             phone: string;
             password?: string;
         };
+        NewPassword: {
+            password?: string;
+        };
         PlatformUser: {
             /** Format: int64 */
             id?: number;
             name?: string;
             phone?: string;
-        };
-        NewPassword: {
-            password?: string;
         };
         OrderRow: {
             /** Format: int64 */

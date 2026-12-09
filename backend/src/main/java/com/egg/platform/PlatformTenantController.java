@@ -1,5 +1,11 @@
 package com.egg.platform;
 
+import static com.egg.auth.AccountPassword.LENGTH_RULE;
+import static com.egg.auth.AccountPassword.MAX;
+import static com.egg.auth.AccountPassword.MIN;
+import static com.egg.auth.AccountPassword.TYPABLE;
+import static com.egg.auth.AccountPassword.TYPABLE_RULE;
+
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -31,11 +37,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/platform/tenants")
 public class PlatformTenantController {
 
-    /** 密码规则与原话同租户 Web 的磅秤员密码（AccountController）：管理员要照着念、照着输。 */
-    private static final String PASSWORD_RULE = "密码要 6 至 20 位";
-    private static final String TYPABLE = "(?!\\x20)[\\x20-\\x7E]*(?<!\\x20)";
-    private static final String TYPABLE_RULE = "密码只能用字母、数字和英文符号，空格只能在中间";
-
     public record NewTenant(
             @NotBlank(message = "填写公司名称") @Size(max = 50, message = "公司名称不超过 50 个字") String name,
             @NotNull(message = "填写首个管理员") @Valid NewAdmin admin) {
@@ -49,13 +50,13 @@ public class PlatformTenantController {
     public record NewAdmin(
             @NotBlank(message = "填写姓名") @Size(max = 50, message = "姓名不超过 50 个字") String name,
             @NotBlank(message = "填写 11 位手机号") @Pattern(regexp = "1\\d{10}", message = "手机号要 11 位数字") String phone,
-            @Size(min = 6, max = 20, message = PASSWORD_RULE)
+            @Size(min = MIN, max = MAX, message = LENGTH_RULE)
             @Pattern(regexp = TYPABLE, message = TYPABLE_RULE) String password) {
     }
 
     /** 请求体可以整个不带；不带请求体或不带 password 时由后端生成。 */
     public record ResetPassword(
-            @Size(min = 6, max = 20, message = PASSWORD_RULE)
+            @Size(min = MIN, max = MAX, message = LENGTH_RULE)
             @Pattern(regexp = TYPABLE, message = TYPABLE_RULE) String password) {
     }
 

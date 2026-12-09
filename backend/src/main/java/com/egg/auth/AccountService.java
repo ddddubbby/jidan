@@ -1,6 +1,5 @@
 package com.egg.auth;
 
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -28,7 +27,6 @@ public class AccountService {
     }
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-    private final SecureRandom random = new SecureRandom();
     private final AccountMapper accounts;
 
     public AccountService(AccountMapper accounts) {
@@ -51,7 +49,7 @@ public class AccountService {
 
     /** password 为 null 时生成；不为 null 时已在接口上校验过长度，原样使用。 */
     public WithPassword create(String name, String phone, String password, long by) {
-        password = chosenOrGenerated(password);
+        password = AccountPassword.orGenerated(password);
         Account a = new Account();
         a.name = name.trim();
         a.phone = phone;
@@ -70,7 +68,7 @@ public class AccountService {
 
     public WithPassword resetPassword(long id, String password, long by) {
         scaleAccount(id);
-        password = chosenOrGenerated(password);
+        password = AccountPassword.orGenerated(password);
         accounts.changeAndRevoke(id, encoder.encode(password), null, by);
         return new WithPassword(view(accounts.selectById(id)), password);
     }
@@ -87,11 +85,6 @@ public class AccountService {
             throw ApiException.invalid("账号不存在");
         }
         return a;
-    }
-
-    /** 管理员没定时生成 6 位数字：磅秤员在手机上输，原型也是这个长度。Web 密码框预填同样的规则。 */
-    private String chosenOrGenerated(String password) {
-        return password != null ? password : String.valueOf(100000 + random.nextInt(900000));
     }
 
     private static AccountView view(Account a) {

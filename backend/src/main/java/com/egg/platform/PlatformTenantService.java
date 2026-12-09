@@ -1,12 +1,12 @@
 package com.egg.platform;
 
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.egg.auth.Account;
 import com.egg.auth.AccountMapper;
+import com.egg.auth.AccountPassword;
 import com.egg.auth.AccountService.AccountView;
 import com.egg.auth.AccountService.WithPassword;
 import com.egg.common.ApiException;
@@ -55,7 +55,6 @@ public class PlatformTenantService {
     }
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-    private final SecureRandom random = new SecureRandom();
     private final TenantMapper tenants;
     private final AccountMapper accounts;
     /** 1 号公司在 tenant_chanjet 里没填的项读环境变量 CHANJET_*（多租户方案 7.1），别家不读。 */
@@ -126,7 +125,7 @@ public class PlatformTenantService {
     /** password 为 null 时生成；不为 null 时已在接口上校验过，原样使用。 */
     public WithPassword addAdmin(long tenantId, String name, String phone, String password) {
         requireTenant(tenantId);
-        String chosen = chosenOrGenerated(password);
+        String chosen = AccountPassword.orGenerated(password);
         Account a = new Account();
         a.name = name.trim();
         a.phone = phone;
@@ -146,7 +145,7 @@ public class PlatformTenantService {
     /** 清掉 token：这个管理员在所有设备上的登录立即失效。 */
     public WithPassword resetAdminPassword(long tenantId, long adminId, String password) {
         requireTenant(tenantId);
-        String chosen = chosenOrGenerated(password);
+        String chosen = AccountPassword.orGenerated(password);
         return TenantContext.call(tenantId, () -> {
             requireAdmin(adminId);
             accounts.changeAndRevoke(adminId, encoder.encode(chosen), null, null);
@@ -185,11 +184,6 @@ public class PlatformTenantService {
         ChanjetFilled filled = new ChanjetFilled(r.hasAppKey, r.hasAppSecret, r.hasBookId, r.hasCertificate, r.hasOpenToken)
                 .or(r.id == TenantContext.DEFAULT_TENANT ? defaultTenantEnv : ChanjetFilled.NONE);
         return new TenantSummary(r.id, r.name, r.enabled, r.adminCount, r.scaleCount, r.lastLoginAt, filled.complete());
-    }
-
-    /** 平台没定时生成 6 位数字，与磅秤员的生成规则相同。 */
-    private String chosenOrGenerated(String password) {
-        return password != null ? password : String.valueOf(100000 + random.nextInt(900000));
     }
 
     private static AccountView view(Account a) {
