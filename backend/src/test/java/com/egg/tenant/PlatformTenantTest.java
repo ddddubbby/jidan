@@ -184,7 +184,7 @@ class PlatformTenantTest extends TenantDbTest {
         assertThat(off.path("enabled").asBoolean()).isFalse();
         assertThat(get("/api/orders", t1).status()).isEqualTo(401);
         assertThat(get("/api/orders", t2).status()).isEqualTo(200);
-        assertThat(login(phone1, "pass-111111", Client.WEB).message()).isEqualTo("账号已停用，请联系管理员");
+        assertThat(login(phone1, "pass-111111", Client.WEB).message()).as("管理员是平台停用的").isEqualTo("账号已停用，请联系软件服务商");
         assertThat(row(id).path("adminCount").asInt()).as("只数启用的").isEqualTo(1);
 
         ok(put(TENANTS + "/" + id + "/admins/" + admin1 + "/enabled", platform, Map.of("enabled", true)));

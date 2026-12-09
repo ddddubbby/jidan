@@ -41,6 +41,14 @@ public class AuthService {
     /** 公司停用时，登录被拒与已登录设备的下一次请求都显示这句。 */
     public static final String TENANT_DISABLED = "公司账号已停用，请联系软件服务商";
 
+    /** 账号单独停用时找谁：管理员由平台（软件服务商）停用，磅秤员由本公司的管理员停用（多租户方案 2.1、8.1）。 */
+    static String accountDisabled(Role role) {
+        return switch (role) {
+            case ADMIN -> "账号已停用，请联系软件服务商";
+            case SCALE -> "账号已停用，请联系管理员";
+        };
+    }
+
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final SecureRandom random = new SecureRandom();
     private final AccountMapper accounts;
@@ -56,7 +64,7 @@ public class AuthService {
             throw new ApiException(ErrorCode.BAD_CREDENTIALS, "手机号或密码不对");
         }
         if (!a.enabled) {
-            throw new ApiException(ErrorCode.BAD_CREDENTIALS, "账号已停用，请联系管理员");
+            throw new ApiException(ErrorCode.BAD_CREDENTIALS, accountDisabled(a.role));
         }
         // 和账号停用一样放在密码之后：不知道密码的人看不出某个手机号属于哪家公司、这家是否停用
         if (!a.tenantEnabled) {
