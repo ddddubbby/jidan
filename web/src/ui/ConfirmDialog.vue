@@ -7,7 +7,11 @@ import {
 // 点确认按钮才触发 confirm；取消、Esc 只关闭。点遮罩不关，免得误关掉只显示一次的内容。
 // tone="danger" 给作废这类做了就收不回的确认（白底红字红边）。
 // 正文放默认插槽；标题里要控制折行的（如账套名整段不拆）用 title 插槽，不给就显示 title；hideCancel 用于只有“完成”一个按钮的提示（如初始密码）。
-withDefaults(defineProps<{ title: string; confirmText: string; tone?: 'primary' | 'dark' | 'danger'; hideCancel?: boolean }>(), { tone: 'primary' })
+// :dismissible="false" 时 Esc 也不关，只能点按钮（只显示一次的密码）
+withDefaults(
+  defineProps<{ title: string; confirmText: string; tone?: 'primary' | 'dark' | 'danger'; hideCancel?: boolean; dismissible?: boolean }>(),
+  { tone: 'primary', dismissible: true },
+)
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ confirm: [] }>()
 
@@ -17,7 +21,7 @@ function onChange(next: boolean, details: { returnValue?: string }) {
 </script>
 
 <template>
-  <AlertDialog v-model:open="open" @open-change="onChange">
+  <AlertDialog v-model:open="open" :dismissible="dismissible" @open-change="onChange">
     <AlertDialogBackdrop class="scrim dscrim" />
     <AlertDialogContent class="dialog" initial-focus="[data-confirm]">
       <AlertDialogTitle><slot name="title">{{ title }}</slot></AlertDialogTitle>

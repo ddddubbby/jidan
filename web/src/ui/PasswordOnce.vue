@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import ConfirmDialog from './ConfirmDialog.vue'
 import { fmtPhone } from './phone'
 
 // 只显示一次的密码（v7 WEB-10；多租户方案 9.2、9.3）：新增、重置磅秤员与租户管理员，平台新建公司，都用这一个提示框。
-// 只有“完成”，点遮罩不关。空格显示成 ␣ 并注明，长密码在框里折行；复制的是原值。
+// 只有点“完成”才关：点遮罩、Esc 都不关；显示着时浏览器后退等离开这一页的跳转不生效，留在原页、框还在。
+// 空格显示成 ␣ 并注明，长密码在框里折行；复制的是原值。
 // 用法：ref 拿到后调 show({ title, name, phone, password })
 type Shown = { title: string; name: string; phone: string; password: string }
 const shown = ref<Shown>({ title: '', name: '', phone: '', password: '' })
 const open = ref(false)
 const copyState = ref<'' | 'ok' | 'fail'>('')
+
+onBeforeRouteLeave(() => !open.value)
 
 defineExpose({
   show(s: Shown) {
@@ -43,7 +47,7 @@ async function copy() {
 </script>
 
 <template>
-  <ConfirmDialog v-model:open="open" :title="shown.title" confirm-text="完成" hide-cancel>
+  <ConfirmDialog v-model:open="open" :title="shown.title" confirm-text="完成" hide-cancel :dismissible="false">
     <p>{{ shown.name }} · <span class="num">{{ fmtPhone(shown.phone) }}</span></p>
     <div class="pwshow">
       <b data-testid="initial-password" :title="shown.password">{{ shown.password.replaceAll(' ', '␣') }}</b>
