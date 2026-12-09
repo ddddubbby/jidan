@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
- * 两家公司的管理员同时点“同步档案”，两边都成功，档案各归各家（MT-2 验收补充）。
+ * 两家公司的管理员同时点“同步档案”，两边都成功，档案各归各家（多租户方案 5.6、MT-2 验收）。
  * 两家从模拟好生意拉到的是同一套编码，写进同几张共用的档案表。
  */
 @EnabledIfEnvironmentVariable(named = "EGG_TEST_DB_URL", matches = ".+")
