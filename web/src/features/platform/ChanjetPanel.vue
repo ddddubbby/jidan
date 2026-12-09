@@ -241,5 +241,7 @@ async function save() {
 .cjmiss .cjlinks { overflow-wrap: anywhere; }
 .cjlab { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
 .cjlab.need label { color: var(--warn); }
+/* 保存条与表单同宽，按钮落在输入框右缘下面 */
+.savebar.cjbar { max-width: 560px; }
 .cjbar .inline-err { margin-right: auto; }
 </style>
