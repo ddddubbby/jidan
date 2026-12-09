@@ -3,10 +3,16 @@ package com.egg.tenant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.SecretKeySpec;
 
 import com.egg.auth.AuthService.Client;
 import com.egg.chanjet.ChanjetClients;
@@ -25,8 +31,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
 /**
- * 好生意按公司分开（多租户方案 7.1、MT-4 验收）：每家按自己的 tenant_chanjet 取客户端，1 号公司没填的项用环境变量，
+ * 好生意按公司分开（多租户方案第 7 节、MT-4 验收）：每家按自己的 tenant_chanjet 取客户端，1 号公司没填的项用环境变量，
  * 别家缺项报“好生意连接未填：缺 …”；两家都用模拟好生意时，档案、回传、失败开关、单据 ID 流水号各归各家。
+ * 开放平台推来的 appTicket 按解得开的密钥与报文里的 appKey 写给对应的公司（报文由测试照 TicketProtocol 的推测格式自己加密）。
  * 环境变量换成测试值，服务器地址指向本机不通的端口（TenantDbTest），不会连到任何真实账套。
  */
 @EnabledIfEnvironmentVariable(named = "EGG_TEST_DB_URL", matches = ".+")
@@ -229,5 +236,80 @@ class TenantChanjetTest extends TenantDbTest {
         settings.save(1, new Form("real", null, null, null, null, null, null, null));
         assertThat(settings.view(1).missing()).as("1 号公司没填的项算上环境变量").isEmpty();
         assertThat(settings.view(1).appKey()).as("页面上只显示库里填的").isNull();
+    }
+
+    // ---------------------------------------------------------------- 推送分发（7.2）
+
+    static final String P_KEY = "pkey-0123456789A";
+    static final String P2_KEY = "p2key-0123456789";
+    static final String S_KEY = "skey-0123456789A";
+
+    void chanjetKeys(long tenant, String appKey, String encryptKey) {
+        jdbc.update("INSERT INTO tenant_chanjet (tenant_id, app_key, encrypt_key) VALUES (?, ?, ?)", tenant, appKey,
+                encryptKey);
+    }
+
+    /** 像开放平台那样推一张 appTicket：明文 JSON 用消息加解密密钥做 AES 加密，再 Base64，放在 encryptMsg 里。 */
+    Res pushTicket(String appKey, String ticket, String key) throws Exception {
+        String plain = json.writeValueAsString(
+                Map.of("msgType", "APP_TICKET", "appKey", appKey, "bizContent", Map.of("appTicket", ticket)));
+        Cipher c = Cipher.getInstance("AES/ECB/PKCS5Padding");
+        c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key.getBytes(UTF_8), "AES"));
+        return post("/api/chanjet/ticket", null,
+                Map.of("encryptMsg", Base64.getEncoder().encodeToString(c.doFinal(plain.getBytes(UTF_8)))));
+    }
+
+    /** 收到了这张 appTicket 的公司。 */
+    List<Long> holders(String ticket) {
+        return jdbc.queryForList("SELECT tenant_id FROM chanjet_auth WHERE app_ticket = ? ORDER BY tenant_id",
+                Long.class, ticket);
+    }
+
+    @Test
+    void 各家各用一个应用_推送只写给解得开且appKey相同的那家() throws Exception {
+        Company p = company("推送P");
+        Company p2 = company("推送P2");
+        chanjetKeys(p.tenant(), "p-app", P_KEY);
+        chanjetKeys(p2.tenant(), "p2-app", P2_KEY);
+
+        assertThat(ok(pushTicket("p2-app", "ticket-p2", P2_KEY)).path("result").asText()).isEqualTo("success");
+        assertThat(holders("ticket-p2")).containsExactly(p2.tenant());
+        ok(pushTicket("p-app", "ticket-p", P_KEY));
+        assertThat(holders("ticket-p")).containsExactly(p.tenant());
+        ok(pushTicket(ENV_APP, "ticket-env", ENV_KEY));
+        assertThat(holders("ticket-env")).as("1 号公司没填，用环境变量里的密钥与 appKey").containsExactly(1L);
+
+        assertThat(jdbc.queryForObject("SELECT app_key FROM chanjet_auth WHERE tenant_id = ?", String.class,
+                p.tenant())).isEqualTo("p-app");
+    }
+
+    @Test
+    void 多家共用一个应用_每家都写入这张appTicket_状态各看各的() throws Exception {
+        Company q = company("共用Q");
+        Company r = company("共用R");
+        chanjetKeys(q.tenant(), "shared-app", S_KEY);
+        chanjetKeys(r.tenant(), "shared-app", S_KEY);
+        jdbc.update("UPDATE tenant_chanjet SET mode = 'real', token_mode = 'ticket' WHERE tenant_id = ?", q.tenant());
+
+        ok(pushTicket("shared-app", "ticket-s", S_KEY));
+        assertThat(holders("ticket-s")).containsExactly(q.tenant(), r.tenant());
+
+        JsonNode status = ok(get("/api/chanjet/status", q.admin()));
+        assertThat(status.path("tokenMode").asText()).isEqualTo("ticket");
+        assertThat(status.path("ticketFresh").asBoolean()).isTrue();
+        assertThat(ok(get("/api/chanjet/status", r.admin())).path("tokenMode").asText()).as("R 没设模式，跟随环境变量")
+                .isEqualTo("fake");
+    }
+
+    @Test
+    void 谁也解不开时照旧回400_解开了但appKey对不上任何一家时不写() throws Exception {
+        Res bad = pushTicket(ENV_APP, "ticket-bad", "nobodykey0123456");
+        assertThat(bad.status()).isEqualTo(400);
+        assertThat(bad.message()).isEqualTo("消息解不开，核对 CHANJET_ENCRYPT_KEY 与开放平台的消息加解密密钥是否一致");
+        assertThat(holders("ticket-bad")).isEmpty();
+
+        assertThat(ok(pushTicket("stranger-app", "ticket-stranger", ENV_KEY)).path("result").asText())
+                .isEqualTo("success");
+        assertThat(holders("ticket-stranger")).isEmpty();
     }
 }
