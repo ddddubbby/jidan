@@ -11,6 +11,7 @@ import com.egg.common.ApiException;
 import com.egg.common.CurrentUser;
 import com.egg.common.ErrorCode;
 import com.egg.common.Role;
+import com.egg.tenant.TenantContext;
 
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Configuration;
@@ -28,7 +29,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * 登录拦截与当前登录人（开发规格 7.2）：每个 /api 请求带 Authorization: Bearer token，
- * 拦截器按 @Access 判断谁能调，并把当前登录人交给控制器方法的 CurrentUser 参数。
+ * 拦截器按 @Access 判断谁能调，并把当前登录人交给控制器方法的 CurrentUser 参数；
+ * 同时把登录人所属公司设为这个请求的 TenantContext，请求结束时清掉（多租户方案 5.1）。
  * 拦截器、参数解析器与注册都放在这一个文件里，其它包新增接口只需要标 @Access。
  */
 @Configuration
@@ -82,7 +84,14 @@ public class AuthConfig implements WebMvcConfigurer {
                         ? "管理员账号只能用 Web 管理端" : "磅秤员账号不能使用这个功能");
             }
             req.setAttribute(ATTR, user);
+            TenantContext.set(user.tenantId());
             return true;
+        }
+
+        /** preHandle 放行过的请求结束时一定会走到这里，包括抛了异常的；线程回到池里之前清掉公司。 */
+        @Override
+        public void afterCompletion(HttpServletRequest req, HttpServletResponse res, Object handler, Exception ex) {
+            TenantContext.clear();
         }
 
         private Who access(HandlerMethod method) {

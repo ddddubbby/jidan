@@ -3,11 +3,11 @@ package com.egg.auth;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.egg.common.ApiException;
 import com.egg.common.CurrentUser;
 import com.egg.common.ErrorCode;
 import com.egg.common.Role;
+import com.egg.tenant.TenantContext;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -45,7 +45,7 @@ public class AuthService {
     }
 
     public LoginResult login(String phone, String password, Client client) {
-        Account a = accounts.selectOne(Wrappers.<Account>query().eq("phone", phone));
+        Account a = accounts.findByPhone(phone);
         // 手机号不存在与密码错误给同一个提示，不透露哪个手机号开过账号
         if (a == null || !encoder.matches(password, a.passwordHash)) {
             throw new ApiException(ErrorCode.BAD_CREDENTIALS, "手机号或密码不对");
@@ -59,8 +59,11 @@ public class AuthService {
         }
         byte[] raw = new byte[32];
         random.nextBytes(raw);
-        accounts.touchLogin(a.id, HexFormat.of().formatHex(raw));
-        return new LoginResult(accounts.selectById(a.id).token, a.name, a.role);
+        String token = TenantContext.call(a.tenantId, () -> {
+            accounts.touchLogin(a.id, HexFormat.of().formatHex(raw));
+            return accounts.selectById(a.id).token;
+        });
+        return new LoginResult(token, a.name, a.role);
     }
 
     /** 查不到（token 不对、已被清空、账号已停用、签发后密码哈希变了）返回 null，由拦截器统一回 401。 */
@@ -68,8 +71,7 @@ public class AuthService {
         if (token == null || token.isBlank()) {
             return null;
         }
-        Account a = accounts.selectOne(Wrappers.<Account>query()
-                .eq("token", token).eq("enabled", true).apply("token_pwd_hash = password_hash"));
-        return a == null ? null : new CurrentUser(a.id, a.name, a.phone, a.role);
+        Account a = accounts.findByToken(token);
+        return a == null ? null : new CurrentUser(a.id, a.name, a.phone, a.role, a.tenantId);
     }
 }

@@ -10,6 +10,8 @@ import com.egg.common.Role;
 public class Account {
 
     public Long id;
+    /** 所属公司。插入时不用填，多租户插件按当前公司补上。 */
+    public Long tenantId;
     public String name;
     public String phone;
     public String passwordHash;
