@@ -83,7 +83,8 @@ public record ChanjetSettings(Mode mode, String appKey, String appSecret, String
         try {
             return TokenMode.parse(s);
         } catch (IllegalStateException e) {
-            throw new IllegalArgumentException("openToken 取法 " + s.strip() + " 不认识，只能是 auto、ticket、certificate 或 static");
+            throw new IllegalArgumentException(
+                    "openToken 取法 " + s.strip() + " 不认识，只能是 auto、ticket、certificate 或 static");
         }
     }
 

@@ -29,7 +29,8 @@ import org.springframework.web.bind.annotation.RestController;
  * <li>{@code POST /api/chanjet/ticket}：开放平台的消息接收地址，各家公司共用这一个（多租户方案 7.2）。不用登录。
  * 报文里的 appKey 在密文里，先拿各家公司不重复的消息加解密密钥逐个试（1 号公司没填时用 CHANJET_ENCRYPT_KEY），
  * 能解开的才当作开放平台发来的；再把 {@code APP_TICKET} 写给消息加解密密钥就是解开它的那一把、且 appKey 与它相同的每一家
- * （1 号公司没填时用 CHANJET_APP_KEY），各家一行、覆盖保存。只看 appKey 的话，知道别家密钥的人能替这家写入假 appTicket。其他消息类型（含连通测试 {@code APP_TEST}）只记日志。报文格式见 {@link TicketProtocol}（待核对）。
+ * （1 号公司没填时用 CHANJET_APP_KEY），各家一行、覆盖保存。只看 appKey 的话，知道别家密钥的人能替这家写入假 appTicket。
+ * 其他消息类型（含连通测试 {@code APP_TEST}）只记日志。报文格式见 {@link TicketProtocol}（待核对）。
  * 分发的写法是推测的，未经实物验证，要在 H-3 用真实账套核对。</li>
  * <li>{@code GET /api/chanjet/status}：给 Web 显示当前公司的“appTicket 最近收到”与能不能同步。</li>
  * </ul>
