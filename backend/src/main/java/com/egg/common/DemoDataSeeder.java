@@ -42,7 +42,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 全部写在 1 号公司名下。这里直接用 JdbcTemplate，多租户插件管不到，每条 INSERT 都写明 tenant_id（多租户方案 5.2）。
  */
 @Component
-// 先于 InitialAdmin：演示数据带了管理员时，初始管理员那一步就不会误报“没有管理员”
+// 先于 InitialAdmin、InitialPlatformAdmin：演示数据带了管理员与平台管理员时，那两步就不会误报“没有管理员”
 @Order(1)
 @ConditionalOnProperty(name = "egg.seed-demo", havingValue = "true")
 public class DemoDataSeeder implements ApplicationRunner {
@@ -50,6 +50,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     /** 演示账号的密码，写在 deploy/.env.example 的注释里。只用于演示库，正式部署关掉演示数据。 */
     static final String DEMO_SCALE_PASSWORD = "scale-demo-1234";
     static final String DEMO_ADMIN_PASSWORD = "admin-demo-1234";
+    static final String DEMO_PLATFORM_PASSWORD = "platform-demo-1234";
 
     private static final DateTimeFormatter COMPACT = DateTimeFormatter.BASIC_ISO_DATE;
     private static final long TENANT = TenantContext.DEFAULT_TENANT;
@@ -110,6 +111,11 @@ public class DemoDataSeeder implements ApplicationRunner {
         account("张师傅", "13900001111", DEMO_SCALE_PASSWORD, "SCALE", true, today.atTime(7, 42), enc);
         account("刘师傅", "13900003333", DEMO_SCALE_PASSWORD, "SCALE", false, today.minusDays(30).atTime(16, 10), enc);
         account("王会计", "13900002222", DEMO_ADMIN_PASSWORD, "ADMIN", true, null, enc);
+        // 演示用的平台管理员（多租户方案第 10 节）。平台管理员不分公司，表里没有 tenant_id
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM platform_admin WHERE phone = ?", Integer.class, "13900009999") == 0) {
+            jdbc.update("INSERT INTO platform_admin (name, phone, password_hash) VALUES (?,?,?)",
+                    "平台管理员", "13900009999", enc.encode(DEMO_PLATFORM_PASSWORD));
+        }
     }
 
     private void account(String name, String phone, String password, String role, boolean enabled,
