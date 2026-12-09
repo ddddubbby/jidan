@@ -17,9 +17,13 @@
     <dimen name="type_section">@dimen/text_20</dimen>
     <dimen name="type_page_title">@dimen/text_28</dimen>
     <dimen name="type_amount">@dimen/text_64</dimen>
-    <!-- 分栏称重框（方案 C）左栏的读数：设计稿的 56，不在上面的字阶里（字阶的 96 是改版前整宽称重框用的）；放不下时往下缩，最小 36。
-         右栏每项 64 高（随字号缩放），比两行字加上下留白略高：数字缩小时格子不跟着矮，称重框各状态同高 -->
-    <dimen name="type_weight">56sp</dimen>
+    <!-- 主液晶窗的七段读数：最大 72，不在上面的字阶里；按“888.88 斤”放不下时往下缩，最小 36。
+         统计小窗每项 64 高（随字号缩放），比两行字加上下留白略高：数字缩小时格子不跟着矮，称重框各状态同高 -->
+    <dimen name="type_weight">72sp</dimen>
+    <!-- 主液晶窗左栏（“● 稳定”和阶段词）定宽：五个 15 号字，阶段词长了换行，不挤读数 -->
+    <dimen name="lcd_side">76sp</dimen>
+    <!-- 阶段词两行 15 号的高；“第 102–104 箱”这类放不下就缩字（最小 10） -->
+    <dimen name="lcd_phase_height">42sp</dimen>
     <dimen name="type_weight_min">36sp</dimen>
     <dimen name="weigh_stat_cell">64sp</dimen>
 

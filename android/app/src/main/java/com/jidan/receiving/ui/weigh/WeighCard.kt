@@ -32,7 +32,7 @@ fun recordedRange(boxes: List<Box>): IntRange? {
     return grp.first().seq..grp.last().seq
 }
 
-/** 重称成功后提示是“第 N 箱已重称”，称重框右上角相应写“已重称”而不是“已记录”；取不出箱号返回 null。 */
+/** 重称成功后提示是“第 N 箱已重称”，主窗左栏相应写“已重称”而不是“已记录”；取不出箱号返回 null。 */
 fun reweighedSeq(eventText: String): Int? =
     Regex("""第 ?(\d+)[\s ]*箱已重称""").find(eventText)?.groupValues?.get(1)?.toIntOrNull()
 
@@ -40,7 +40,7 @@ fun seqRangeText(r: IntRange): String =
     if (r.first == r.last) "第 ${r.first} 箱" else "第 ${r.first}–${r.last} 箱"
 
 /**
- * 称重框右上角的状态文字里“已记录”的那一种：`第 1 箱已记录`、`第 3–5 箱已记录`、`第 2 箱已重称`。
+ * 主窗左栏阶段词里“已记录”的那一种：`第 1 箱已记录`、`第 3–5 箱已记录`、`第 2 箱已重称`。
  * 重称的箱不一定是最后一组，所以以提示里的箱号为准。
  */
 fun recordedLabel(boxes: List<Box>, eventText: String): String {

@@ -305,7 +305,7 @@ class WeighFragment : Fragment() {
             state.k > 1 -> getString(R.string.weigh_net_k, state.k)
             else -> getString(R.string.weigh_net)
         }
-        b.phaseText.text = inkEnd(phaseLabel(state))
+        b.phaseText.text = inkEnd(keepSeq(phaseLabel(state)))
         // 主窗背光随阶段换（已记录炭黑反显、待拿下与几箱？琥珀、负零点粉红）；秤没连上时屏暗下来，主窗放连接操作。
         // 字色跟着背光一起渐变（illuminate），这里只给目标色
         val tone = if (state.showScaleCard) CardTone.IDLE else state.phase.cardTone()
@@ -322,7 +322,7 @@ class WeighFragment : Fragment() {
         }
         illuminate(b, if (state.showScaleCard) R.color.lcd_off else liveBackground(tone), lcdInk, phaseInk, quick = tone == CardTone.OK)
         // 稳定灯：秤报稳定时实心，没稳定时空心；秤没连上时不亮
-        b.stableLamp.isInvisible = state.showScaleCard
+        b.readRow.isInvisible = state.showScaleCard
         b.stableLamp.setCompoundDrawablesRelativeWithIntrinsicBounds(
             if (state.emptyBox.stable) R.drawable.ic_weigh_lamp_on else R.drawable.ic_weigh_lamp_off, 0, 0, 0,
         )
@@ -331,7 +331,7 @@ class WeighFragment : Fragment() {
         vm.takeSpeech(state)?.let { text ->
             if (state.voice) (voice ?: Voice(ctx).also { voice = it }).say(text)
         }
-        // 读数与字同色（概念图）：空秤、未稳定靠右上的阶段词和稳定灯区分，不再把数字调灰；单位“斤”跟着读数的字色
+        // 读数与字同色（概念图）：空秤、未稳定靠左栏的阶段词和稳定灯区分，不再把数字调灰；单位“斤”跟着读数的字色
         b.weight.text = lcdWeight(state.displayNet?.format2() ?: "0.00")
 
         val cand = state.candidates
@@ -560,11 +560,11 @@ class WeighFragment : Fragment() {
         val card = state.showScaleCard
         // 连接操作与读数叠在同一格里，换着显示：秤断开、连上时主窗不变高
         b.linkRow.isInvisible = !card
-        b.weight.isInvisible = card
+        b.linkText.isVisible = card
         if (card) b.askRow.isVisible = false
         if (!card) return
         val ctx = requireContext()
-        b.phaseText.text = scaleChip(c.scale.linkStatus.value, batteryLow = false, lost = state.scaleLost).text
+        b.linkText.text = scaleChip(c.scale.linkStatus.value, batteryLow = false, lost = state.scaleLost).text
         val link = c.linkKeeper.scaleLink
         val action = linkAction(c.bluetoothGate, c.scale.linkStatus.value, c.scale.pairedId.value, stalled = link.stalled.value)
         b.scaleCardAction.isVisible = action != LinkActionKind.NONE
@@ -589,7 +589,7 @@ class WeighFragment : Fragment() {
     }
 
     /**
-     * 称重框右上角的状态（原型 live()）：未设皮重 / 读数未稳定 / 空秤 / 第 N 箱已记录 / 待拿下 / 几箱？ / 已稳定。
+     * 主窗左栏“稳定”下面的阶段词（原型 live()）：未设皮重 / 读数未稳定 / 空秤 / 第 N 箱已记录 / 待拿下 / 几箱？ / 已稳定。
      */
     private fun phaseLabel(state: WeighUiState): String = when (state.phase) {
         WeighPhase.LOCKED -> getString(R.string.weigh_phase_locked)
@@ -600,6 +600,12 @@ class WeighFragment : Fragment() {
         WeighPhase.ASK -> getString(R.string.weigh_phase_ask)
         WeighPhase.READY -> getString(R.string.weigh_phase_ready)
         WeighPhase.NEGATIVE_ZERO -> getString(R.string.weigh_phase_negative_zero)
+    }
+
+    /** 左栏窄：“第 3–5 箱已记录”在“箱”后面换行，箱号整段在上一行。 */
+    private fun keepSeq(label: String): String {
+        val end = label.indexOf('箱')
+        return if (label.startsWith("第") && end > 0) label.substring(0, end + 1) + "\n" + label.substring(end + 1) else label
     }
 
     /** 主窗背光（原型 `.lcd[data-light]`）：灰绿白＝平常，炭黑＝刚记完，琥珀＝待拿下或要选几箱，粉红＝负零点。 */
@@ -626,6 +632,7 @@ class WeighFragment : Fragment() {
             TextViewCompat.setCompoundDrawableTintList(b.stableLamp, ColorStateList.valueOf(c[1]))
             b.weight.setTextColor(c[1])
             b.phaseText.setTextColor(c[2])
+            b.linkText.setTextColor(c[2])
         }
         val from = backlightNow ?: backlightTo
         backlight?.cancel()
@@ -664,14 +671,14 @@ class WeighFragment : Fragment() {
         )
     }
 
-    /** 主窗读数：七段，整数补到 4 位、没用到的位淡淡留着“8”；单位“斤”不另上色，跟着读数的字色（背光渐变时一起变）。 */
+    /** 主窗读数：七段，只画用到的位（没点亮的笔画不留底，强光下不和读数混）；单位“斤”不另上色，跟着读数的字色（背光渐变时一起变）。 */
     private fun lcdWeight(number: String): CharSequence {
         val text = SpannableStringBuilder(NumText.weight(requireContext(), number, "斤"))
         text.getSpans(0, text.length, ForegroundColorSpan::class.java).forEach(text::removeSpan)
-        return LcdDigits.apply(text, number.length, intSlots = 4, ghost = GHOST)
+        return LcdDigits.apply(text, number.length)
     }
 
-    /** 小窗里的数：七段，不补位、不留底。 */
+    /** 小窗里的数：七段。 */
     private fun lcdStat(text: CharSequence): CharSequence = LcdDigits.apply(text, LcdDigits.leading(text))
 
     /** 顶栏：商品、规格各一枚小标签，后面跟批次号（次级灰）。每枚标签、批次号整段不断开。 */
@@ -708,10 +715,7 @@ class WeighFragment : Fragment() {
     }
 
     private companion object {
-        const val WEIGHT_SAMPLE = "8888.88"
+        const val WEIGHT_SAMPLE = "888.88"
         const val RECENT_SLOTS = 4
-
-        /** 没点亮的七段笔画留多淡（概念图 0.07–0.13）。 */
-        const val GHOST = 0.07f
     }
 }

@@ -205,9 +205,9 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- 主液晶窗：上沿“净重”与阶段；下面左“● 稳定”、右大读数（七段，前面没用到的位淡淡留着“8”）。
-                         背光由代码按阶段换（已记录炭黑反显、待拿下与几箱？琥珀、负零点粉红），字色跟着换。
-                         秤没连上或断开时，读数的位置换成连接操作和“手工加一箱” -->
+                    <!-- 主液晶窗：上沿“净重”；下面左栏“● 稳定”和阶段词上下叠着（阶段词定高两行、贴底，长了缩字不丢字，换阶段窗不变高），右边整块给大读数（七段，只画用到的位）。
+                         左栏定宽，阶段词换来换去读数的字号不跳。背光由代码按阶段换（已记录炭黑反显、待拿下与几箱？琥珀、负零点粉红），字色跟着换。
+                         秤没连上或断开时，上沿右边写秤的状态，读数这一格换成连接操作和“手工加一箱” -->
                     <LinearLayout
                         android:id="@+id/scaleLive"
                         android:layout_width="match_parent"
@@ -219,9 +219,7 @@
                         android:paddingEnd="14dp"
                         android:paddingBottom="12dp">
 
-                        <!-- 标签靠左、阶段词靠右；窄屏大字号放不下时阶段词另起一行 -->
                         <com.jidan.receiving.ui.widgets.EdgeRow
-                            android:id="@+id/scaleTop"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content">
 
@@ -233,10 +231,11 @@
                                 android:text="@string/weigh_net" />
 
                             <TextView
-                                android:id="@+id/phaseText"
+                                android:id="@+id/linkText"
                                 style="@style/Text.Lcd.Phase"
                                 android:layout_width="wrap_content"
-                                android:layout_height="wrap_content" />
+                                android:layout_height="wrap_content"
+                                android:visibility="gone" />
                         </com.jidan.receiving.ui.widgets.EdgeRow>
 
                         <FrameLayout
@@ -247,29 +246,51 @@
                                 android:id="@+id/readRow"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:minHeight="@dimen/touch_min"
                                 android:baselineAligned="false"
+                                android:minHeight="@dimen/touch_min"
                                 android:orientation="horizontal">
 
-                                <!-- 指示灯只留“稳定”一颗：秤报稳定时实心，没稳定时空心 -->
-                                <TextView
-                                android:id="@+id/stableLamp"
-                                style="@style/Text.Lcd.Lamp"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:drawableStart="@drawable/ic_weigh_lamp_on"
-                                android:drawablePadding="6dp"
-                                android:gravity="center_vertical"
-                                android:importantForAccessibility="no"
-                                android:text="@string/weigh_stable_lamp" />
+                                <LinearLayout
+                                    android:layout_width="@dimen/lcd_side"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="bottom"
+                                    android:orientation="vertical">
 
-                                <!-- 七段读数 56 号起，放不下往下缩（最小 36），不省略、不换行；字号按“8888.88 斤”定，读数变长变短不跳 -->
+                                    <!-- 指示灯只留“稳定”一颗：秤报稳定时实心，没稳定时空心 -->
+                                    <TextView
+                                        android:id="@+id/stableLamp"
+                                        style="@style/Text.Lcd.Lamp"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:drawableStart="@drawable/ic_weigh_lamp_on"
+                                        android:drawablePadding="6dp"
+                                        android:gravity="center_vertical"
+                                        android:importantForAccessibility="no"
+                                        android:text="@string/weigh_stable_lamp" />
+
+                                    <TextView
+                                        android:id="@+id/phaseText"
+                                        style="@style/Text.Lcd.Phase"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="@dimen/lcd_phase_height"
+                                        android:layout_marginTop="4dp"
+                                        android:autoSizeMaxTextSize="15sp"
+                                        android:autoSizeMinTextSize="10sp"
+                                        android:autoSizeStepGranularity="1sp"
+                                        android:autoSizeTextType="uniform"
+                                        android:fallbackLineSpacing="false"
+                                        android:includeFontPadding="false"
+                                        android:gravity="bottom"
+                                        android:maxLines="2" />
+                                </LinearLayout>
+
+                                <!-- 七段读数 72 号起，放不下往下缩（最小 36），不省略、不换行；字号按“888.88 斤”定，读数变长变短不跳 -->
                                 <com.jidan.receiving.ui.widgets.FitText
                                     android:id="@+id/weight"
                                     style="@style/Text.Num.Weight"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
+                                    android:layout_gravity="bottom"
                                     android:layout_marginStart="8dp"
                                     android:layout_weight="1"
                                     android:gravity="end|bottom"
@@ -278,7 +299,7 @@
                                     app:fitMinTextSize="@dimen/type_weight_min" />
                             </LinearLayout>
 
-                            <!-- 秤没连上或断开：读数的位置换成当前该做的连接操作和“手工加一箱”（原型 screenWeigh），并排一行；
+                            <!-- 秤没连上或断开：读数这一格换成当前该做的连接操作和“手工加一箱”（原型 screenWeigh），并排一行；
                                  与读数叠在同一格里（WeighFragment.renderScaleCard 换着显示），主窗不变高 -->
                             <LinearLayout
                                 android:id="@+id/linkRow"

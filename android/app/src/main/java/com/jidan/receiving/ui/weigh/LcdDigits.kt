@@ -11,10 +11,10 @@ import kotlin.math.ceil
 
 /**
  * 七段液晶数字（lab/weigh-instrument.html 的 SEG 与 SHAPES）：每位七个斜切多边形，整体前倾 6°。
- * 整数位不足 [intSlots] 时前面补空位，空位和没点亮的笔画按 [ghost] 的不透明度淡淡留着，像真液晶的“8”底。
+ * 只画点亮的笔画：真液晶那层淡“8”底只是拟物，强光下会和读数混，不画。
  * 只管画：字还是原来的“92.00”，读屏、复制都照常。颜色取这一段的字色。
  */
-class LcdDigits(private val intSlots: Int = 0, private val ghost: Float = 0f) : ReplacementSpan() {
+class LcdDigits : ReplacementSpan() {
 
     private fun scale(paint: Paint) = paint.textSize * DIGIT_HEIGHT / H
 
@@ -23,7 +23,7 @@ class LcdDigits(private val intSlots: Int = 0, private val ghost: Float = 0f) : 
         val dot = s.indexOf('.')
         val ints = if (dot < 0) s else s.substring(0, dot)
         val decs = if (dot < 0) "" else s.substring(dot + 1)
-        return ints.padStart(intSlots) to decs
+        return ints to decs
     }
 
     private fun widthUnits(ints: Int, decs: Int): Float {
@@ -52,8 +52,6 @@ class LcdDigits(private val intSlots: Int = 0, private val ghost: Float = 0f) : 
     ) {
         val (ints, decs) = slots(text.subSequence(start, end))
         val k = scale(paint)
-        val alpha = paint.alpha
-        val ghostAlpha = (alpha * ghost).toInt()
         val style = paint.style
         paint.style = Paint.Style.FILL
         canvas.save()
@@ -66,21 +64,15 @@ class LcdDigits(private val intSlots: Int = 0, private val ghost: Float = 0f) : 
             canvas.save()
             canvas.translate(i * (W + GAP) + (if (i >= ints.length) DOT else 0f), 0f)
             SEGMENTS.forEachIndexed { s, path ->
-                val on = lit and (1 shl s) != 0
-                if (on || ghostAlpha > 0) {
-                    paint.alpha = if (on) alpha else ghostAlpha
-                    canvas.drawPath(path, paint)
-                }
+                if (lit and (1 shl s) != 0) canvas.drawPath(path, paint)
             }
             canvas.restore()
         }
         if (decs.isNotEmpty()) {
-            paint.alpha = alpha
             val cx = ints.length * (W + GAP) + (DOT - GAP) / 2
             canvas.drawRoundRect(RectF(cx - T / 2, H - T, cx + T / 2, H), 2f, 2f, paint)
         }
         canvas.restore()
-        paint.alpha = alpha
         paint.style = style
     }
 
@@ -121,10 +113,10 @@ class LcdDigits(private val intSlots: Int = 0, private val ghost: Float = 0f) : 
         )
 
         /** 把 [text] 开头的 [length] 个字（一串数字，可带“-”和小数点）画成七段。 */
-        fun apply(text: CharSequence, length: Int, intSlots: Int = 0, ghost: Float = 0f): CharSequence {
+        fun apply(text: CharSequence, length: Int): CharSequence {
             if (length <= 0) return text
             return SpannableString(text).apply {
-                setSpan(LcdDigits(intSlots, ghost), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(LcdDigits(), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
 

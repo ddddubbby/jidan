@@ -201,12 +201,12 @@ class ScreensTest(private val widthDp: Int, private val fontScale: Float) {
             h.advance(1500)
         }
         weighStep("07-weigh-tare") { h.waitFor("皮重已下发") { h.hasText("已下发") } }
-        // 仪表主窗：七段的“276.40 斤”“−4.00 斤”（整数补到 4 位）按此刻的字号放得进一行，字号不低于 36（随系统字号）
+        // 仪表主窗：七段的“276.40 斤”“−4.00 斤”按此刻的字号放得进一行，字号不低于 36（随系统字号）
         h.run("读数放得进左栏") {
             val weight = act().findViewById<TextView>(R.id.weight)
             val avail = weight.width - weight.compoundPaddingLeft - weight.compoundPaddingRight
             for (reading in listOf("276.40", "-4.00")) {
-                val w = Layout.getDesiredWidth(LcdDigits.apply(NumText.weight(act(), reading, "斤"), reading.length, intSlots = 4), weight.paint)
+                val w = Layout.getDesiredWidth(LcdDigits.apply(NumText.weight(act(), reading, "斤"), reading.length), weight.paint)
                 check(w <= avail) { "$reading 斤放不下：$w > $avail" }
             }
             val min = act().resources.getDimension(R.dimen.type_weight_min)
