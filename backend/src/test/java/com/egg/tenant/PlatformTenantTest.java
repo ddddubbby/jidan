@@ -282,6 +282,41 @@ class PlatformTenantTest extends TenantDbTest {
         assertThat(ok(put(TENANTS + "/" + other, platform, Map.of("name", renamed))).path("name").asText()).isEqualTo(renamed);
     }
 
+    /** 全角空格（U+3000）也是空白：只有它时与空着一样回原话，首尾的去掉再存。 */
+    @Test
+    void 公司名称与姓名只有全角空格时回原话_首尾的全角空格去掉() throws Exception {
+        String blank = "\u3000\u3000";
+        assertThat(post(TENANTS, platform, Map.of("name", blank, "admin", admin("甲", newPhone(), null))).message())
+                .isEqualTo("填写公司名称");
+        assertThat(createTenantWithAdmin(uniqueName("全角"), blank).message()).isEqualTo("填写姓名");
+
+        String name = uniqueName("全角");
+        String phone = newPhone();
+        JsonNode created = ok(post(TENANTS, platform, Map.of("name", "\u3000" + name + "\u3000",
+                "admin", admin("\u3000李经理\u3000", phone, "pass-123456"))));
+        long id = created.path("tenant").path("id").asLong();
+        assertThat(created.path("tenant").path("name").asText()).isEqualTo(name);
+        assertThat(created.path("account").path("name").asText()).isEqualTo("李经理");
+
+        assertThat(put(TENANTS + "/" + id, platform, Map.of("name", blank)).message()).isEqualTo("填写公司名称");
+        assertThat(ok(put(TENANTS + "/" + id, platform, Map.of("name", name + "\u3000"))).path("name").asText())
+                .isEqualTo(name);
+        assertThat(post(TENANTS + "/" + id + "/admins", platform, admin(blank, newPhone(), null)).message())
+                .isEqualTo("填写姓名");
+
+        String admin = token(phone, "pass-123456");
+        assertThat(post("/api/accounts", admin, Map.of("name", blank, "phone", newPhone())).message())
+                .as("租户端新增磅秤员同一口径").isEqualTo("填写姓名");
+        assertThat(ok(post("/api/accounts", admin, Map.of("name", "\u3000张师傅", "phone", newPhone())))
+                .path("account").path("name").asText()).isEqualTo("张师傅");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM account WHERE tenant_id = ? AND TRIM(name) = ''",
+                Integer.class, id)).isZero();
+    }
+
+    Res createTenantWithAdmin(String name, String adminName) throws Exception {
+        return post(TENANTS, platform, Map.of("name", name, "admin", admin(adminName, newPhone(), null)));
+    }
+
     @Test
     void 别家的管理员和磅秤员在这家名下都不存在() throws Exception {
         String phoneA = newPhone();
